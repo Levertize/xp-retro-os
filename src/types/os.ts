@@ -5,6 +5,7 @@ export type AppId =
   | 'wordpad'
   | 'cmd'
   | 'paint'
+  | 'photo-viewer'
   | 'minesweeper'
   | 'winamp'
   | 'ie6'
@@ -16,7 +17,8 @@ export type AppId =
   | 'network-status'
   | 'date-time'
   | 'file-properties'
-  | 'taskbar-properties';
+  | 'taskbar-properties'
+  | 'settings';
 
 export type IconKey =
   | 'my-computer'
@@ -30,6 +32,7 @@ export type IconKey =
   | 'notepad'
   | 'cmd'
   | 'paint'
+  | 'photo-viewer'
   | 'minesweeper'
   | 'winamp'
   | 'ie6'
@@ -63,7 +66,8 @@ export type IconKey =
   | 'standby'
   | 'restart'
   | 'history'
-  | 'favorites';
+  | 'favorites'
+  | 'settings';
 
 export type LunaTheme = 'luna-blue' | 'olive-green' | 'silver';
 
@@ -98,6 +102,12 @@ export type UserAccount = 'Recruiter' | 'Guest';
 export type TaskbarEdge = 'bottom' | 'top' | 'left' | 'right';
 
 export type CursorStyle = 'xp' | 'system';
+
+export type DefaultImageApp = 'photo-viewer' | 'paint';
+
+export type DefaultTextApp = 'notepad' | 'wordpad';
+
+export type UiTextScale = 90 | 100 | 110 | 120;
 
 export type ScreenSaverId = 'none' | 'starfield' | 'mystify' | 'marquee';
 

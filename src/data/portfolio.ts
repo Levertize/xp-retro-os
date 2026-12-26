@@ -495,5 +495,21 @@ in Command Prompt.
       gridCol: 1,
       gridRow: 3,
     },
+    {
+      id: 'icon-photo-viewer',
+      label: 'Photo Viewer',
+      icon: 'photo-viewer',
+      appId: 'photo-viewer',
+      gridCol: 1,
+      gridRow: 4,
+    },
+    {
+      id: 'icon-settings',
+      label: 'Settings',
+      icon: 'settings',
+      appId: 'settings',
+      gridCol: 1,
+      gridRow: 5,
+    },
   ],
 };

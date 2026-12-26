@@ -14,6 +14,101 @@ import { retroAudio } from '../../core/audio/retroAudio';
 
 type PendingAction = null | 'close' | 'new';
 type FindMode = null | 'find' | 'replace';
+type FontStyleId = 'regular' | 'italic' | 'bold' | 'bold-italic';
+
+interface NotepadFontConfig {
+  familyId: string;
+  style: FontStyleId;
+  sizePx: number;
+}
+
+interface FontOption {
+  id: string;
+  label: string;
+  cssFamily: string;
+}
+
+const NOTEPAD_FONT_STORAGE_KEY = 'xp-retro-os:notepad-font';
+
+const NOTEPAD_FONTS: ReadonlyArray<FontOption> = [
+  { id: 'lucida-console', label: 'Lucida Console', cssFamily: "'Fragment Mono', 'Lucida Console', monospace" },
+  { id: 'courier-new', label: 'Courier New', cssFamily: "'Courier New', Courier, monospace" },
+  { id: 'consolas', label: 'Consolas', cssFamily: "Consolas, 'Fragment Mono', monospace" },
+  { id: 'tahoma', label: 'Tahoma', cssFamily: "'PT Sans', Tahoma, sans-serif" },
+  { id: 'verdana', label: 'Verdana', cssFamily: 'Verdana, Geneva, sans-serif' },
+  { id: 'arial', label: 'Arial', cssFamily: 'Arial, Helvetica, sans-serif' },
+  { id: 'georgia', label: 'Georgia', cssFamily: "Georgia, 'Times New Roman', serif" },
+  { id: 'comic-sans', label: 'Comic Sans MS', cssFamily: "'Comic Sans MS', 'Segoe Print', cursive" },
+];
+
+const NOTEPAD_FONT_STYLES: ReadonlyArray<{ id: FontStyleId; label: string }> = [
+  { id: 'regular', label: 'Regular' },
+  { id: 'italic', label: 'Italic' },
+  { id: 'bold', label: 'Bold' },
+  { id: 'bold-italic', label: 'Bold Italic' },
+];
+
+const NOTEPAD_FONT_SIZES: ReadonlyArray<number> = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 36];
+
+const DEFAULT_FONT_CONFIG: NotepadFontConfig = {
+  familyId: 'lucida-console',
+  style: 'regular',
+  sizePx: 13,
+};
+
+function readPersistedFontConfig(): NotepadFontConfig {
+  if (typeof window === 'undefined') return DEFAULT_FONT_CONFIG;
+  try {
+    const raw = window.localStorage.getItem(NOTEPAD_FONT_STORAGE_KEY);
+    if (!raw) return DEFAULT_FONT_CONFIG;
+    const parsed = JSON.parse(raw) as Partial<NotepadFontConfig>;
+    const validFamily = NOTEPAD_FONTS.some((f) => f.id === parsed.familyId)
+      ? (parsed.familyId as string)
+      : DEFAULT_FONT_CONFIG.familyId;
+    const validStyle = NOTEPAD_FONT_STYLES.some((s) => s.id === parsed.style)
+      ? (parsed.style as FontStyleId)
+      : DEFAULT_FONT_CONFIG.style;
+    const validSize =
+      typeof parsed.sizePx === 'number' && parsed.sizePx >= 8 && parsed.sizePx <= 48
+        ? parsed.sizePx
+        : DEFAULT_FONT_CONFIG.sizePx;
+    return { familyId: validFamily, style: validStyle, sizePx: validSize };
+  } catch {
+    return DEFAULT_FONT_CONFIG;
+  }
+}
+
+function savePersistedFontConfig(config: NotepadFontConfig): void {
+  try {
+    window.localStorage.setItem(NOTEPAD_FONT_STORAGE_KEY, JSON.stringify(config));
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
+
+function resolveFontOption(familyId: string): FontOption {
+  return NOTEPAD_FONTS.find((f) => f.id === familyId) ?? NOTEPAD_FONTS[0];
+}
+
+function getFontStyleCss(style: FontStyleId): { fontWeight: number; fontStyle: 'normal' | 'italic' } {
+  switch (style) {
+    case 'bold':
+      return { fontWeight: 700, fontStyle: 'normal' };
+    case 'italic':
+      return { fontWeight: 400, fontStyle: 'italic' };
+    case 'bold-italic':
+      return { fontWeight: 700, fontStyle: 'italic' };
+    case 'regular':
+    default:
+      return { fontWeight: 400, fontStyle: 'normal' };
+  }
+}
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
 
 const SAVE_FOLDERS: ReadonlyArray<{ path: string; label: string }> = [
   { path: VFS_DESKTOP_PATH, label: 'C:\\Desktop' },
@@ -77,6 +172,14 @@ export function NotepadApp({ window: win }: AppComponentProps): React.ReactEleme
   const [undoStack, setUndoStack] = useState<string[]>([]);
   const [wordWrap, setWordWrap] = useState<boolean>(true);
   const [showStatusBar, setShowStatusBar] = useState<boolean>(true);
+  const [showFormatBar, setShowFormatBar] = useState<boolean>(true);
+  const [spellCheck, setSpellCheck] = useState<boolean>(false);
+  const [zoomPercent, setZoomPercent] = useState<number>(100);
+  const [fontConfig, setFontConfig] = useState<NotepadFontConfig>(() => readPersistedFontConfig());
+  const [fontDialogOpen, setFontDialogOpen] = useState<boolean>(false);
+  const [draftFont, setDraftFont] = useState<NotepadFontConfig>(fontConfig);
+  const [goToOpen, setGoToOpen] = useState<boolean>(false);
+  const [goToLineInput, setGoToLineInput] = useState<string>('1');
   const [cursorPos, setCursorPos] = useState<{ ln: number; col: number }>({
     ln: 1,
     col: 1,
@@ -470,6 +573,99 @@ export function NotepadApp({ window: win }: AppComponentProps): React.ReactEleme
     setCursorPos(computeLineCol(el.value, el.selectionStart ?? 0));
   };
 
+  const updateFontConfig = useCallback((updater: (prev: NotepadFontConfig) => NotepadFontConfig) => {
+    setFontConfig((prev) => {
+      const next = updater(prev);
+      savePersistedFontConfig(next);
+      return next;
+    });
+  }, []);
+
+  const openFontDialog = useCallback(() => {
+    retroAudio.playClick();
+    setDraftFont(fontConfig);
+    setFontDialogOpen(true);
+  }, [fontConfig]);
+
+  const handleToggleBold = useCallback(() => {
+    retroAudio.playClick();
+    updateFontConfig((prev) => {
+      const isBold = prev.style === 'bold' || prev.style === 'bold-italic';
+      const isItalic = prev.style === 'italic' || prev.style === 'bold-italic';
+      const nextStyle: FontStyleId = !isBold
+        ? isItalic
+          ? 'bold-italic'
+          : 'bold'
+        : isItalic
+          ? 'italic'
+          : 'regular';
+      return { ...prev, style: nextStyle };
+    });
+  }, [updateFontConfig]);
+
+  const handleToggleItalic = useCallback(() => {
+    retroAudio.playClick();
+    updateFontConfig((prev) => {
+      const isBold = prev.style === 'bold' || prev.style === 'bold-italic';
+      const isItalic = prev.style === 'italic' || prev.style === 'bold-italic';
+      const nextStyle: FontStyleId = !isItalic
+        ? isBold
+          ? 'bold-italic'
+          : 'italic'
+        : isBold
+          ? 'bold'
+          : 'regular';
+      return { ...prev, style: nextStyle };
+    });
+  }, [updateFontConfig]);
+
+  const handleZoomChange = useCallback((delta: number) => {
+    setZoomPercent((prev) => Math.max(50, Math.min(200, prev + delta)));
+  }, []);
+
+  const handleGoToLineSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const targetLine = Number.parseInt(goToLineInput, 10);
+    const lines = content.split('\n');
+    if (Number.isNaN(targetLine) || targetLine < 1 || targetLine > lines.length) {
+      retroAudio.playError();
+      showNotice(`Line must be between 1 and ${lines.length}`);
+      return;
+    }
+    let offset = 0;
+    for (let i = 0; i < targetLine - 1; i += 1) {
+      offset += lines[i].length + 1;
+    }
+    const el = textareaRef.current;
+    if (el) {
+      el.focus();
+      el.setSelectionRange(offset, offset);
+      setCursorPos({ ln: targetLine, col: 1 });
+    }
+    retroAudio.playClick();
+    setGoToOpen(false);
+    showNotice(`Jumped to line ${targetLine}`);
+  };
+
+  const handlePrint = useCallback(() => {
+    retroAudio.playClick();
+    const printWin = window.open('', '_blank', 'width=720,height=640');
+    if (!printWin) {
+      window.print();
+      return;
+    }
+    const activeOpt = resolveFontOption(fontConfig.familyId);
+    const styleCss = getFontStyleCss(fontConfig.style);
+    const escapedText = content
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    printWin.document.write(`<!doctype html><html><head><title>${displayName}</title><style>body{margin:24px;font-family:${activeOpt.cssFamily};font-size:${fontConfig.sizePx}px;font-weight:${styleCss.fontWeight};font-style:${styleCss.fontStyle};white-space:pre-wrap;line-height:1.5;color:#111;}</style></head><body>${escapedText}</body></html>`);
+    printWin.document.close();
+    printWin.focus();
+    printWin.print();
+  }, [content, displayName, fontConfig]);
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     const mod = event.ctrlKey || event.metaKey;
     const lower = event.key.toLowerCase();
@@ -486,6 +682,22 @@ export function NotepadApp({ window: win }: AppComponentProps): React.ReactEleme
     } else if (mod && lower === 'h') {
       event.preventDefault();
       openFindBar('replace');
+    } else if (mod && lower === 'g') {
+      event.preventDefault();
+      setGoToLineInput(String(cursorPos.ln));
+      setGoToOpen(true);
+    } else if (mod && lower === 'p') {
+      event.preventDefault();
+      handlePrint();
+    } else if (mod && (event.key === '+' || event.key === '=')) {
+      event.preventDefault();
+      handleZoomChange(10);
+    } else if (mod && event.key === '-') {
+      event.preventDefault();
+      handleZoomChange(-10);
+    } else if (mod && event.key === '0') {
+      event.preventDefault();
+      setZoomPercent(100);
     } else if (event.key === 'F5') {
       event.preventDefault();
       handleInsertTimeDate();
@@ -502,6 +714,7 @@ export function NotepadApp({ window: win }: AppComponentProps): React.ReactEleme
           { label: 'Save As...', onSelect: () => openSaveAsDialog(null) },
           { type: 'separator' },
           { label: 'Download .txt', onSelect: handleDownloadTxt },
+          { label: 'Print...', shortcut: 'Ctrl+P', onSelect: handlePrint },
           { type: 'separator' },
           { label: 'Exit', onSelect: handleRequestExit },
         ],
@@ -523,6 +736,14 @@ export function NotepadApp({ window: win }: AppComponentProps): React.ReactEleme
           { type: 'separator' },
           { label: 'Find...', shortcut: 'Ctrl+F', onSelect: () => openFindBar('find') },
           { label: 'Replace...', shortcut: 'Ctrl+H', onSelect: () => openFindBar('replace') },
+          {
+            label: 'Go To...',
+            shortcut: 'Ctrl+G',
+            onSelect: () => {
+              setGoToLineInput(String(cursorPos.ln));
+              setGoToOpen(true);
+            },
+          },
           { type: 'separator' },
           { label: 'Select All', shortcut: 'Ctrl+A', onSelect: handleSelectAll },
           { label: 'Time/Date', shortcut: 'F5', onSelect: handleInsertTimeDate },
@@ -536,16 +757,35 @@ export function NotepadApp({ window: win }: AppComponentProps): React.ReactEleme
             checked: wordWrap,
             onSelect: () => setWordWrap((prev) => !prev),
           },
+          {
+            label: 'Font...',
+            onSelect: openFontDialog,
+          },
+          { type: 'separator' },
+          {
+            label: 'Spell Check',
+            checked: spellCheck,
+            onSelect: () => setSpellCheck((prev) => !prev),
+          },
         ],
       },
       {
         label: 'View',
         items: [
           {
+            label: 'Format Bar',
+            checked: showFormatBar,
+            onSelect: () => setShowFormatBar((prev) => !prev),
+          },
+          {
             label: 'Status Bar',
             checked: showStatusBar,
             onSelect: () => setShowStatusBar((prev) => !prev),
           },
+          { type: 'separator' },
+          { label: 'Zoom In', shortcut: 'Ctrl++', onSelect: () => handleZoomChange(10) },
+          { label: 'Zoom Out', shortcut: 'Ctrl+-', onSelect: () => handleZoomChange(-10) },
+          { label: 'Restore Default Zoom', shortcut: 'Ctrl+0', onSelect: () => setZoomPercent(100) },
         ],
       },
       {
@@ -562,28 +802,210 @@ export function NotepadApp({ window: win }: AppComponentProps): React.ReactEleme
       },
     ],
     [
+      cursorPos.ln,
       handleCopy,
       handleCut,
       handleDeleteSelection,
       handleDownloadTxt,
       handleInsertTimeDate,
       handlePaste,
+      handlePrint,
       handleRequestExit,
       handleRequestNew,
       handleSave,
       handleSelectAll,
       handleUndo,
+      handleZoomChange,
       openFindBar,
+      openFontDialog,
       openSaveAsDialog,
+      showFormatBar,
       showStatusBar,
+      spellCheck,
       undoStack.length,
       wordWrap,
     ],
   );
 
+  const activeFontOption = useMemo(
+    () => resolveFontOption(fontConfig.familyId),
+    [fontConfig.familyId],
+  );
+  const activeFontStyleCss = useMemo(
+    () => getFontStyleCss(fontConfig.style),
+    [fontConfig.style],
+  );
+  const isBoldActive = fontConfig.style === 'bold' || fontConfig.style === 'bold-italic';
+  const isItalicActive = fontConfig.style === 'italic' || fontConfig.style === 'bold-italic';
+  const computedFontSizePx = Math.max(8, Math.round((fontConfig.sizePx * zoomPercent) / 100));
+  const wordCount = useMemo(() => countWords(content), [content]);
+
   return (
     <div className="relative flex h-full w-full flex-col bg-[var(--xp-surface)] text-[var(--xp-ink)]">
       <AppMenuBar menus={menus} />
+
+      {/* Classic XP Quick Format & Utility Toolbar */}
+      {showFormatBar && (
+        <div
+          role="toolbar"
+          aria-label="Notepad formatting controls"
+          className="flex flex-wrap items-center gap-1.5 border-b border-[var(--xp-bevel-shadow)] bg-[var(--xp-surface)] px-2 py-1 text-[11px]"
+        >
+          <select
+            aria-label="Font family"
+            value={fontConfig.familyId}
+            onChange={(e) => {
+              retroAudio.playClick();
+              updateFontConfig((prev) => ({ ...prev, familyId: e.target.value }));
+            }}
+            className="xp-select h-[22px] max-w-[138px] py-0 text-[11px]"
+          >
+            {NOTEPAD_FONTS.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Font size"
+            value={fontConfig.sizePx}
+            onChange={(e) => {
+              retroAudio.playClick();
+              updateFontConfig((prev) => ({ ...prev, sizePx: Number(e.target.value) }));
+            }}
+            className="xp-select h-[22px] w-[54px] py-0 text-[11px]"
+          >
+            {NOTEPAD_FONT_SIZES.map((sz) => (
+              <option key={sz} value={sz}>
+                {sz}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            aria-pressed={isBoldActive}
+            title="Bold"
+            onClick={handleToggleBold}
+            className={`xp-button min-h-[22px] min-w-[24px] px-1.5 py-0 text-[11px] font-bold ${
+              isBoldActive ? 'xp-button--primary' : ''
+            }`}
+          >
+            B
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={isItalicActive}
+            title="Italic"
+            onClick={handleToggleItalic}
+            className={`xp-button min-h-[22px] min-w-[24px] px-1.5 py-0 text-[11px] italic ${
+              isItalicActive ? 'xp-button--primary' : ''
+            }`}
+          >
+            I
+          </button>
+
+          <button
+            type="button"
+            onClick={openFontDialog}
+            className="xp-button min-h-[22px] px-2 py-0 text-[11px]"
+          >
+            Font...
+          </button>
+
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-[var(--xp-bevel-shadow)]" />
+
+          <button
+            type="button"
+            aria-pressed={wordWrap}
+            onClick={() => {
+              retroAudio.playClick();
+              setWordWrap((prev) => !prev);
+            }}
+            className={`xp-button min-h-[22px] px-2 py-0 text-[11px] ${
+              wordWrap ? 'xp-button--primary' : ''
+            }`}
+          >
+            Wrap
+          </button>
+
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              aria-label="Zoom out"
+              title="Zoom Out (Ctrl+-)"
+              onClick={() => handleZoomChange(-10)}
+              className="xp-button min-h-[22px] min-w-[22px] px-1 py-0 text-[11px]"
+            >
+              -
+            </button>
+            <button
+              type="button"
+              title="Reset zoom to 100%"
+              onClick={() => setZoomPercent(100)}
+              className="xp-button min-h-[22px] px-1.5 py-0 text-[10px] tabular-nums"
+            >
+              {zoomPercent}%
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              title="Zoom In (Ctrl++)"
+              onClick={() => handleZoomChange(10)}
+              className="xp-button min-h-[22px] min-w-[22px] px-1 py-0 text-[11px]"
+            >
+              +
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openFindBar('find')}
+            className="xp-button min-h-[22px] px-2 py-0 text-[11px]"
+          >
+            Find
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSave()}
+            className="xp-button min-h-[22px] px-2 py-0 text-[11px]"
+          >
+            Save
+          </button>
+        </div>
+      )}
+
+      {/* Inline Go To Line Bar */}
+      {goToOpen && (
+        <form
+          onSubmit={handleGoToLineSubmit}
+          aria-label="Go to line"
+          className="flex flex-wrap items-center gap-2 border-b border-[var(--xp-bevel-shadow)] bg-[#F5F4EA] px-2.5 py-1.5 text-[12px]"
+        >
+          <label htmlFor={`np-goto-${win.id}`} className="font-bold">
+            Line number:
+          </label>
+          <input
+            id={`np-goto-${win.id}`}
+            type="number"
+            min={1}
+            max={Math.max(1, content.split('\n').length)}
+            value={goToLineInput}
+            onChange={(e) => setGoToLineInput(e.target.value)}
+            className="xp-input w-[96px]"
+            autoFocus
+          />
+          <button type="submit" className="xp-button xp-button--primary">
+            Go To
+          </button>
+          <button type="button" onClick={() => setGoToOpen(false)} className="xp-button">
+            Cancel
+          </button>
+        </form>
+      )}
 
       {/* Inline Find / Replace Dialog Strip */}
       {findMode && (
@@ -769,12 +1191,18 @@ export function NotepadApp({ window: win }: AppComponentProps): React.ReactEleme
           onKeyUp={(e) => updateCursorFromElement(e.currentTarget)}
           onSelect={(e) => updateCursorFromElement(e.currentTarget)}
           onKeyDown={handleKeyDown}
-          spellCheck={false}
+          spellCheck={spellCheck}
           aria-label="Notepad text editor"
-          className={`xp-bevel-inset xp-scrollbar h-full w-full resize-none bg-[#FFFFFF] p-2 text-[13px] leading-[19px] text-[#111318] outline-none ${
+          className={`xp-bevel-inset xp-scrollbar h-full w-full resize-none bg-[#FFFFFF] p-2.5 text-[#111318] outline-none ${
             wordWrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre overflow-x-auto'
           }`}
-          style={{ fontFamily: 'var(--font-mono)' }}
+          style={{
+            fontFamily: activeFontOption.cssFamily,
+            fontSize: `${computedFontSizePx}px`,
+            fontWeight: activeFontStyleCss.fontWeight,
+            fontStyle: activeFontStyleCss.fontStyle,
+            lineHeight: 1.5,
+          }}
         />
       </div>
 
@@ -791,8 +1219,148 @@ export function NotepadApp({ window: win }: AppComponentProps): React.ReactEleme
           <div className="xp-statusbar-pane tabular-nums">
             Ln {cursorPos.ln}, Col {cursorPos.col}
           </div>
-          <div className="xp-statusbar-pane tabular-nums hidden sm:block">
-            {content.length} chars
+          <div className="xp-statusbar-pane hidden tabular-nums sm:block">
+            {wordCount} words | {content.length} chars
+          </div>
+          <div className="xp-statusbar-pane hidden tabular-nums md:block">
+            {activeFontOption.label} {fontConfig.sizePx}px | {zoomPercent}%
+          </div>
+          <div className="xp-statusbar-pane hidden sm:block">UTF-8</div>
+        </div>
+      )}
+
+      {/* Classic Windows XP Font Picker Dialog */}
+      {fontDialogOpen && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/25 p-3">
+          <div role="dialog" aria-label="Font" className="xp-window w-full max-w-[420px]">
+            <div className="xp-titlebar xp-titlebar--active">
+              <span className="xp-titlebar-title">Font</span>
+            </div>
+            <div className="space-y-3 bg-[var(--xp-surface)] p-3.5 text-[12px]">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1.45fr_1fr_0.7fr]">
+                {/* Font Family List */}
+                <div className="space-y-1">
+                  <div className="font-bold">Font:</div>
+                  <div className="xp-bevel-inset xp-scrollbar h-[132px] overflow-y-auto bg-white p-0.5">
+                    {NOTEPAD_FONTS.map((f) => {
+                      const selected = draftFont.familyId === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setDraftFont((prev) => ({ ...prev, familyId: f.id }))}
+                          className={`block w-full cursor-pointer truncate px-1.5 py-0.5 text-left text-[12px] ${
+                            selected
+                              ? 'bg-[var(--xp-selection-bg)] text-white'
+                              : 'bg-transparent text-[#191B24] hover:bg-[#EEF4FC]'
+                          }`}
+                          style={{ fontFamily: f.cssFamily }}
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Font Style List */}
+                <div className="space-y-1">
+                  <div className="font-bold">Font style:</div>
+                  <div className="xp-bevel-inset xp-scrollbar h-[132px] overflow-y-auto bg-white p-0.5">
+                    {NOTEPAD_FONT_STYLES.map((st) => {
+                      const selected = draftFont.style === st.id;
+                      const css = getFontStyleCss(st.id);
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => setDraftFont((prev) => ({ ...prev, style: st.id }))}
+                          className={`block w-full cursor-pointer px-1.5 py-0.5 text-left text-[12px] ${
+                            selected
+                              ? 'bg-[var(--xp-selection-bg)] text-white'
+                              : 'bg-transparent text-[#191B24] hover:bg-[#EEF4FC]'
+                          }`}
+                          style={css}
+                        >
+                          {st.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Size List */}
+                <div className="space-y-1">
+                  <div className="font-bold">Size:</div>
+                  <div className="xp-bevel-inset xp-scrollbar h-[132px] overflow-y-auto bg-white p-0.5">
+                    {NOTEPAD_FONT_SIZES.map((sz) => {
+                      const selected = draftFont.sizePx === sz;
+                      return (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setDraftFont((prev) => ({ ...prev, sizePx: sz }))}
+                          className={`block w-full cursor-pointer px-1.5 py-0.5 text-left text-[12px] tabular-nums ${
+                            selected
+                              ? 'bg-[var(--xp-selection-bg)] text-white'
+                              : 'bg-transparent text-[#191B24] hover:bg-[#EEF4FC]'
+                          }`}
+                        >
+                          {sz}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Sample Preview Box */}
+              <fieldset className="border border-[#B5B0A1] px-3 py-2">
+                <legend className="px-1 text-[11px] font-bold text-[#003399]">Sample</legend>
+                <div
+                  className="flex h-[52px] items-center justify-center overflow-hidden bg-white px-2 text-[#111318]"
+                  style={{
+                    fontFamily: resolveFontOption(draftFont.familyId).cssFamily,
+                    fontSize: `${Math.min(draftFont.sizePx, 26)}px`,
+                    ...getFontStyleCss(draftFont.style),
+                  }}
+                >
+                  AaBbYyZz 0123
+                </div>
+              </fieldset>
+
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDraftFont(DEFAULT_FONT_CONFIG)}
+                  className="xp-button"
+                >
+                  Reset Default
+                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="xp-button xp-button--primary min-w-[72px]"
+                    onClick={() => {
+                      retroAudio.playClick();
+                      setFontConfig(draftFont);
+                      savePersistedFontConfig(draftFont);
+                      setFontDialogOpen(false);
+                      showNotice(`Font: ${resolveFontOption(draftFont.familyId).label} ${draftFont.sizePx}px`);
+                    }}
+                  >
+                    OK
+                  </button>
+                  <button
+                    type="button"
+                    className="xp-button min-w-[72px]"
+                    onClick={() => setFontDialogOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

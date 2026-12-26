@@ -16,16 +16,22 @@ import { useWindowStore } from '@/stores/useWindowStore';
 type PaintTool =
   | 'pencil'
   | 'brush'
+  | 'spray'
   | 'eraser'
   | 'fill'
+  | 'eyedropper'
+  | 'text'
   | 'line'
   | 'rectangle'
+  | 'rounded-rect'
   | 'ellipse'
-  | 'eyedropper';
+  | 'triangle';
+
+type ShapeFillMode = 'outline' | 'fill' | 'both';
 
 const CANVAS_WIDTH = 640;
 const CANVAS_HEIGHT = 400;
-const MAX_HISTORY = 20;
+const MAX_HISTORY = 25;
 
 const XP_PALETTE: ReadonlyArray<string> = [
   '#000000',
@@ -58,18 +64,25 @@ const XP_PALETTE: ReadonlyArray<string> = [
   '#FF8040',
 ];
 
-const STROKE_SIZES: ReadonlyArray<number> = [1, 3, 5, 8];
+const QUICK_SIZES: ReadonlyArray<number> = [1, 3, 6, 12, 20];
+const ZOOM_LEVELS: ReadonlyArray<number> = [50, 75, 100, 150, 200];
 
 const TOOL_META: ReadonlyArray<{ id: PaintTool; label: string; hint: string }> = [
   { id: 'pencil', label: 'Pencil', hint: 'Draw a crisp free-form line.' },
   { id: 'brush', label: 'Brush', hint: 'Paint with a smooth round brush.' },
+  { id: 'spray', label: 'Airbrush', hint: 'Spray soft retro airbrush speckles.' },
   { id: 'eraser', label: 'Eraser', hint: 'Erase to the secondary background color.' },
   { id: 'fill', label: 'Fill With Color', hint: 'Click an area to flood-fill with color.' },
-  { id: 'line', label: 'Line', hint: 'Drag to draw a straight line.' },
-  { id: 'rectangle', label: 'Rectangle', hint: 'Drag to draw a rectangle outline.' },
-  { id: 'ellipse', label: 'Ellipse', hint: 'Drag to draw an ellipse outline.' },
   { id: 'eyedropper', label: 'Pick Color', hint: 'Left-click for primary color, right-click for secondary.' },
+  { id: 'text', label: 'Text Tool', hint: 'Click anywhere on the canvas to place text.' },
+  { id: 'line', label: 'Line', hint: 'Drag to draw a straight line.' },
+  { id: 'rectangle', label: 'Rectangle', hint: 'Drag to draw a rectangle (supports Outline / Fill / Both).' },
+  { id: 'rounded-rect', label: 'Rounded Rectangle', hint: 'Drag to draw a rounded rectangle.' },
+  { id: 'ellipse', label: 'Ellipse', hint: 'Drag to draw a circle or ellipse.' },
+  { id: 'triangle', label: 'Triangle', hint: 'Drag to draw an isosceles triangle.' },
 ];
+
+const SHAPE_TOOLS = new Set<PaintTool>(['line', 'rectangle', 'rounded-rect', 'ellipse', 'triangle']);
 
 function hexToRgba(hex: string): [number, number, number, number] {
   const clean = hex.replace('#', '');
@@ -175,39 +188,94 @@ function floodFillCanvas(
 
 function drawShape(
   ctx: CanvasRenderingContext2D,
-  tool: 'line' | 'rectangle' | 'ellipse',
+  tool: 'line' | 'rectangle' | 'rounded-rect' | 'ellipse' | 'triangle',
   x0: number,
   y0: number,
   x1: number,
   y1: number,
-  color: string,
+  strokeColor: string,
+  fillColor: string,
   lineWidth: number,
+  opacity: number,
+  fillMode: ShapeFillMode,
 ): void {
   ctx.save();
-  ctx.strokeStyle = color;
+  ctx.globalAlpha = opacity / 100;
+  ctx.strokeStyle = strokeColor;
+  ctx.fillStyle = fillMode === 'fill' ? strokeColor : fillColor;
   ctx.lineWidth = lineWidth;
   ctx.lineCap = 'round';
-  ctx.lineJoin = 'miter';
+  ctx.lineJoin = 'round';
   ctx.beginPath();
+
+  const rx = Math.min(x0, x1);
+  const ry = Math.min(y0, y1);
+  const rw = Math.abs(x1 - x0);
+  const rh = Math.abs(y1 - y0);
 
   if (tool === 'line') {
     ctx.moveTo(x0, y0);
     ctx.lineTo(x1, y1);
-  } else if (tool === 'rectangle') {
-    const rx = Math.min(x0, x1);
-    const ry = Math.min(y0, y1);
-    const rw = Math.abs(x1 - x0);
-    const rh = Math.abs(y1 - y0);
-    ctx.rect(rx, ry, rw, rh);
-  } else {
-    const cx = (x0 + x1) / 2;
-    const cy = (y0 + y1) / 2;
-    const rx = Math.max(1, Math.abs(x1 - x0) / 2);
-    const ry = Math.max(1, Math.abs(y1 - y0) / 2);
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    return;
   }
 
-  ctx.stroke();
+  if (tool === 'rectangle') {
+    ctx.rect(rx, ry, rw, rh);
+  } else if (tool === 'rounded-rect') {
+    const radius = Math.min(18, rw / 4, rh / 4);
+    ctx.moveTo(rx + radius, ry);
+    ctx.lineTo(rx + rw - radius, ry);
+    ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + radius);
+    ctx.lineTo(rx + rw, ry + rh - radius);
+    ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - radius, ry + rh);
+    ctx.lineTo(rx + radius, ry + rh);
+    ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - radius);
+    ctx.lineTo(rx, ry + radius);
+    ctx.quadraticCurveTo(rx, ry, rx + radius, ry);
+    ctx.closePath();
+  } else if (tool === 'ellipse') {
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    const radX = Math.max(1, rw / 2);
+    const radY = Math.max(1, rh / 2);
+    ctx.ellipse(cx, cy, radX, radY, 0, 0, Math.PI * 2);
+  } else if (tool === 'triangle') {
+    ctx.moveTo(rx + rw / 2, ry);
+    ctx.lineTo(rx + rw, ry + rh);
+    ctx.lineTo(rx, ry + rh);
+    ctx.closePath();
+  }
+
+  if (fillMode === 'fill' || fillMode === 'both') {
+    ctx.fill();
+  }
+  if (fillMode === 'outline' || fillMode === 'both') {
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function sprayBurst(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  color: string,
+  radius: number,
+  opacity: number,
+): void {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.globalAlpha = Math.max(0.25, (opacity / 100) * 0.85);
+  const density = Math.max(12, Math.round(radius * 2.4));
+  for (let i = 0; i < density; i += 1) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = Math.sqrt(Math.random()) * radius;
+    const px = Math.round(x + Math.cos(angle) * dist);
+    const py = Math.round(y + Math.sin(angle) * dist);
+    ctx.fillRect(px, py, 1.5, 1.5);
+  }
   ctx.restore();
 }
 
@@ -227,6 +295,17 @@ function ToolGlyph({ tool }: { tool: PaintTool }) {
           <path d="M5 8C3.2 8.5 2.5 10.2 2 13C4.8 12.8 6.8 12.2 8 11L5 8Z" fill="#191B24" />
         </svg>
       );
+    case 'spray':
+      return (
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="7" y="6" width="6" height="8" rx="1" fill="#4BA3FF" stroke="#191B24" strokeWidth="1" />
+          <rect x="8.5" y="4" width="3" height="2" fill="#D4D0C8" stroke="#191B24" strokeWidth="0.9" />
+          <circle cx="4" cy="4.5" r="0.9" fill="#191B24" />
+          <circle cx="2.5" cy="6.2" r="0.9" fill="#191B24" />
+          <circle cx="5" cy="6.5" r="0.9" fill="#191B24" />
+          <circle cx="3.2" cy="3" r="0.8" fill="#191B24" />
+        </svg>
+      );
     case 'eraser':
       return (
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -241,6 +320,19 @@ function ToolGlyph({ tool }: { tool: PaintTool }) {
           <path d="M12.5 8.5C13.8 10 14 11.2 14 12C14 13.1 13.1 14 12 14C10.9 14 10 13.1 10 12C10 11.2 10.7 10 12.5 8.5Z" fill="#0054E3" />
         </svg>
       );
+    case 'eyedropper':
+      return (
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M11 2L14 5L12 7L9 4L11 2Z" fill="#191B24" />
+          <path d="M9.5 4.5L11.5 6.5L5.5 12.5L2.5 13.5L3.5 10.5L9.5 4.5Z" fill="#FFFFFF" stroke="#191B24" strokeWidth="1" />
+        </svg>
+      );
+    case 'text':
+      return (
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 3.5h10v2h-1.4V4.7H8.8v7.6h1.5v1.2H5.7v-1.2h1.5V4.7H4.4v.8H3v-2z" fill="#191B24" />
+        </svg>
+      );
     case 'line':
       return (
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -253,17 +345,22 @@ function ToolGlyph({ tool }: { tool: PaintTool }) {
           <rect x="2.5" y="3.5" width="11" height="9" fill="none" stroke="#191B24" strokeWidth="1.5" />
         </svg>
       );
+    case 'rounded-rect':
+      return (
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="11" height="9" rx="3" fill="none" stroke="#191B24" strokeWidth="1.5" />
+        </svg>
+      );
     case 'ellipse':
       return (
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
           <ellipse cx="8" cy="8" rx="5.5" ry="4" fill="none" stroke="#191B24" strokeWidth="1.5" />
         </svg>
       );
-    case 'eyedropper':
+    case 'triangle':
       return (
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M11 2L14 5L12 7L9 4L11 2Z" fill="#191B24" />
-          <path d="M9.5 4.5L11.5 6.5L5.5 12.5L2.5 13.5L3.5 10.5L9.5 4.5Z" fill="#FFFFFF" stroke="#191B24" strokeWidth="1" />
+          <path d="M8 3L13.5 12.5H2.5L8 3Z" fill="none" stroke="#191B24" strokeWidth="1.5" strokeLinejoin="round" />
         </svg>
       );
   }
@@ -272,16 +369,22 @@ function ToolGlyph({ tool }: { tool: PaintTool }) {
 export function PaintApp({ window: win }: AppComponentProps) {
   const mainCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const historyRef = useRef<ImageData[]>([]);
   const historyIndexRef = useRef<number>(-1);
   const isDrawingRef = useRef<boolean>(false);
   const startPointRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const lastPointRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const activeColorRef = useRef<string>('#000000');
+  const activeSecondaryRef = useRef<string>('#FFFFFF');
   const sourceRawDataUrlRef = useRef<`data:image/${string}` | null>(null);
 
   const [tool, setTool] = useState<PaintTool>('brush');
-  const [strokeSize, setStrokeSize] = useState<number>(3);
+  const [strokeSize, setStrokeSize] = useState<number>(4);
+  const [opacity, setOpacity] = useState<number>(100);
+  const [shapeFillMode, setShapeFillMode] = useState<ShapeFillMode>('outline');
+  const [zoomPercent, setZoomPercent] = useState<number>(100);
+  const [showGrid, setShowGrid] = useState<boolean>(false);
   const [primaryColor, setPrimaryColor] = useState<string>('#000000');
   const [secondaryColor, setSecondaryColor] = useState<string>('#FFFFFF');
   const [cursorCoords, setCursorCoords] = useState<{ x: number; y: number } | null>(null);
@@ -290,12 +393,16 @@ export function PaintApp({ window: win }: AppComponentProps) {
   const [canRedo, setCanRedo] = useState<boolean>(false);
   const [currentFileName, setCurrentFileName] = useState<string>('untitled.png');
 
+  // Inline Text Tool overlay
+  const [textPlacement, setTextPlacement] = useState<{ x: number; y: number; value: string } | null>(null);
+
   const [saveDialogOpen, setSaveDialogOpen] = useState<boolean>(false);
   const [saveFolder, setSaveFolder] = useState<string>(VFS_DESKTOP_PATH);
   const [saveName, setSaveName] = useState<string>('MyDrawing.png');
   const [aboutOpen, setAboutOpen] = useState<boolean>(false);
 
   const activeWindowId = useWindowStore((s) => s.activeWindowId);
+  const openApp = useWindowStore((s) => s.openApp);
   const closeWindow = useWindowStore((s) => s.closeWindow);
   const updateWindowTitle = useWindowStore((s) => s.updateWindowTitle);
   const createFile = useVfsStore((s) => s.createFile);
@@ -323,23 +430,61 @@ export function PaintApp({ window: win }: AppComponentProps) {
     syncHistoryFlags();
   }, [syncHistoryFlags]);
 
-  const fillCanvasWhite = useCallback((resetHistory: boolean) => {
-    const canvas = mainCanvasRef.current;
-    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
-    if (!canvas || !ctx) return;
+  const fillCanvasWhite = useCallback(
+    (resetHistory: boolean) => {
+      const canvas = mainCanvasRef.current;
+      const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+      if (!canvas || !ctx) return;
 
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    if (resetHistory) {
-      const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      historyRef.current = [snap];
-      historyIndexRef.current = 0;
-      syncHistoryFlags();
-    } else {
-      pushSnapshot();
-    }
-  }, [pushSnapshot, syncHistoryFlags]);
+      if (resetHistory) {
+        const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        historyRef.current = [snap];
+        historyIndexRef.current = 0;
+        syncHistoryFlags();
+      } else {
+        pushSnapshot();
+      }
+    },
+    [pushSnapshot, syncHistoryFlags],
+  );
+
+  const drawDataUrlToCanvas = useCallback(
+    (dataUrl: string, fileName: string, resetHistory: boolean) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = mainCanvasRef.current;
+        const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+        if (!canvas || !ctx) return;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const scale = Math.min(canvas.width / img.width, canvas.height / img.height, 1);
+        const drawW = Math.round(img.width * scale);
+        const drawH = Math.round(img.height * scale);
+        const dx = Math.round((canvas.width - drawW) / 2);
+        const dy = Math.round((canvas.height - drawH) / 2);
+        ctx.drawImage(img, dx, dy, drawW, drawH);
+
+        if (resetHistory) {
+          const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          historyRef.current = [snap];
+          historyIndexRef.current = 0;
+          syncHistoryFlags();
+        } else {
+          pushSnapshot();
+        }
+
+        setCurrentFileName(fileName);
+        setSaveName(fileName);
+        updateWindowTitle(win.id, `${fileName} - Paint`);
+        setStatusMessage(`Loaded ${fileName}`);
+      };
+      img.src = dataUrl;
+    },
+    [pushSnapshot, syncHistoryFlags, updateWindowTitle, win.id],
+  );
 
   useEffect(() => {
     fillCanvasWhite(true);
@@ -358,32 +503,26 @@ export function PaintApp({ window: win }: AppComponentProps) {
     }
 
     sourceRawDataUrlRef.current = node.content as `data:image/${string}`;
+    drawDataUrlToCanvas(node.content, node.name, true);
+  }, [drawDataUrlToCanvas, fillCanvasWhite, getNode, updateWindowTitle, win.id, win.params?.filePath]);
 
-    const img = new Image();
-    img.onload = () => {
-      const canvas = mainCanvasRef.current;
-      const ctx = canvas?.getContext('2d', { willReadFrequently: true });
-      if (!canvas || !ctx) return;
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const scale = Math.min(canvas.width / img.width, canvas.height / img.height, 1);
-      const drawW = Math.round(img.width * scale);
-      const drawH = Math.round(img.height * scale);
-      const dx = Math.round((canvas.width - drawW) / 2);
-      const dy = Math.round((canvas.height - drawH) / 2);
-      ctx.drawImage(img, dx, dy, drawW, drawH);
-
-      const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      historyRef.current = [snap];
-      historyIndexRef.current = 0;
-      syncHistoryFlags();
-      setCurrentFileName(node.name);
-      setSaveName(node.name);
-      updateWindowTitle(win.id, `${node.name} - Paint`);
-      setStatusMessage(`Loaded ${node.path}`);
+  const handleOpenLocalImage = (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result.startsWith('data:image/')) {
+        retroAudio.playError();
+        setStatusMessage('Unsupported image format.');
+        return;
+      }
+      sourceRawDataUrlRef.current = result as `data:image/${string}`;
+      drawDataUrlToCanvas(result, file.name, true);
+      retroAudio.playClick();
     };
-    img.src = node.content;
-  }, [fillCanvasWhite, getNode, syncHistoryFlags, updateWindowTitle, win.id, win.params?.filePath]);
+    reader.readAsDataURL(file);
+  };
 
   const handleUndo = useCallback(() => {
     if (historyIndexRef.current <= 0) return;
@@ -410,6 +549,7 @@ export function PaintApp({ window: win }: AppComponentProps) {
   }, [syncHistoryFlags]);
 
   const handleNewCanvas = useCallback(() => {
+    setTextPlacement(null);
     fillCanvasWhite(true);
     sourceRawDataUrlRef.current = null;
     setCurrentFileName('untitled.png');
@@ -420,7 +560,7 @@ export function PaintApp({ window: win }: AppComponentProps) {
   const handleSaveToVfs = useCallback(
     (folder: string, rawName: string) => {
       const canvas = mainCanvasRef.current;
-      if (!canvas) return;
+      if (!canvas) return null;
       const cleaned = rawName.trim() || 'Drawing.png';
       const finalName = cleaned.toLowerCase().endsWith('.png') ? cleaned : `${cleaned}.png`;
       const dataUrl = canvas.toDataURL('image/png');
@@ -430,6 +570,7 @@ export function PaintApp({ window: win }: AppComponentProps) {
       updateWindowTitle(win.id, `${saved.name} - Paint`);
       setStatusMessage(`Saved to ${saved.path}`);
       retroAudio.playClick();
+      return saved;
     },
     [createFile, updateWindowTitle, win.id],
   );
@@ -438,6 +579,37 @@ export function PaintApp({ window: win }: AppComponentProps) {
     const baseName = currentFileName === 'untitled.png' ? 'Paint_Sketch.png' : currentFileName;
     handleSaveToVfs(VFS_DESKTOP_PATH, baseName);
   }, [currentFileName, handleSaveToVfs]);
+
+  const handleOpenInPhotoViewer = useCallback(() => {
+    const baseName = currentFileName === 'untitled.png' ? 'Paint_Sketch.png' : currentFileName;
+    const saved = handleSaveToVfs(VFS_PICTURES_PATH, baseName);
+    if (saved) {
+      openApp('photo-viewer', { filePath: saved.path });
+    }
+  }, [currentFileName, handleSaveToVfs, openApp]);
+
+  const commitPlacedText = useCallback(() => {
+    if (!textPlacement) return;
+    const trimmed = textPlacement.value.trim();
+    if (trimmed) {
+      const canvas = mainCanvasRef.current;
+      const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+      if (canvas && ctx) {
+        ctx.save();
+        ctx.globalAlpha = opacity / 100;
+        ctx.fillStyle = primaryColor;
+        const fontPx = Math.max(14, strokeSize * 3 + 8);
+        ctx.font = `700 ${fontPx}px "PT Sans", Tahoma, sans-serif`;
+        ctx.textBaseline = 'top';
+        ctx.fillText(trimmed, textPlacement.x, textPlacement.y);
+        ctx.restore();
+        pushSnapshot();
+        setStatusMessage(`Added text "${trimmed}"`);
+        retroAudio.playClick();
+      }
+    }
+    setTextPlacement(null);
+  }, [opacity, primaryColor, pushSnapshot, strokeSize, textPlacement]);
 
   useEffect(() => {
     if (activeWindowId !== win.id) return;
@@ -493,6 +665,10 @@ export function PaintApp({ window: win }: AppComponentProps) {
     if (e.button !== 0 && e.button !== 2) return;
     e.preventDefault();
 
+    if (textPlacement) {
+      commitPlacedText();
+    }
+
     const canvas = mainCanvasRef.current;
     const ctx = canvas?.getContext('2d', { willReadFrequently: true });
     if (!canvas || !ctx) return;
@@ -502,6 +678,12 @@ export function PaintApp({ window: win }: AppComponentProps) {
 
     const isSecondary = e.button === 2;
     const chosenColor = isSecondary ? secondaryColor : primaryColor;
+    const altColor = isSecondary ? primaryColor : secondaryColor;
+
+    if (tool === 'text') {
+      setTextPlacement({ x: pt.x, y: pt.y, value: '' });
+      return;
+    }
 
     if (tool === 'eyedropper') {
       const pixel = ctx.getImageData(pt.x, pt.y, 1, 1).data;
@@ -530,13 +712,24 @@ export function PaintApp({ window: win }: AppComponentProps) {
     startPointRef.current = pt;
     lastPointRef.current = pt;
     activeColorRef.current = tool === 'eraser' ? secondaryColor : chosenColor;
+    activeSecondaryRef.current = altColor;
+
+    if (tool === 'spray') {
+      sprayBurst(ctx, pt.x, pt.y, activeColorRef.current, Math.max(8, strokeSize * 2.2), opacity);
+      return;
+    }
 
     if (tool === 'pencil' || tool === 'brush' || tool === 'eraser') {
       ctx.save();
+      ctx.globalAlpha = tool === 'eraser' ? 1 : opacity / 100;
       ctx.strokeStyle = activeColorRef.current;
       ctx.fillStyle = activeColorRef.current;
       const width =
-        tool === 'pencil' ? Math.max(1, Math.min(strokeSize, 3)) : tool === 'eraser' ? strokeSize * 2 + 4 : strokeSize;
+        tool === 'pencil'
+          ? Math.max(1, Math.min(strokeSize, 3))
+          : tool === 'eraser'
+            ? strokeSize * 2 + 4
+            : strokeSize;
       ctx.lineWidth = width;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -557,11 +750,22 @@ export function PaintApp({ window: win }: AppComponentProps) {
     const ctx = canvas?.getContext('2d', { willReadFrequently: true });
     if (!canvas || !ctx) return;
 
+    if (tool === 'spray') {
+      sprayBurst(ctx, pt.x, pt.y, activeColorRef.current, Math.max(8, strokeSize * 2.2), opacity);
+      lastPointRef.current = pt;
+      return;
+    }
+
     if (tool === 'pencil' || tool === 'brush' || tool === 'eraser') {
       ctx.save();
+      ctx.globalAlpha = tool === 'eraser' ? 1 : opacity / 100;
       ctx.strokeStyle = activeColorRef.current;
       const width =
-        tool === 'pencil' ? Math.max(1, Math.min(strokeSize, 3)) : tool === 'eraser' ? strokeSize * 2 + 4 : strokeSize;
+        tool === 'pencil'
+          ? Math.max(1, Math.min(strokeSize, 3))
+          : tool === 'eraser'
+            ? strokeSize * 2 + 4
+            : strokeSize;
       ctx.lineWidth = width;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -574,20 +778,23 @@ export function PaintApp({ window: win }: AppComponentProps) {
       return;
     }
 
-    if (tool === 'line' || tool === 'rectangle' || tool === 'ellipse') {
+    if (SHAPE_TOOLS.has(tool)) {
       const preview = previewCanvasRef.current;
       const pctx = preview?.getContext('2d');
       if (!preview || !pctx) return;
       pctx.clearRect(0, 0, preview.width, preview.height);
       drawShape(
         pctx,
-        tool,
+        tool as 'line' | 'rectangle' | 'rounded-rect' | 'ellipse' | 'triangle',
         startPointRef.current.x,
         startPointRef.current.y,
         pt.x,
         pt.y,
         activeColorRef.current,
+        activeSecondaryRef.current,
         strokeSize,
+        opacity,
+        shapeFillMode,
       );
       lastPointRef.current = pt;
     }
@@ -605,17 +812,20 @@ export function PaintApp({ window: win }: AppComponentProps) {
     if (!canvas || !ctx) return;
 
     const pt = getCanvasPoint(e);
-    if (tool === 'line' || tool === 'rectangle' || tool === 'ellipse') {
+    if (SHAPE_TOOLS.has(tool)) {
       clearPreview();
       drawShape(
         ctx,
-        tool,
+        tool as 'line' | 'rectangle' | 'rounded-rect' | 'ellipse' | 'triangle',
         startPointRef.current.x,
         startPointRef.current.y,
         pt.x,
         pt.y,
         activeColorRef.current,
+        activeSecondaryRef.current,
         strokeSize,
+        opacity,
+        shapeFillMode,
       );
     }
 
@@ -637,8 +847,7 @@ export function PaintApp({ window: win }: AppComponentProps) {
   };
 
   const handleSetWallpaper = () => {
-    // If an image was opened from VFS and not edited on the 640x400 canvas,
-    // apply the untouched raw original image so zero quality is lost.
+    // Preserve untouched raw original image if opened from VFS and never edited on the 640x400 canvas
     if (historyIndexRef.current === 0 && sourceRawDataUrlRef.current) {
       setWallpaper(sourceRawDataUrlRef.current, { name: currentFileName });
       setStatusMessage(`Applied raw original ${currentFileName} as desktop wallpaper.`);
@@ -658,7 +867,7 @@ export function PaintApp({ window: win }: AppComponentProps) {
     retroAudio.playClick();
   };
 
-  const handleFlipHorizontal = () => {
+  const handleFlip = (axis: 'h' | 'v') => {
     const canvas = mainCanvasRef.current;
     const ctx = canvas?.getContext('2d', { willReadFrequently: true });
     if (!canvas || !ctx) return;
@@ -671,15 +880,20 @@ export function PaintApp({ window: win }: AppComponentProps) {
     tctx.drawImage(canvas, 0, 0);
 
     ctx.save();
-    ctx.translate(canvas.width, 0);
-    ctx.scale(-1, 1);
+    if (axis === 'h') {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    } else {
+      ctx.translate(0, canvas.height);
+      ctx.scale(1, -1);
+    }
     ctx.drawImage(temp, 0, 0);
     ctx.restore();
     pushSnapshot();
-    setStatusMessage('Flipped image horizontally.');
+    setStatusMessage(axis === 'h' ? 'Flipped image horizontally.' : 'Flipped image vertically.');
   };
 
-  const handleInvertColors = () => {
+  const handlePixelFilter = (mode: 'invert' | 'grayscale') => {
     const canvas = mainCanvasRef.current;
     const ctx = canvas?.getContext('2d', { willReadFrequently: true });
     if (!canvas || !ctx) return;
@@ -687,52 +901,62 @@ export function PaintApp({ window: win }: AppComponentProps) {
     const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const d = img.data;
     for (let i = 0; i < d.length; i += 4) {
-      d[i] = 255 - d[i];
-      d[i + 1] = 255 - d[i + 1];
-      d[i + 2] = 255 - d[i + 2];
+      if (mode === 'invert') {
+        d[i] = 255 - d[i];
+        d[i + 1] = 255 - d[i + 1];
+        d[i + 2] = 255 - d[i + 2];
+      } else {
+        const lum = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+        d[i] = lum;
+        d[i + 1] = lum;
+        d[i + 2] = lum;
+      }
     }
     ctx.putImageData(img, 0, 0);
     pushSnapshot();
-    setStatusMessage('Inverted canvas colors.');
+    setStatusMessage(mode === 'invert' ? 'Inverted canvas colors.' : 'Converted canvas to grayscale.');
+  };
+
+  const handleSwapColors = () => {
+    retroAudio.playClick();
+    setPrimaryColor(secondaryColor);
+    setSecondaryColor(primaryColor);
   };
 
   const activeToolMeta = TOOL_META.find((t) => t.id === tool) ?? TOOL_META[0];
+  const scaledW = Math.round((CANVAS_WIDTH * zoomPercent) / 100);
+  const scaledH = Math.round((CANVAS_HEIGHT * zoomPercent) / 100);
+  const isShapeTool = SHAPE_TOOLS.has(tool) && tool !== 'line';
 
   return (
-    <div className="relative flex h-full flex-col bg-[var(--xp-surface)] text-[var(--xp-ink)]">
+    <div className="relative flex h-full flex-col bg-[var(--xp-surface)] text-[var(--xp-ink)] select-none">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          handleOpenLocalImage(e.target.files);
+          e.target.value = '';
+        }}
+      />
+
       <AppMenuBar
         menus={[
           {
             label: 'File',
             items: [
-              {
-                label: 'New',
-                shortcut: 'Ctrl+N',
-                onSelect: handleNewCanvas,
-              },
-              {
-                label: 'Save to Desktop',
-                shortcut: 'Ctrl+S',
-                onSelect: handleQuickSaveDesktop,
-              },
-              {
-                label: 'Save As...',
-                onSelect: () => setSaveDialogOpen(true),
-              },
-              {
-                label: 'Export PNG',
-                onSelect: handleExportPng,
-              },
+              { label: 'New', shortcut: 'Ctrl+N', onSelect: handleNewCanvas },
+              { label: 'Open Image from PC...', onSelect: () => fileInputRef.current?.click() },
               { type: 'separator' },
-              {
-                label: 'Set as Desktop Wallpaper',
-                onSelect: handleSetWallpaper,
-              },
+              { label: 'Save to Desktop', shortcut: 'Ctrl+S', onSelect: handleQuickSaveDesktop },
+              { label: 'Save As...', onSelect: () => setSaveDialogOpen(true) },
+              { label: 'Export PNG', onSelect: handleExportPng },
               { type: 'separator' },
-              {
-                label: 'Exit',
-                onSelect: () => closeWindow(win.id),
-              },
+              { label: 'Open in Photo Viewer', onSelect: handleOpenInPhotoViewer },
+              { label: 'Set as Desktop Wallpaper', onSelect: handleSetWallpaper },
+              { type: 'separator' },
+              { label: 'Exit', onSelect: () => closeWindow(win.id) },
             ],
           },
           {
@@ -751,10 +975,27 @@ export function PaintApp({ window: win }: AppComponentProps) {
             ],
           },
           {
+            label: 'View',
+            items: [
+              { label: 'Zoom 100%', onSelect: () => setZoomPercent(100) },
+              { label: 'Zoom 150%', onSelect: () => setZoomPercent(150) },
+              { label: 'Zoom 200%', onSelect: () => setZoomPercent(200) },
+              { type: 'separator' },
+              {
+                label: 'Pixel Grid Overlay',
+                checked: showGrid,
+                onSelect: () => setShowGrid((prev) => !prev),
+              },
+            ],
+          },
+          {
             label: 'Image',
             items: [
-              { label: 'Flip Horizontal', onSelect: handleFlipHorizontal },
-              { label: 'Invert Colors', onSelect: handleInvertColors },
+              { label: 'Flip Horizontal', onSelect: () => handleFlip('h') },
+              { label: 'Flip Vertical', onSelect: () => handleFlip('v') },
+              { type: 'separator' },
+              { label: 'Invert Colors', onSelect: () => handlePixelFilter('invert') },
+              { label: 'Grayscale', onSelect: () => handlePixelFilter('grayscale') },
             ],
           },
           {
@@ -764,11 +1005,145 @@ export function PaintApp({ window: win }: AppComponentProps) {
         ]}
       />
 
+      {/* Modern-XP Top Action & Brush Controls Ribbon */}
+      <div
+        role="toolbar"
+        aria-label="Paint studio toolbar"
+        className="flex flex-wrap items-center gap-1.5 border-b border-[var(--xp-bevel-shadow)] bg-[#F5F4EA] px-2 py-1 text-[11px]"
+      >
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={handleNewCanvas} className="xp-button min-h-[22px] px-2 py-0 text-[11px]">
+            New
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="xp-button min-h-[22px] px-2 py-0 text-[11px]"
+          >
+            Open PC
+          </button>
+          <button type="button" onClick={() => setSaveDialogOpen(true)} className="xp-button min-h-[22px] px-2 py-0 text-[11px]">
+            Save As
+          </button>
+          <button type="button" onClick={handleExportPng} className="xp-button min-h-[22px] px-2 py-0 text-[11px]">
+            Export
+          </button>
+        </div>
+
+        <span aria-hidden="true" className="h-4 w-px bg-[#ACA899]" />
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            disabled={!canUndo}
+            onClick={handleUndo}
+            title="Undo (Ctrl+Z)"
+            className="xp-button min-h-[22px] px-2 py-0 text-[11px]"
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            disabled={!canRedo}
+            onClick={handleRedo}
+            title="Redo (Ctrl+Y)"
+            className="xp-button min-h-[22px] px-2 py-0 text-[11px]"
+          >
+            Redo
+          </button>
+        </div>
+
+        <span aria-hidden="true" className="h-4 w-px bg-[#ACA899]" />
+
+        {/* Brush Size & Opacity Controls */}
+        <label className="flex items-center gap-1.5">
+          <span className="font-bold text-[#434655]">Size</span>
+          <input
+            type="range"
+            min={1}
+            max={32}
+            value={strokeSize}
+            onChange={(e) => setStrokeSize(Number(e.target.value))}
+            aria-label="Brush size"
+            className="w-[68px]"
+          />
+          <span className="w-[30px] tabular-nums text-[#191B24]">{strokeSize}px</span>
+        </label>
+
+        <label className="flex items-center gap-1.5">
+          <span className="font-bold text-[#434655]">Opacity</span>
+          <input
+            type="range"
+            min={10}
+            max={100}
+            step={5}
+            value={opacity}
+            onChange={(e) => setOpacity(Number(e.target.value))}
+            aria-label="Brush opacity"
+            className="w-[60px]"
+          />
+          <span className="w-[30px] tabular-nums text-[#191B24]">{opacity}%</span>
+        </label>
+
+        {isShapeTool && (
+          <>
+            <span aria-hidden="true" className="h-4 w-px bg-[#ACA899]" />
+            <div className="flex items-center gap-0.5" role="group" aria-label="Shape fill mode">
+              {(['outline', 'fill', 'both'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={shapeFillMode === mode}
+                  onClick={() => setShapeFillMode(mode)}
+                  className={`xp-button min-h-[22px] px-1.5 py-0 text-[10px] capitalize ${
+                    shapeFillMode === mode ? 'xp-button--primary font-bold' : ''
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div className="ml-auto flex items-center gap-1">
+          <select
+            aria-label="Canvas zoom"
+            value={zoomPercent}
+            onChange={(e) => setZoomPercent(Number(e.target.value))}
+            className="xp-select h-[22px] py-0 text-[11px]"
+          >
+            {ZOOM_LEVELS.map((z) => (
+              <option key={z} value={z}>
+                {z}%
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            aria-pressed={showGrid}
+            onClick={() => setShowGrid((prev) => !prev)}
+            className={`xp-button min-h-[22px] px-2 py-0 text-[11px] ${
+              showGrid ? 'xp-button--primary font-bold' : ''
+            }`}
+          >
+            Grid
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenInPhotoViewer}
+            className="xp-button min-h-[22px] px-2 py-0 text-[11px]"
+          >
+            Photo Viewer
+          </button>
+        </div>
+      </div>
+
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Left Classic 2-Column Tool Box */}
+        {/* Left Classic 2-Column 12-Tool Box */}
         <aside
           aria-label="Paint Tools"
-          className="flex w-[64px] shrink-0 flex-col items-center gap-2 border-r border-[var(--xp-bevel-shadow)] bg-[var(--xp-surface)] p-1.5"
+          className="xp-scrollbar flex w-[70px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-[var(--xp-bevel-shadow)] bg-[var(--xp-surface)] p-1.5"
         >
           <div className="grid grid-cols-2 gap-1">
             {TOOL_META.map((item) => {
@@ -781,13 +1156,14 @@ export function PaintApp({ window: win }: AppComponentProps) {
                   aria-pressed={active}
                   title={item.label}
                   onClick={() => {
+                    if (textPlacement) commitPlacedText();
                     setTool(item.id);
                     setStatusMessage(item.hint);
                   }}
                   className={[
-                    'flex h-[26px] w-[26px] items-center justify-center p-0',
+                    'flex h-[28px] w-[28px] cursor-pointer items-center justify-center rounded-[2px] p-0',
                     active
-                      ? 'xp-bevel-inset bg-[var(--xp-surface-bright)]'
+                      ? 'xp-bevel-inset bg-[#D9E7FB] ring-1 ring-[#0054E3]'
                       : 'xp-bevel-outset bg-[var(--xp-surface)] hover:bg-[var(--xp-surface-bright)]',
                   ].join(' ')}
                 >
@@ -798,10 +1174,10 @@ export function PaintApp({ window: win }: AppComponentProps) {
           </div>
 
           <div
-            aria-label="Stroke Width"
-            className="xp-bevel-inset mt-1 flex w-full flex-col gap-1 bg-[var(--xp-surface-low)] p-1"
+            aria-label="Quick Stroke Presets"
+            className="xp-bevel-inset mt-0.5 flex w-full flex-col gap-1 bg-[var(--xp-surface-low)] p-1"
           >
-            {STROKE_SIZES.map((size) => {
+            {QUICK_SIZES.map((size) => {
               const active = strokeSize === size;
               return (
                 <button
@@ -811,14 +1187,16 @@ export function PaintApp({ window: win }: AppComponentProps) {
                   aria-pressed={active}
                   onClick={() => setStrokeSize(size)}
                   className={[
-                    'flex h-4 w-full items-center justify-center px-1',
-                    active ? 'bg-[var(--xp-selection-bg)]' : 'bg-transparent hover:bg-[var(--xp-surface-high)]',
+                    'flex h-4 w-full cursor-pointer items-center justify-center px-1',
+                    active
+                      ? 'bg-[var(--xp-selection-bg)]'
+                      : 'bg-transparent hover:bg-[var(--xp-surface-high)]',
                   ].join(' ')}
                 >
                   <span
                     className="block w-full rounded-full"
                     style={{
-                      height: `${size}px`,
+                      height: `${Math.min(10, Math.max(1, Math.round(size / 2)))}px`,
                       backgroundColor: active ? '#FFFFFF' : '#191B24',
                     }}
                   />
@@ -828,11 +1206,11 @@ export function PaintApp({ window: win }: AppComponentProps) {
           </div>
         </aside>
 
-        {/* Scrollable Workspace & Canvas */}
-        <div className="xp-scrollbar xp-bevel-inset flex min-h-0 flex-1 items-start justify-start overflow-auto bg-[#808080] p-3">
+        {/* Scrollable Workspace & Zoomable Canvas */}
+        <div className="xp-scrollbar xp-bevel-inset flex min-h-0 flex-1 items-start justify-start overflow-auto bg-[#7A8291] p-4">
           <div
-            className="relative shrink-0 bg-white shadow-[2px_2px_0_#404040]"
-            style={{ width: CANVAS_WIDTH, height: CANVAS_HEIGHT }}
+            className="relative shrink-0 bg-white shadow-[3px_3px_0_rgba(0,0,0,0.32)]"
+            style={{ width: scaledW, height: scaledH }}
           >
             <canvas
               ref={mainCanvasRef}
@@ -848,6 +1226,11 @@ export function PaintApp({ window: win }: AppComponentProps) {
                 e.stopPropagation();
               }}
               className="block cursor-crosshair touch-none"
+              style={{
+                width: scaledW,
+                height: scaledH,
+                imageRendering: zoomPercent > 100 ? 'pixelated' : 'auto',
+              }}
             />
             <canvas
               ref={previewCanvasRef}
@@ -855,27 +1238,104 @@ export function PaintApp({ window: win }: AppComponentProps) {
               height={CANVAS_HEIGHT}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
+              style={{
+                width: scaledW,
+                height: scaledH,
+                imageRendering: zoomPercent > 100 ? 'pixelated' : 'auto',
+              }}
             />
+
+            {showGrid && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-35"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, #316AC5 1px, transparent 1px), linear-gradient(to bottom, #316AC5 1px, transparent 1px)',
+                  backgroundSize: `${Math.max(8, Math.round((16 * zoomPercent) / 100))}px ${Math.max(
+                    8,
+                    Math.round((16 * zoomPercent) / 100),
+                  )}px`,
+                }}
+              />
+            )}
+
+            {textPlacement && (
+              <input
+                type="text"
+                autoFocus
+                value={textPlacement.value}
+                onChange={(e) =>
+                  setTextPlacement((prev) => (prev ? { ...prev, value: e.target.value } : null))
+                }
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitPlacedText();
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setTextPlacement(null);
+                  }
+                }}
+                onBlur={commitPlacedText}
+                placeholder="Type text + Enter"
+                aria-label="Canvas text input"
+                className="absolute border border-dashed border-[#0054E3] bg-white/90 px-1 py-0 text-[#111318] outline-none"
+                style={{
+                  left: Math.round((textPlacement.x * zoomPercent) / 100),
+                  top: Math.round((textPlacement.y * zoomPercent) / 100),
+                  color: primaryColor,
+                  fontSize: `${Math.round((Math.max(14, strokeSize * 3 + 8) * zoomPercent) / 100)}px`,
+                  fontWeight: 700,
+                  minWidth: '120px',
+                }}
+              />
+            )}
           </div>
         </div>
       </div>
 
-      {/* Bottom 28-Color XP Swatch Bar */}
-      <div className="flex items-center gap-2 border-t border-[var(--xp-bevel-shadow)] bg-[var(--xp-surface)] px-2 py-1.5">
-        <div
-          className="xp-bevel-inset relative h-[32px] w-[32px] shrink-0 bg-[var(--xp-surface-low)]"
-          title="Primary (top-left) and Secondary (bottom-right) colors"
-        >
-          <span
-            aria-label={`Secondary color ${secondaryColor}`}
-            className="absolute right-1 bottom-1 h-4 w-4 border border-[#716F64]"
-            style={{ backgroundColor: secondaryColor }}
-          />
-          <span
-            aria-label={`Primary color ${primaryColor}`}
-            className="absolute top-1 left-1 h-4 w-4 border border-[#FFFFFF] outline outline-1 outline-[#716F64]"
-            style={{ backgroundColor: primaryColor }}
-          />
+      {/* Bottom Color Studio & 28-Color XP Swatch Bar */}
+      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--xp-bevel-shadow)] bg-[var(--xp-surface)] px-2 py-1.5">
+        <div className="flex items-center gap-1.5">
+          <div
+            className="xp-bevel-inset relative h-[32px] w-[32px] shrink-0 bg-[var(--xp-surface-low)]"
+            title="Primary (top-left) and Secondary (bottom-right) colors"
+          >
+            <span
+              aria-label={`Secondary color ${secondaryColor}`}
+              className="absolute right-1 bottom-1 h-4 w-4 border border-[#716F64]"
+              style={{ backgroundColor: secondaryColor }}
+            />
+            <span
+              aria-label={`Primary color ${primaryColor}`}
+              className="absolute top-1 left-1 h-4 w-4 border border-[#FFFFFF] outline outline-1 outline-[#716F64]"
+              style={{ backgroundColor: primaryColor }}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSwapColors}
+            title="Swap Primary and Secondary colors"
+            className="xp-button min-h-[24px] px-1.5 py-0 text-[10px]"
+          >
+            Swap
+          </button>
+
+          <label
+            title="Pick custom hex color"
+            className="xp-button flex min-h-[24px] cursor-pointer items-center gap-1 px-1.5 py-0 text-[10px]"
+          >
+            <input
+              type="color"
+              value={primaryColor}
+              onChange={(e) => setPrimaryColor(e.target.value.toUpperCase())}
+              aria-label="Custom primary color picker"
+              className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+            />
+            <span className="font-mono text-[10px]">{primaryColor}</span>
+          </label>
         </div>
 
         <div
@@ -896,7 +1356,7 @@ export function PaintApp({ window: win }: AppComponentProps) {
                 e.stopPropagation();
                 setSecondaryColor(hex);
               }}
-              className="xp-bevel-inset h-[15px] w-[16px] p-0"
+              className="xp-bevel-inset h-[15px] w-[16px] cursor-pointer p-0"
               style={{ backgroundColor: hex }}
             />
           ))}
@@ -906,7 +1366,7 @@ export function PaintApp({ window: win }: AppComponentProps) {
           <button type="button" className="xp-button" onClick={handleQuickSaveDesktop}>
             Save to Desktop
           </button>
-          <button type="button" className="xp-button" onClick={handleSetWallpaper}>
+          <button type="button" className="xp-button xp-button--primary" onClick={handleSetWallpaper}>
             Set Wallpaper
           </button>
         </div>
@@ -918,6 +1378,9 @@ export function PaintApp({ window: win }: AppComponentProps) {
         <span className="xp-statusbar-pane w-[92px] text-center tabular-nums">
           {cursorCoords ? `${cursorCoords.x}, ${cursorCoords.y} px` : ''}
         </span>
+        <span className="xp-statusbar-pane hidden w-[56px] text-center tabular-nums sm:block">
+          {zoomPercent}%
+        </span>
         <span className="xp-statusbar-pane w-[86px] text-center tabular-nums">
           {CANVAS_WIDTH} x {CANVAS_HEIGHT}
         </span>
@@ -927,7 +1390,7 @@ export function PaintApp({ window: win }: AppComponentProps) {
       {saveDialogOpen && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/25 p-4">
           <div className="xp-window w-[320px]">
-            <div className="xp-titlebar">
+            <div className="xp-titlebar xp-titlebar--active">
               <span className="xp-titlebar-title">Save As</span>
             </div>
             <form
@@ -983,19 +1446,19 @@ export function PaintApp({ window: win }: AppComponentProps) {
       {aboutOpen && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/25 p-4">
           <div className="xp-window w-[300px]">
-            <div className="xp-titlebar">
+            <div className="xp-titlebar xp-titlebar--active">
               <span className="xp-titlebar-title">About Paint</span>
             </div>
             <div className="space-y-3 bg-[var(--xp-surface)] p-4 text-[12px]">
               <div className="flex items-center gap-3">
                 <XpIcon name="paint" size={32} />
                 <div>
-                  <p className="m-0 font-bold">Microsoft Paint (Portfolio Edition)</p>
-                  <p className="m-0 text-[var(--xp-ink-muted)]">Version 5.1 Canvas Engine</p>
+                  <p className="m-0 font-bold">Microsoft Paint (Portfolio Studio)</p>
+                  <p className="m-0 text-[var(--xp-ink-muted)]">Version 5.1 Enhanced Canvas Engine</p>
                 </div>
               </div>
               <p className="m-0 text-[var(--xp-ink-muted)]">
-                Draw on a 640x400 bitmap canvas, save PNGs into the virtual file system, or apply your artwork directly as the desktop wallpaper.
+                Draw with 12 tools, custom hex colors, opacity, zoom, pixel grid, VFS save, or open straight in Photo Viewer.
               </p>
               <div className="flex justify-end">
                 <button

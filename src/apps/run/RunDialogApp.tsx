@@ -13,6 +13,7 @@ const RUN_COMMANDS: ReadonlyArray<{ command: string; description: string }> = [
   { command: 'notepad', description: 'Notepad text editor' },
   { command: 'wordpad', description: 'WordPad formatted CV / Print PDF' },
   { command: 'mspaint', description: 'MS Paint bitmap editor' },
+  { command: 'photoviewer', description: 'Windows Picture and Fax Viewer' },
   { command: 'cmd', description: 'Command Prompt shell' },
   { command: 'calc', description: 'Calculator' },
   { command: 'winmine', description: 'Minesweeper' },
@@ -20,6 +21,7 @@ const RUN_COMMANDS: ReadonlyArray<{ command: string; description: string }> = [
   { command: 'iexplore', description: 'Internet Explorer 6' },
   { command: 'explorer', description: 'My Computer / File Explorer' },
   { command: 'taskmgr', description: 'Windows Task Manager' },
+  { command: 'settings', description: 'Windows Settings (System, About, Defaults)' },
   { command: 'desk.cpl', description: 'Display Properties' },
   { command: 'sndvol32', description: 'Volume Control 3-channel mixer' },
   { command: 'ncpa.cpl', description: 'Local Area Connection Status' },
@@ -161,6 +163,12 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
       case 'paint':
         launchAndClose(() => openApp('paint'));
         return;
+      case 'photoviewer':
+      case 'photo-viewer':
+      case 'photos':
+      case 'shimgvw':
+        launchAndClose(() => openApp('photo-viewer'));
+        return;
       case 'cmd':
       case 'cmd.exe':
         launchAndClose(() => openApp('cmd'));
@@ -191,6 +199,12 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
       case 'taskmgr':
       case 'taskmgr.exe':
         launchAndClose(() => openApp('task-manager'));
+        return;
+      case 'settings':
+      case 'control':
+      case 'control.exe':
+      case 'ms-settings:':
+        launchAndClose(() => openApp('settings'));
         return;
       case 'desk.cpl':
       case 'display':
@@ -237,10 +251,14 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
         vfsNode.mimeType?.startsWith('image/') ||
         /\.(png|jpg|jpeg|webp|gif|bmp|avif|svg)$/i.test(vfsNode.name)
       ) {
-        launchAndClose(() => openApp('paint', { filePath: vfsNode.path }));
+        launchAndClose(() =>
+          openApp(useSystemStore.getState().defaultImageApp, { filePath: vfsNode.path }),
+        );
         return;
       }
-      launchAndClose(() => openApp('notepad', { filePath: vfsNode.path }));
+      launchAndClose(() =>
+        openApp(useSystemStore.getState().defaultTextApp, { filePath: vfsNode.path }),
+      );
       return;
     }
 

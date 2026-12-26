@@ -77,21 +77,23 @@ function mapVfsNodeToDesktopIcon(node: VfsNode): DesktopIconItem {
   }
 
   if (isImageNode(node)) {
+    const defaultImgApp = useSystemStore.getState().defaultImageApp;
     return {
       id: node.id,
       label: node.name,
       icon: node.icon ?? 'image-file',
-      appId: 'paint',
+      appId: defaultImgApp,
       vfsPath: node.path,
       params: { filePath: node.path },
     };
   }
 
+  const defaultTxtApp = useSystemStore.getState().defaultTextApp;
   return {
     id: node.id,
     label: node.name,
     icon: node.icon ?? 'txt-file',
-    appId: 'notepad',
+    appId: defaultTxtApp,
     vfsPath: node.path,
     params: { filePath: node.path },
   };

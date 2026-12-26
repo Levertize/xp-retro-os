@@ -395,11 +395,11 @@ export function ExplorerApp({ window: win }: AppComponentProps): React.ReactElem
       }
 
       if (IMAGE_EXT_REGEX.test(node.name) || node.mimeType?.startsWith('image/')) {
-        openApp('paint', { filePath: node.path });
+        openApp(useSystemStore.getState().defaultImageApp, { filePath: node.path });
         return;
       }
 
-      openApp('notepad', { filePath: node.path });
+      openApp(useSystemStore.getState().defaultTextApp, { filePath: node.path });
     },
     [navigateTo, openApp],
   );

@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { retroAudio } from '@/core/audio/retroAudio';
+import { APP_REGISTRY } from '@/core/registry';
 import { useContextMenuStore } from '@/stores/useContextMenuStore';
 import { useSystemStore } from '@/stores/useSystemStore';
 import {
@@ -60,6 +61,12 @@ const LEFT_PINNED_APPS: ReadonlyArray<StartAppItem> = [
     appId: 'wordpad',
     bold: true,
     separatorAfter: true,
+  },
+  {
+    id: 'start-photo-viewer',
+    label: 'Photo Viewer',
+    icon: 'photo-viewer',
+    appId: 'photo-viewer',
   },
   {
     id: 'start-paint',
@@ -141,6 +148,14 @@ const RIGHT_SYSTEM_ITEMS: ReadonlyArray<RightPlaceItem> = [
     separatorAfter: true,
     action: 'folder',
     folderPath: VFS_ROOT_PATH,
+  },
+  {
+    id: 'start-settings',
+    label: 'Settings',
+    icon: 'settings',
+    bold: true,
+    action: 'app',
+    appId: 'settings',
   },
   {
     id: 'start-display-properties',
@@ -243,6 +258,34 @@ function getStartMenuAnchorStyle(edge: TaskbarEdge): {
   }
 }
 
+interface SearchResultItem {
+  id: string;
+  group: 'Programs' | 'Settings' | 'Files & Folders' | 'Web';
+  label: string;
+  subtitle: string;
+  icon: IconKey;
+  onSelect: () => void;
+}
+
+const SETTINGS_SEARCH_TARGETS: ReadonlyArray<{
+  tab: string;
+  label: string;
+  keywords: string;
+  icon: IconKey;
+}> = [
+  { tab: 'system', label: 'System Settings', keywords: 'display sound audio volume power taskbar bios boot', icon: 'settings' },
+  { tab: 'personalization', label: 'Personalization & Themes', keywords: 'theme luna wallpaper background cursor desktop', icon: 'display-properties' },
+  { tab: 'apps', label: 'Apps & Default Programs', keywords: 'default image text software installed', icon: 'folder' },
+  { tab: 'network', label: 'Network & Internet', keywords: 'wifi lan internet online github sync repair', icon: 'network' },
+  { tab: 'time', label: 'Time & Language', keywords: 'clock date 12h 24h timezone', icon: 'clock-calendar' },
+  { tab: 'accounts', label: 'User Accounts', keywords: 'recruiter guest login switch user profile', icon: 'user-recruiter' },
+  { tab: 'accessibility', label: 'Accessibility', keywords: 'contrast motion zoom text scale', icon: 'info' },
+  { tab: 'privacy', label: 'Privacy & C:\\ Storage', keywords: 'disk storage vfs history clear reset factory', icon: 'recycle-bin' },
+  { tab: 'about', label: 'About This PC (Specs)', keywords: 'about device cpu ram gpu hardware rename specs windows', icon: 'about-me' },
+];
+
+const IMAGE_EXT_REGEX = /\.(png|jpe?g|bmp|gif|webp|avif|svg)$/i;
+
 export function StartMenu(): React.ReactElement {
   const startMenuOpen = useSystemStore((s) => s.startMenuOpen);
   const activeUser = useSystemStore((s) => s.activeUser);
@@ -254,13 +297,27 @@ export function StartMenu(): React.ReactElement {
   const pinQuickLaunch = useSystemStore((s) => s.pinQuickLaunch);
   const unpinQuickLaunch = useSystemStore((s) => s.unpinQuickLaunch);
 
+  const vfsNodes = useVfsStore((s) => s.nodes);
   const openApp = useWindowStore((s) => s.openApp);
 
   const shouldReduceMotion = useReducedMotion();
   const menuRef = useRef<HTMLElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [activeResultIndex, setActiveResultIndex] = useState<number>(0);
 
   useEffect(() => {
-    if (!startMenuOpen) return;
+    if (!startMenuOpen) {
+      setSearchQuery('');
+      setActiveResultIndex(0);
+      return;
+    }
+
+    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+      window.requestAnimationFrame(() => {
+        searchInputRef.current?.focus();
+      });
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -295,6 +352,121 @@ export function StartMenu(): React.ReactElement {
     },
     [openApp, setStartMenuOpen],
   );
+
+  const searchResults = useMemo<SearchResultItem[]>(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+
+    const results: SearchResultItem[] = [];
+
+    // 1. Installed Applications (all 20 apps)
+    for (const app of Object.values(APP_REGISTRY)) {
+      const hay = `${app.title} ${app.shortTitle} ${app.id} ${app.description}`.toLowerCase();
+      if (hay.includes(q)) {
+        results.push({
+          id: `sr-app-${app.id}`,
+          group: 'Programs',
+          label: app.shortTitle,
+          subtitle: app.title,
+          icon: app.icon,
+          onSelect: () => handleLaunchApp(app.id),
+        });
+      }
+    }
+
+    // 2. Settings Categories
+    for (const target of SETTINGS_SEARCH_TARGETS) {
+      const hay = `${target.label} ${target.tab} ${target.keywords}`.toLowerCase();
+      if (hay.includes(q)) {
+        results.push({
+          id: `sr-set-${target.tab}`,
+          group: 'Settings',
+          label: target.label,
+          subtitle: 'Windows Settings',
+          icon: target.icon,
+          onSelect: () => handleLaunchApp('settings', { tab: target.tab }),
+        });
+      }
+    }
+
+    // 3. Live C:\ VFS Files & Folders
+    const matchingNodes = Object.values(vfsNodes)
+      .filter((node) => node.path !== 'C:' && node.name.toLowerCase().includes(q))
+      .slice(0, 6);
+
+    for (const node of matchingNodes) {
+      if (node.type === 'folder') {
+        results.push({
+          id: `sr-vfs-${node.id}`,
+          group: 'Files & Folders',
+          label: node.name,
+          subtitle: node.path.replace(/\//g, '\\'),
+          icon: node.icon ?? 'folder',
+          onSelect: () => handleLaunchApp('explorer', { folderPath: node.path }),
+        });
+      } else {
+        const isImg =
+          Boolean(node.mimeType?.startsWith('image/')) || IMAGE_EXT_REGEX.test(node.name);
+        results.push({
+          id: `sr-vfs-${node.id}`,
+          group: 'Files & Folders',
+          label: node.name,
+          subtitle: node.path.replace(/\//g, '\\'),
+          icon: node.icon ?? (isImg ? 'image-file' : 'txt-file'),
+          onSelect: () => {
+            const sys = useSystemStore.getState();
+            const targetApp = isImg ? sys.defaultImageApp : sys.defaultTextApp;
+            handleLaunchApp(targetApp, { filePath: node.path });
+          },
+        });
+      }
+    }
+
+    // 4. Quick Web Search inside Internet Explorer
+    results.push({
+      id: `sr-web-${q}`,
+      group: 'Web',
+      label: `Search web for "${searchQuery.trim()}"`,
+      subtitle: 'Open in Internet Explorer (XP Search)',
+      icon: 'ie6',
+      onSelect: () =>
+        handleLaunchApp('ie6', {
+          url: `http://search.local/?q=${encodeURIComponent(searchQuery.trim())}`,
+        }),
+    });
+
+    return results.slice(0, 12);
+  }, [handleLaunchApp, searchQuery, vfsNodes]);
+
+  useEffect(() => {
+    setActiveResultIndex(0);
+  }, [searchQuery]);
+
+  const handleSearchInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (searchResults.length > 0) {
+        setActiveResultIndex((prev) => (prev + 1) % searchResults.length);
+      }
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (searchResults.length > 0) {
+        setActiveResultIndex((prev) => (prev - 1 + searchResults.length) % searchResults.length);
+      }
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const target = searchResults[activeResultIndex];
+      if (target) {
+        target.onSelect();
+      }
+    } else if (event.key === 'Escape') {
+      if (searchQuery) {
+        event.preventDefault();
+        event.stopPropagation();
+        setSearchQuery('');
+      }
+    }
+  };
 
   const handlePinnedContextMenu = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>, item: StartAppItem) => {
@@ -428,53 +600,129 @@ export function StartMenu(): React.ReactElement {
 
           {/* Classic Two-Column Body */}
           <div className="flex min-h-0 flex-1 overflow-y-auto xp-scrollbar sm:min-h-[360px]">
-            {/* Left White Pinned Apps Column */}
+            {/* Left White Pinned Apps Column (switches to Live Search Results while typing) */}
             <div
-              className="flex w-[56%] flex-col bg-white py-2 px-1.5"
+              className="flex w-[56%] flex-col justify-between bg-white px-1.5 pt-2 pb-1.5"
               style={{ borderRight: `1px solid ${rightPalette.border}` }}
             >
-              {LEFT_PINNED_APPS.map((item) => (
-                <React.Fragment key={item.id}>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => handleLaunchApp(item.appId, item.params)}
-                    onContextMenu={(event) => handlePinnedContextMenu(event, item)}
-                    className="group flex w-full cursor-pointer items-center gap-2.5 rounded-[2px] px-2 py-1.5 text-left text-[12px] text-[#191B24] hover:bg-[var(--xp-selection-bg)] hover:text-[var(--xp-selection-text)] focus-visible:bg-[var(--xp-selection-bg)] focus-visible:text-[var(--xp-selection-text)] focus-visible:outline-none"
-                  >
-                    <XpIcon
-                      name={item.icon}
-                      size={item.subtitle ? 26 : 22}
-                      className="shrink-0"
-                    />
-                    <span className="min-w-0 flex-1 leading-tight">
-                      <span
-                        className={`block truncate ${
-                          item.bold ? 'font-bold' : 'font-normal'
-                        }`}
+              <div className="xp-scrollbar flex-1 overflow-y-auto">
+                {searchQuery.trim() ? (
+                  <div role="listbox" aria-label="Start Menu search results" className="space-y-0.5">
+                    {searchResults.map((res, idx) => {
+                      const prevGroup = idx > 0 ? searchResults[idx - 1].group : null;
+                      const showGroupHeader = res.group !== prevGroup;
+                      const isHighlighted = idx === activeResultIndex;
+                      return (
+                        <React.Fragment key={res.id}>
+                          {showGroupHeader && (
+                            <div className="mt-1 mb-0.5 px-2 text-[10px] font-bold tracking-wide text-[#003399] uppercase first:mt-0">
+                              {res.group}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={isHighlighted}
+                            onMouseEnter={() => setActiveResultIndex(idx)}
+                            onClick={res.onSelect}
+                            className={`flex w-full cursor-pointer items-center gap-2 rounded-[2px] px-2 py-1 text-left text-[12px] ${
+                              isHighlighted
+                                ? 'bg-[var(--xp-selection-bg)] text-[var(--xp-selection-text)]'
+                                : 'text-[#191B24] hover:bg-[var(--xp-selection-bg)] hover:text-[var(--xp-selection-text)]'
+                            }`}
+                          >
+                            <XpIcon name={res.icon} size={20} className="shrink-0" />
+                            <span className="min-w-0 flex-1 leading-tight">
+                              <span className="block truncate font-bold">{res.label}</span>
+                              <span
+                                className={`block truncate text-[10px] ${
+                                  isHighlighted ? 'text-white/90' : 'text-[#5B6070]'
+                                }`}
+                              >
+                                {res.subtitle}
+                              </span>
+                            </span>
+                          </button>
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  LEFT_PINNED_APPS.map((item) => (
+                    <React.Fragment key={item.id}>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => handleLaunchApp(item.appId, item.params)}
+                        onContextMenu={(event) => handlePinnedContextMenu(event, item)}
+                        className="group flex w-full cursor-pointer items-center gap-2.5 rounded-[2px] px-2 py-1.5 text-left text-[12px] text-[#191B24] hover:bg-[var(--xp-selection-bg)] hover:text-[var(--xp-selection-text)] focus-visible:bg-[var(--xp-selection-bg)] focus-visible:text-[var(--xp-selection-text)] focus-visible:outline-none"
                       >
-                        {item.label}
-                      </span>
-                      {item.subtitle && (
-                        <span className="block truncate text-[11px] text-[#5B6070] group-hover:text-white/90 group-focus-visible:text-white/90">
-                          {item.subtitle}
+                        <XpIcon
+                          name={item.icon}
+                          size={item.subtitle ? 26 : 22}
+                          className="shrink-0"
+                        />
+                        <span className="min-w-0 flex-1 leading-tight">
+                          <span
+                            className={`block truncate ${
+                              item.bold ? 'font-bold' : 'font-normal'
+                            }`}
+                          >
+                            {item.label}
+                          </span>
+                          {item.subtitle && (
+                            <span className="block truncate text-[11px] text-[#5B6070] group-hover:text-white/90 group-focus-visible:text-white/90">
+                              {item.subtitle}
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                  </button>
+                      </button>
 
-                  {item.separatorAfter && (
-                    <div
-                      role="separator"
-                      className="my-1.5 h-px w-full"
-                      style={{
-                        background:
-                          'linear-gradient(90deg, transparent 0%, #D4D0C8 15%, #D4D0C8 85%, transparent 100%)',
+                      {item.separatorAfter && (
+                        <div
+                          role="separator"
+                          className="my-1.5 h-px w-full"
+                          style={{
+                            background:
+                              'linear-gradient(90deg, transparent 0%, #D4D0C8 15%, #D4D0C8 85%, transparent 100%)',
+                          }}
+                        />
+                      )}
+                    </React.Fragment>
+                  ))
+                )}
+              </div>
+
+              {/* Start Menu Live Search Box */}
+              <div className="mt-1.5 border-t border-[#D4D0C8] pt-1.5">
+                <div className="flex items-center rounded-[2px] border border-[#7F9DB9] bg-white px-1.5 py-0.5 focus-within:border-[#0054E3]">
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={handleSearchInputKeyDown}
+                    placeholder="Search apps, settings, files..."
+                    aria-label="Search programs, settings, and files"
+                    className="w-full border-0 bg-transparent py-0.5 text-[11px] text-[#191B24] placeholder:italic placeholder:text-[#6B7280] focus:outline-none"
+                  />
+                  {searchQuery ? (
+                    <button
+                      type="button"
+                      aria-label="Clear Start Menu search"
+                      onClick={() => {
+                        setSearchQuery('');
+                        searchInputRef.current?.focus();
                       }}
-                    />
+                      className="ml-1 cursor-pointer border-0 bg-transparent px-1 text-[10px] font-bold text-[#5B6070] hover:text-[#191B24]"
+                    >
+                      X
+                    </button>
+                  ) : (
+                    <XpIcon name="search" size={14} className="ml-1 shrink-0 opacity-85" />
                   )}
-                </React.Fragment>
-              ))}
+                </div>
+              </div>
             </div>
 
             {/* Right Soft-Blue System Places Column */}

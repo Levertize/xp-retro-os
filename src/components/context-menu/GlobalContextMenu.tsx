@@ -371,6 +371,14 @@ function buildDesktopBackgroundMenu(): ContextMenuEntry[] {
     },
     { type: 'separator', id: 'desk-sep-2' },
     {
+      id: 'desk-settings',
+      label: 'Settings...',
+      onSelect: () => {
+        retroAudio.playClick();
+        useWindowStore.getState().openApp('settings');
+      },
+    },
+    {
       id: 'desk-display-props',
       label: 'Display Properties',
       onSelect: () => {

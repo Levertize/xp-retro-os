@@ -12,6 +12,7 @@ export type XpIconName =
   | 'notepad'
   | 'cmd'
   | 'paint'
+  | 'photo-viewer'
   | 'minesweeper'
   | 'winamp'
   | 'ie6'
@@ -45,7 +46,8 @@ export type XpIconName =
   | 'standby'
   | 'restart'
   | 'history'
-  | 'favorites';
+  | 'favorites'
+  | 'settings';
 
 export interface XpIconProps {
   name: XpIconName;
@@ -1224,6 +1226,53 @@ function renderIconGraphic(name: XpIconName, idPrefix: string): React.ReactNode 
           <circle cx="20.5" cy="20" r="5.5" fill="#FFFFFF" />
           <line x1="20.5" y1="20" x2="20.5" y2="16.4" stroke="#1E4B1A" strokeWidth="1.5" strokeLinecap="round" />
           <line x1="20.5" y1="20" x2="23.4" y2="21.2" stroke="#1E4B1A" strokeWidth="1.4" strokeLinecap="round" />
+        </>
+      );
+
+    case 'photo-viewer':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('pv-sky')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6BB8FF" />
+              <stop offset="100%" stopColor="#D6ECFF" />
+            </linearGradient>
+            <linearGradient id={g('pv-hill')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#72CC3E" />
+              <stop offset="100%" stopColor="#2B8619" />
+            </linearGradient>
+          </defs>
+          {/* Classic XP picture frame */}
+          <rect x="2.5" y="4.5" width="23" height="19" rx="1.8" fill="#FFFFFF" stroke="#4D6180" strokeWidth="1.4" />
+          <rect x="4.5" y="6.5" width="19" height="15" fill={`url(#${g('pv-sky')})`} />
+          <circle cx="9.5" cy="10.2" r="2.2" fill="#FFE052" />
+          <path d="M4.5 17.8 Q11 12.5 16.5 16.4 Q20 13.8 23.5 16.8 L23.5 21.5 L4.5 21.5 Z" fill={`url(#${g('pv-hill')})`} />
+          {/* Viewer magnifier lens badge */}
+          <path d="M24.2 24.2l4.4 4.4" stroke="#6E4412" strokeWidth="3.2" strokeLinecap="round" />
+          <circle cx="21" cy="21" r="5.6" fill="#E6F4FF" fillOpacity="0.88" stroke="#2D579A" strokeWidth="1.8" />
+          <path d="M18.2 19.6a3.4 3.4 0 013.6-2.1" fill="none" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
+        </>
+      );
+
+    case 'settings':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('set-gear')} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#9AC8FF" />
+              <stop offset="50%" stopColor="#2B74E4" />
+              <stop offset="100%" stopColor="#0E3D96" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M14 2.5h4l.8 3.1a9.8 9.8 0 012.5 1l2.7-1.6 2.8 2.8-1.6 2.7c.4.8.8 1.6 1 2.5l3.1.8v4l-3.1.8a9.8 9.8 0 01-1 2.5l1.6 2.7-2.8 2.8-2.7-1.6a9.8 9.8 0 01-2.5 1l-.8 3.1h-4l-.8-3.1a9.8 9.8 0 01-2.5-1L8 26.6l-2.8-2.8 1.6-2.7a9.8 9.8 0 01-1-2.5l-3.1-.8v-4l3.1-.8a9.8 9.8 0 011-2.5L5.2 7.8 8 5l2.7 1.6a9.8 9.8 0 012.5-1z"
+            fill={`url(#${g('set-gear')})`}
+            stroke="#09296B"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <circle cx="16" cy="16" r="5.2" fill="#ECE9D8" stroke="#09296B" strokeWidth="1.3" />
+          <circle cx="16" cy="16" r="2.2" fill="#2B74E4" />
         </>
       );
 

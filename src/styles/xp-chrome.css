@@ -702,3 +702,30 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
+
+
+/* OS Accessibility Overrides (Settings -> Accessibility) */
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+html[data-high-contrast='true'] {
+  --xp-surface: #0D0E12;
+  --xp-surface-low: #171A21;
+  --xp-surface-high: #1E222B;
+  --xp-surface-bright: #242936;
+  --xp-surface-dim: #3A4154;
+  --xp-surface-lowest: #07080B;
+  --xp-ink: #FFFFFF;
+  --xp-ink-muted: #D4DEEE;
+  --xp-ink-disabled: #8B95A8;
+  --xp-bevel-shadow: #7082A8;
+  --xp-bevel-light: #A5B8E0;
+  --xp-input-border: #FFE082;
+  --xp-selection-bg: #1A6BFF;
+  --xp-selection-text: #FFFFFF;
+}

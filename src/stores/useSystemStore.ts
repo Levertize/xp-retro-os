@@ -13,10 +13,13 @@ import type {
   ClockFormat,
   CursorStyle,
   CustomWallpaperMeta,
+  DefaultImageApp,
+  DefaultTextApp,
   LunaTheme,
   ScreenSaverId,
   SystemModalId,
   TaskbarEdge,
+  UiTextScale,
   UserAccount,
   WallpaperId,
   WallpaperPosition,
@@ -31,7 +34,10 @@ const STORAGE_SCREENSAVER_KEY = 'xp-retro-os:screensaver';
 const STORAGE_AUDIO_KEY = 'xp-retro-os:audio';
 const STORAGE_CLOCK_KEY = 'xp-retro-os:clock';
 const STORAGE_TASKBAR_KEY = 'xp-retro-os:taskbar';
+const STORAGE_EXT_SETTINGS_KEY = 'xp-retro-os:settings-ext';
 const IDB_WALLPAPER_SENTINEL = '__idb_raw_wallpaper__';
+
+const DEFAULT_COMPUTER_NAME = 'XP-LUNA-IQBAL';
 
 const VALID_THEMES: ReadonlySet<string> = new Set(['luna-blue', 'olive-green', 'silver']);
 const PRESET_WALLPAPERS: ReadonlySet<string> = new Set(['bliss', 'autumn', 'starry', 'teal']);
@@ -269,6 +275,48 @@ function applyCursorAttribute(cursorStyle: CursorStyle): void {
   }
 }
 
+interface PersistedExtSettings {
+  computerName: string;
+  defaultImageApp: DefaultImageApp;
+  defaultTextApp: DefaultTextApp;
+  reduceMotionOverride: boolean;
+  highContrastMode: boolean;
+  uiTextScale: UiTextScale;
+}
+
+function readPersistedExtSettings(): PersistedExtSettings {
+  const parsed = readJsonStorage<Partial<PersistedExtSettings>>(STORAGE_EXT_SETTINGS_KEY);
+  const validScale: UiTextScale =
+    parsed?.uiTextScale === 90 ||
+    parsed?.uiTextScale === 100 ||
+    parsed?.uiTextScale === 110 ||
+    parsed?.uiTextScale === 120
+      ? parsed.uiTextScale
+      : 100;
+  return {
+    computerName:
+      typeof parsed?.computerName === 'string' && parsed.computerName.trim().length > 0
+        ? parsed.computerName.trim().slice(0, 24)
+        : DEFAULT_COMPUTER_NAME,
+    defaultImageApp: parsed?.defaultImageApp === 'paint' ? 'paint' : 'photo-viewer',
+    defaultTextApp: parsed?.defaultTextApp === 'wordpad' ? 'wordpad' : 'notepad',
+    reduceMotionOverride: Boolean(parsed?.reduceMotionOverride),
+    highContrastMode: Boolean(parsed?.highContrastMode),
+    uiTextScale: validScale,
+  };
+}
+
+function applyAccessibilityAttributes(
+  reduceMotion: boolean,
+  highContrast: boolean,
+  uiTextScale: UiTextScale,
+): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.reduceMotion = reduceMotion ? 'true' : 'false';
+  document.documentElement.dataset.highContrast = highContrast ? 'true' : 'false';
+  document.documentElement.style.fontSize = `${uiTextScale}%`;
+}
+
 export function applyTaskbarInsets(edge: TaskbarEdge, autoHide: boolean): void {
   if (typeof document === 'undefined') return;
   const style = document.documentElement.style;
@@ -332,6 +380,14 @@ export interface SystemState {
   trayExpanded: boolean;
   quickLaunchIds: AppId[];
 
+  // Extended System, Defaults & Accessibility Settings
+  computerName: string;
+  defaultImageApp: DefaultImageApp;
+  defaultTextApp: DefaultTextApp;
+  reduceMotionOverride: boolean;
+  highContrastMode: boolean;
+  uiTextScale: UiTextScale;
+
   startMenuOpen: boolean;
   bsodActive: boolean;
 
@@ -389,6 +445,13 @@ export interface SystemState {
   unpinQuickLaunch: (appId: AppId) => void;
   reorderQuickLaunch: (fromAppId: AppId, toAppId: AppId) => void;
 
+  setComputerName: (name: string) => void;
+  setDefaultImageApp: (app: DefaultImageApp) => void;
+  setDefaultTextApp: (app: DefaultTextApp) => void;
+  setReduceMotionOverride: (enabled: boolean) => void;
+  setHighContrastMode: (enabled: boolean) => void;
+  setUiTextScale: (scale: UiTextScale) => void;
+
   setStartMenuOpen: (open: boolean) => void;
   toggleStartMenu: () => void;
   triggerBsod: () => void;
@@ -405,10 +468,27 @@ const initialScreenSaver = readPersistedScreenSaver();
 const initialAudio = readPersistedAudio();
 const initialClockFormat = readPersistedClockFormat();
 const initialTaskbar = readPersistedTaskbar();
+const initialExt = readPersistedExtSettings();
 
 applyThemeAttribute(initialTheme);
 applyCursorAttribute(initialCursor);
 applyTaskbarInsets(initialTaskbar.taskbarEdge, initialTaskbar.taskbarAutoHide);
+applyAccessibilityAttributes(
+  initialExt.reduceMotionOverride,
+  initialExt.highContrastMode,
+  initialExt.uiTextScale,
+);
+
+function persistExtSettings(state: SystemState): void {
+  writeJsonStorage(STORAGE_EXT_SETTINGS_KEY, {
+    computerName: state.computerName,
+    defaultImageApp: state.defaultImageApp,
+    defaultTextApp: state.defaultTextApp,
+    reduceMotionOverride: state.reduceMotionOverride,
+    highContrastMode: state.highContrastMode,
+    uiTextScale: state.uiTextScale,
+  });
+}
 
 function persistAudioState(state: SystemState): void {
   writeJsonStorage(STORAGE_AUDIO_KEY, {
@@ -458,6 +538,13 @@ export const useSystemStore = create<SystemState>((set, get) => ({
   activeModal: null,
   isStandingBy: false,
   isPoweredOff: false,
+
+  computerName: initialExt.computerName,
+  defaultImageApp: initialExt.defaultImageApp,
+  defaultTextApp: initialExt.defaultTextApp,
+  reduceMotionOverride: initialExt.reduceMotionOverride,
+  highContrastMode: initialExt.highContrastMode,
+  uiTextScale: initialExt.uiTextScale,
 
   screenSaverType: initialScreenSaver.screenSaverType,
   screenSaverWaitMinutes: initialScreenSaver.screenSaverWaitMinutes,
@@ -859,6 +946,44 @@ export const useSystemStore = create<SystemState>((set, get) => ({
     persistTaskbarState(get());
   },
 
+  setComputerName: (name) => {
+    const cleaned = name.trim().replace(/[^a-zA-Z0-9-_ ]/g, '').slice(0, 24);
+    if (!cleaned) return;
+    set({ computerName: cleaned });
+    persistExtSettings(get());
+  },
+
+  setDefaultImageApp: (defaultImageApp) => {
+    set({ defaultImageApp });
+    persistExtSettings(get());
+  },
+
+  setDefaultTextApp: (defaultTextApp) => {
+    set({ defaultTextApp });
+    persistExtSettings(get());
+  },
+
+  setReduceMotionOverride: (reduceMotionOverride) => {
+    set({ reduceMotionOverride });
+    const next = get();
+    applyAccessibilityAttributes(next.reduceMotionOverride, next.highContrastMode, next.uiTextScale);
+    persistExtSettings(next);
+  },
+
+  setHighContrastMode: (highContrastMode) => {
+    set({ highContrastMode });
+    const next = get();
+    applyAccessibilityAttributes(next.reduceMotionOverride, next.highContrastMode, next.uiTextScale);
+    persistExtSettings(next);
+  },
+
+  setUiTextScale: (uiTextScale) => {
+    set({ uiTextScale });
+    const next = get();
+    applyAccessibilityAttributes(next.reduceMotionOverride, next.highContrastMode, next.uiTextScale);
+    persistExtSettings(next);
+  },
+
   setStartMenuOpen: (startMenuOpen) => set({ startMenuOpen }),
 
   toggleStartMenu: () => set((state) => ({ startMenuOpen: !state.startMenuOpen })),
@@ -871,6 +996,7 @@ export const useSystemStore = create<SystemState>((set, get) => ({
     applyThemeAttribute('luna-blue');
     applyCursorAttribute('xp');
     applyTaskbarInsets('bottom', false);
+    applyAccessibilityAttributes(false, false, 100);
     revokeActiveBlobUrl();
     void clearRawWallpaper();
     try {
@@ -883,6 +1009,7 @@ export const useSystemStore = create<SystemState>((set, get) => ({
       window.localStorage.removeItem(STORAGE_AUDIO_KEY);
       window.localStorage.removeItem(STORAGE_CLOCK_KEY);
       window.localStorage.removeItem(STORAGE_TASKBAR_KEY);
+      window.localStorage.removeItem(STORAGE_EXT_SETTINGS_KEY);
     } catch {
       // Ignore storage errors.
     }
@@ -894,6 +1021,12 @@ export const useSystemStore = create<SystemState>((set, get) => ({
       wallpaperPosition: 'fill',
       customWallpaperMeta: null,
       cursorStyle: 'xp',
+      computerName: DEFAULT_COMPUTER_NAME,
+      defaultImageApp: 'photo-viewer',
+      defaultTextApp: 'notepad',
+      reduceMotionOverride: false,
+      highContrastMode: false,
+      uiTextScale: 100,
       activeModal: null,
       isStandingBy: false,
       isPoweredOff: false,

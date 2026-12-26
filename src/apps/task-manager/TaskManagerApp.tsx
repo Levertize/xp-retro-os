@@ -17,6 +17,7 @@ const PROCESS_NAMES: Record<AppId, { exe: string; baseMemKb: number }> = {
   wordpad: { exe: 'wordpad.exe', baseMemKb: 6840 },
   cmd: { exe: 'cmd.exe', baseMemKb: 5120 },
   paint: { exe: 'mspaint.exe', baseMemKb: 14920 },
+  'photo-viewer': { exe: 'shimgvw.dll', baseMemKb: 9640 },
   minesweeper: { exe: 'winmine.exe', baseMemKb: 3840 },
   winamp: { exe: 'winamp.exe', baseMemKb: 12360 },
   ie6: { exe: 'iexplore.exe', baseMemKb: 26480 },
@@ -29,6 +30,7 @@ const PROCESS_NAMES: Record<AppId, { exe: string; baseMemKb: number }> = {
   'date-time': { exe: 'timedate.cpl', baseMemKb: 3960 },
   'file-properties': { exe: 'shell32.dll', baseMemKb: 5240 },
   'taskbar-properties': { exe: 'taskbar.cpl', baseMemKb: 4410 },
+  settings: { exe: 'control.exe', baseMemKb: 9120 },
 };
 
 interface ProcessRow {

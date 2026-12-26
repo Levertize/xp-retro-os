@@ -8,7 +8,9 @@ import { Ie6App } from '@/apps/ie6/Ie6App';
 import { MinesweeperApp } from '@/apps/minesweeper/MinesweeperApp';
 import { NotepadApp } from '@/apps/notepad/NotepadApp';
 import { PaintApp } from '@/apps/paint/PaintApp';
+import { PhotoViewerApp } from '@/apps/photo-viewer/PhotoViewerApp';
 import { RunDialogApp } from '@/apps/run/RunDialogApp';
+import { SettingsApp } from '@/apps/settings/SettingsApp';
 import { DateTimeApp } from '@/apps/system/DateTimeApp';
 import { FilePropertiesApp } from '@/apps/system/FilePropertiesApp';
 import { NetworkStatusApp } from '@/apps/system/NetworkStatusApp';
@@ -30,6 +32,7 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppComponentProps>> = {
   wordpad: WordPadApp,
   cmd: CmdApp,
   paint: PaintApp,
+  'photo-viewer': PhotoViewerApp,
   minesweeper: MinesweeperApp,
   winamp: WinampApp,
   ie6: Ie6App,
@@ -42,4 +45,5 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppComponentProps>> = {
   'date-time': DateTimeApp,
   'file-properties': FilePropertiesApp,
   'taskbar-properties': TaskbarPropertiesApp,
+  settings: SettingsApp,
 };

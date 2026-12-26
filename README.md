@@ -14,7 +14,7 @@
 
 <p>
   <strong>A full client-side Windows XP Luna operating system in the browser</strong><br />
-  Interactive Phoenix/Award BIOS &amp; F8 Boot Menu · Global XP Right-Click &amp; Cursors · Live GitHub Sync · IndexedDB VFS · 18 Working Applications
+  Interactive Phoenix/Award BIOS &amp; F8 Boot Menu · Global XP Right-Click &amp; Cursors · Live GitHub Sync · IndexedDB VFS · 20 Working Applications
 </p>
 
 <p>
@@ -32,7 +32,7 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Release-v2.0-0054E3?style=flat-square" alt="Release v2.0" />
+  <img src="https://img.shields.io/badge/Release-v2.4-0054E3?style=flat-square" alt="Release v2.4" />
   <img src="https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.7" />
   <img src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 6" />
@@ -44,7 +44,7 @@
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#tech-stack">Tech Stack</a> &nbsp;·&nbsp;
   <a href="#os-capabilities">OS Capabilities</a> &nbsp;·&nbsp;
-  <a href="#included-applications-18">18 Applications</a> &nbsp;·&nbsp;
+  <a href="#included-applications-20">20 Applications</a> &nbsp;·&nbsp;
   <a href="#recruiter-deep-links">Deep-Links</a> &nbsp;·&nbsp;
   <a href="#getting-started">Getting Started</a> &nbsp;·&nbsp;
   <a href="#keyboard-shortcuts">Shortcuts</a>
@@ -137,10 +137,10 @@ flowchart TD
         Audio["retroAudio.ts (3-Channel Web Audio Synth Engine)"]
     end
 
-    subgraph Apps["18 Self-Contained Applications (src/apps/)"]
+    subgraph Apps["20 Self-Contained Applications (src/apps/)"]
         Core["Core: Explorer · Notepad · WordPad CV · CMD · About Me · TaskMgr · Run"]
-        Retro["Nostalgia: MS Paint · Minesweeper · Winamp 2.91 · IE6 · Calculator"]
-        SysApps["System: Display Props · Volume Mixer · Network · Date/Time · File Props · Taskbar Props"]
+        Retro["Nostalgia: Photo Viewer · MS Paint · Minesweeper · Winamp 2.91 · IE6 · Calculator"]
+        SysApps["System: Windows Settings · Display Props · Volume Mixer · Network · Date/Time · File Props · Taskbar Props"]
     end
 
     PreBoot --> Shell
@@ -183,6 +183,8 @@ flowchart TD
         <li><strong>Live System Tray</strong>: Collapsible <code>&lt;</code> chevron, vertical Volume slider + 3-channel Mixer, live <code>Local Area Connection Status</code> (online detection, packets, <code>Repair</code>), and <code>Date &amp; Time</code> calendar + SVG analog clock.</li>
         <li><strong>Editable Taskbar</strong>: Drag-to-reorder open Window Tabs, pin/unpin/reorder <strong>Quick Launch</strong> shortcuts, <code>Cascade</code> / <code>Tile</code> / <code>Show Desktop</code>.</li>
         <li><strong>4-Edge Docking</strong>: Unlock the taskbar and drag it to <code>Bottom</code>, <code>Top</code>, <code>Left</code>, or <code>Right</code> (plus <code>Auto-hide</code>).</li>
+        <li><strong>Start Menu Live Search</strong>: Instant search box at the bottom of the Start Menu across all 20 apps, Settings categories, live <code>C:\</code> VFS files, and IE6 web search with full keyboard navigation.</li>
+        <li><strong>Mobile &amp; Touch Ready</strong>: Dynamic <code>100dvh</code> shell, auto-maximized mobile windows, single-tap open + long-press XP menu on touchscreens, and an authentic XP Landscape orientation notice.</li>
         <li><strong>Window Switcher</strong>: Classic center overlay via <code>Alt+Tab</code>, <code>Alt+Q</code>, or <code>Alt+`</code>.</li>
       </ul>
     </td>
@@ -200,7 +202,7 @@ flowchart TD
 
 ---
 
-## Included Applications (18)
+## Included Applications (20)
 
 ### Core & Portfolio Suite
 
@@ -209,7 +211,7 @@ flowchart TD
 | **About Me (System Properties)** | `about` | Tabbed XP sheet (`General`, `Skills`, `Experience`, `Links`), live GitHub stats, Recruiter Fast-Link copy, `.txt` & WordPad PDF CV |
 | **WordPad (Formatted CV / PDF)** | `wordpad`, `cv` | Recruiter-ready 1-page formatted CV sheet with zoom controls and clean `@media print` 1-page PDF export (`Ctrl+P`) |
 | **Windows Explorer** | `explorer` | Blue XP task pane, persistent editable Address History, multi-select, `Cut/Copy/Paste`, internal drag-to-folder, Recycle Bin restore |
-| **Notepad** | `notepad` | `Ctrl+F` Find & `Ctrl+H` Replace, dirty close guard (`Yes / No / Cancel`), VFS save/export, `Ln/Col` status bar |
+| **Notepad** | `notepad` | Classic XP **Font Picker** (8 fonts, Bold/Italic, sizes, live preview, persisted), quick Format Bar, `Ctrl+F`/`Ctrl+H` Find & Replace, `Ctrl+G` Go To Line, Zoom (`50%`-`200%`), `Ctrl+P` Print, dirty close guard, VFS save, word/char stats |
 | **Command Prompt** | `cmd` | `help`, `dir`, `cd`, `tree`, `type`, `mkdir`, `copy`, `move`, `ren`, `attrib`, `del`, `neofetch`, `sysinfo`, `color`, `start`, `bios`, `shutdown` |
 | **Task Manager** | `taskmgr` | Live window/process lists (`Switch To`, `End Task`, row menu), `Shut Down` menu, real-time CPU & Memory SVG charts |
 | **Run Dialog** | `Alt + R` | Quick command launcher with persisted `localStorage` MRU history and `bsod` easter egg |
@@ -218,16 +220,18 @@ flowchart TD
 
 | Application | Run Alias | Key Features |
 | :--- | :--- | :--- |
-| **MS Paint** | `mspaint` | `640x400` canvas, 8 tools (BFS flood-fill), 20-step Undo/Redo, 28-color XP palette, VFS save, PNG export, raw-preserving Set Wallpaper |
+| **Windows Picture & Fax Viewer** | `photoviewer` | Default image handler for Desktop & Explorer: VFS + built-in K-ON! & wallpaper gallery, smooth zoom (`25%`-`400%`), drag-pan, rotate/flip, 6 live filters + brightness/contrast/saturation sliders, slideshow, filmstrip, PC drag-drop, lossless Set Wallpaper, Edit in Paint |
+| **MS Paint** | `mspaint` | Enhanced XP Studio: 12 tools (Pencil, Brush, Airbrush, Eraser, BFS Fill, Eyedropper, Text, Line, Rect, Rounded Rect, Ellipse, Triangle), Outline/Fill/Both shapes, 1-32px Size & Opacity sliders, 50%-200% Zoom + Pixel Grid, Custom Hex Color Picker + 28 XP swatches, 25-step Undo/Redo, Open PC, Photo Viewer handoff, raw Set Wallpaper |
 | **Minesweeper** | `winmine` | Beginner / Intermediate / Expert, safe first click, flood-fill, right-click flags, classic chording, LED counters, 4-state smiley |
 | **Winamp 2.91 (K-ON! HTT)** | `winamp` | 5 K-ON! Ho-Kago Tea Time multi-instrument synth tracks + chibi avatars, 10-band Graphic EQ, Preamp/Balance/Speed tuning, 6 EQ presets, Spectrum/Oscilloscope visualizer, local `.mp3`/`.wav` drag-and-drop |
-| **Internet Explorer 6** | `iexplore` | Early-2000s intranet portal showcasing 8 GitHub projects, persistent editable `History` & `Favorites` sidebars, local Visitor Guestbook |
+| **Internet Explorer 6** | `iexplore` | Multi-tab browsing (`+` New Tab, `Alt+T`/`Alt+W`, duplicate/close tab menu) + portfolio intranet: live URLs (`Wikipedia`, `Archive.org`, Spotify embeds), **YouTube Retro Player**, live **XP Web Search**, X-Frame security notice, editable `History`/`Favorites`, Guestbook |
 | **Calculator** | `calc` | Standard XP calculator with `MC/MR/MS/M+`, `Digit Grouping`, display context menu, and full keyboard input |
 
 ### System Control Panel Dialogs
 
 | Application | Run Alias | Key Features |
 | :--- | :--- | :--- |
+| **Windows Settings** | `settings`, `control` | Unified 9-category Hybrid XP Settings hub (`System`, `Personalization`, `Apps & Defaults`, `Network`, `Time`, `Accounts`, `Accessibility`, `Privacy & Storage`, `About`): live CPU/GPU/display telemetry, Rename this PC, working Default Apps (`.png`/`.txt`), C:\ storage breakdown, High Contrast & Reduce Motion |
 | **Display Properties** | `desk.cpl` | 5 tabs: `Themes`, `Desktop` (raw `Browse...` + 5 Position modes), `Screen Saver` (live CRT + fullscreen Preview), `Appearance` (Mouse Pointers), `Settings` (Restore OS) |
 | **Volume Control** | `sndvol32` | 3-channel vertical mixer (`Master`, `System Sounds`, `Winamp Player`) with per-channel Mute and `Test Sound` |
 | **Local Area Connection** | `ncpa.cpl` | Live `navigator.onLine` status, ticking duration timer, animated packet counters, `Disable/Enable`, 3-step `Repair` |
@@ -245,8 +249,11 @@ Share direct links that skip BIOS and open a specific app or Luna theme automati
 | :--- | :--- |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=about-me` | Skips BIOS directly to **About Me (System Properties)** |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=wordpad` | Skips BIOS directly to the **WordPad Formatted CV / Print PDF** viewer |
-| `https://levertize.github.io/xp-retro-os/?skip=1&app=ie6` | Skips BIOS directly to **Internet Explorer 6** with Live GitHub project stats |
-| `https://levertize.github.io/xp-retro-os/?skip=1&app=paint&theme=olive-green` | Launches **MS Paint** in the **Olive Green** Luna theme |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=settings&tab=about` | Skips BIOS directly to **Windows Settings -> About This PC** (live CPU/GPU specs) |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=photo-viewer` | Opens **Windows Picture and Fax Viewer** with built-in K-ON! &amp; VFS gallery |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=winamp` | Launches **Winamp 2.91 K-ON! HTT Player** with 10-band EQ &amp; visualizer |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=ie6` | Skips BIOS directly to **Internet Explorer 6** (Multi-Tab, YouTube Retro, XP Search) |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=paint&theme=olive-green` | Launches **MS Paint Studio** in the **Olive Green** Luna theme |
 
 ---
 

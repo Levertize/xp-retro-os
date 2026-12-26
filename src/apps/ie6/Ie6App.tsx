@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import type { FormEvent, MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import type { AppComponentProps } from '@/apps/registryComponents';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { AppMenuBar } from '@/components/window/AppMenuBar';
@@ -10,16 +10,24 @@ import {
   useGithubStatsStore,
 } from '@/core/github/githubSync';
 import { PORTFOLIO } from '@/data/portfolio';
-import type { ProjectItem } from '@/data/portfolio';
 import { useContextMenuStore } from '@/stores/useContextMenuStore';
 import { useWindowStore } from '@/stores/useWindowStore';
 import type { ContextMenuEntry } from '@/types/os';
+import {
+  HOME_URL,
+  normalizeIe6Url,
+  parseIe6Route,
+  resolveIe6PageTitle,
+  SEARCH_RETRO_URL,
+  YOUTUBE_RETRO_URL,
+} from './ie6WebUtils';
+import { SearchRetroView } from './SearchRetroView';
+import { YouTubeRetroView } from './YouTubeRetroView';
 
 const GUESTBOOK_STORAGE_KEY = 'xp-retro-os:guestbook-entries';
 const HISTORY_STORAGE_KEY = 'xp-retro-os:ie6-history';
 const FAVORITES_STORAGE_KEY = 'xp-retro-os:ie6-favorites';
 const MAX_HISTORY_ENTRIES = 100;
-const HOME_URL = 'http://portfolio.local/home';
 
 type SidebarPanel = null | 'favorites' | 'history';
 
@@ -36,9 +44,24 @@ interface FavoriteItem {
   url: string;
 }
 
-interface NavState {
+interface BrowserTab {
+  id: string;
   stack: string[];
   index: number;
+  reloadKey: number;
+  hideInfoBar: boolean;
+}
+
+let ie6TabCounter = 1;
+
+function createBrowserTab(url: string): BrowserTab {
+  return {
+    id: `tab-${ie6TabCounter++}`,
+    stack: [url],
+    index: 0,
+    reloadKey: 0,
+    hideInfoBar: false,
+  };
 }
 
 interface GuestbookEntry {
@@ -47,70 +70,6 @@ interface GuestbookEntry {
   role: string;
   message: string;
   createdAt: string;
-}
-
-type ParsedRoute =
-  | { kind: 'home' }
-  | { kind: 'projects' }
-  | { kind: 'project'; project: ProjectItem }
-  | { kind: 'guestbook' }
-  | { kind: 'contact' }
-  | { kind: 'not-found'; requestedUrl: string };
-
-function normalizeIe6Url(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return HOME_URL;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (trimmed.startsWith('/')) return `http://portfolio.local${trimmed}`;
-  return `http://${trimmed}`;
-}
-
-function parseRoute(rawUrl: string): ParsedRoute {
-  const normalized = normalizeIe6Url(rawUrl).toLowerCase().replace(/\/+$/, '');
-
-  if (
-    normalized === 'http://portfolio.local' ||
-    normalized === 'http://portfolio.local/home' ||
-    normalized === 'http://projects.local'
-  ) {
-    return { kind: 'home' };
-  }
-
-  if (
-    normalized === 'http://portfolio.local/projects' ||
-    normalized === 'http://projects.local/projects'
-  ) {
-    return { kind: 'projects' };
-  }
-
-  if (normalized === 'http://portfolio.local/guestbook') {
-    return { kind: 'guestbook' };
-  }
-
-  if (normalized === 'http://portfolio.local/contact') {
-    return { kind: 'contact' };
-  }
-
-  const portfolioProjectPrefix = 'http://portfolio.local/project/';
-  const projectsLocalPrefix = 'http://projects.local/';
-
-  let identifier: string | null = null;
-  if (normalized.startsWith(portfolioProjectPrefix)) {
-    identifier = normalized.slice(portfolioProjectPrefix.length);
-  } else if (normalized.startsWith(projectsLocalPrefix)) {
-    identifier = normalized.slice(projectsLocalPrefix.length);
-  }
-
-  if (identifier) {
-    const matched = PORTFOLIO.projects.find(
-      (p) => p.id.toLowerCase() === identifier || p.slug.toLowerCase() === identifier,
-    );
-    if (matched) {
-      return { kind: 'project', project: matched };
-    }
-  }
-
-  return { kind: 'not-found', requestedUrl: rawUrl };
 }
 
 function readGuestbookEntries(): GuestbookEntry[] {
@@ -141,19 +100,13 @@ function saveGuestbookEntries(entries: GuestbookEntry[]): void {
   }
 }
 
-function resolvePageTitle(url: string): string {
-  const parsed = parseRoute(url);
-  if (parsed.kind === 'projects') return 'Projects Directory';
-  if (parsed.kind === 'project') return parsed.project.name;
-  if (parsed.kind === 'guestbook') return 'Visitor Guestbook';
-  if (parsed.kind === 'contact') return 'Contact';
-  if (parsed.kind === 'not-found') return 'Cannot find server';
-  return 'Portfolio Home';
-}
-
 function createDefaultFavorites(): FavoriteItem[] {
   return [
     { id: 'fav-home', title: 'Portfolio Home', url: HOME_URL },
+    { id: 'fav-youtube', title: 'YouTube Retro Player', url: YOUTUBE_RETRO_URL },
+    { id: 'fav-wikipedia', title: 'Wikipedia (Windows XP)', url: 'https://en.wikipedia.org/wiki/Windows_XP' },
+    { id: 'fav-search', title: 'XP Web Search', url: SEARCH_RETRO_URL },
+    { id: 'fav-archive', title: 'Internet Archive', url: 'https://archive.org/' },
     { id: 'fav-projects', title: 'Projects Directory', url: 'http://portfolio.local/projects' },
     ...PORTFOLIO.projects.map((p) => ({
       id: `fav-proj-${p.slug}`,
@@ -242,8 +195,10 @@ export function Ie6App({ window: win }: AppComponentProps) {
       : HOME_URL;
 
   const historyListId = useId();
+  const addressInputRef = useRef<HTMLInputElement>(null);
 
-  const [nav, setNav] = useState<NavState>({ stack: [initialUrl], index: 0 });
+  const [tabs, setTabs] = useState<BrowserTab[]>(() => [createBrowserTab(initialUrl)]);
+  const [activeTabId, setActiveTabId] = useState<string>(() => `tab-${ie6TabCounter - 1}`);
   const [addressInput, setAddressInput] = useState<string>(initialUrl);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [sidebarPanel, setSidebarPanel] = useState<SidebarPanel>(null);
@@ -257,7 +212,7 @@ export function Ie6App({ window: win }: AppComponentProps) {
       {
         id: `hist-${Date.now()}`,
         url: initialUrl,
-        title: resolvePageTitle(initialUrl),
+        title: resolveIe6PageTitle(initialUrl),
         visitedAt: formatVisitStamp(),
       },
       ...existing,
@@ -295,14 +250,40 @@ export function Ie6App({ window: win }: AppComponentProps) {
   const updateWindowTitle = useWindowStore((s) => s.updateWindowTitle);
   const openMenu = useContextMenuStore((s) => s.openMenu);
 
-  const currentUrl = nav.stack[nav.index] ?? HOME_URL;
-  const route = useMemo(() => parseRoute(currentUrl), [currentUrl]);
+  const activeTab = useMemo(
+    () => tabs.find((tab) => tab.id === activeTabId) ?? tabs[0],
+    [activeTabId, tabs],
+  );
+  const currentUrl = activeTab ? (activeTab.stack[activeTab.index] ?? HOME_URL) : HOME_URL;
+  const reloadKey = activeTab?.reloadKey ?? 0;
+  const hideInfoBar = activeTab?.hideInfoBar ?? false;
+  const route = useMemo(() => parseIe6Route(currentUrl), [currentUrl]);
 
-  const pageTitle = useMemo(() => resolvePageTitle(currentUrl), [currentUrl]);
+  const pageTitle = useMemo(() => resolveIe6PageTitle(currentUrl), [currentUrl]);
+  const isInternetZone =
+    route.kind === 'external' ||
+    route.kind === 'youtube' ||
+    route.kind === 'search' ||
+    route.kind === 'blocked-external';
+
+  const setHideInfoBar = useCallback(
+    (hidden: boolean) => {
+      setTabs((prev) =>
+        prev.map((tab) =>
+          tab.id === activeTab.id ? { ...tab, hideInfoBar: hidden } : tab,
+        ),
+      );
+    },
+    [activeTab.id],
+  );
 
   const addressSuggestions = useMemo(() => {
     const unique = new Set<string>([
       HOME_URL,
+      YOUTUBE_RETRO_URL,
+      SEARCH_RETRO_URL,
+      'https://en.wikipedia.org/wiki/Windows_XP',
+      'https://archive.org/',
       'http://portfolio.local/projects',
       'http://portfolio.local/guestbook',
       'http://portfolio.local/contact',
@@ -316,16 +297,25 @@ export function Ie6App({ window: win }: AppComponentProps) {
     return Array.from(unique);
   }, [browsingHistory, favorites]);
 
-  const triggerLoadFlash = useCallback(() => {
-    setIsLoading(true);
-    window.setTimeout(() => setIsLoading(false), 200);
-  }, []);
+  const triggerLoadFlash = useCallback(
+    (targetTabId?: string) => {
+      const idToReload = targetTabId ?? activeTab.id;
+      setIsLoading(true);
+      setTabs((prev) =>
+        prev.map((tab) =>
+          tab.id === idToReload ? { ...tab, reloadKey: tab.reloadKey + 1 } : tab,
+        ),
+      );
+      window.setTimeout(() => setIsLoading(false), 260);
+    },
+    [activeTab.id],
+  );
 
   const recordHistoryVisit = useCallback((url: string) => {
     const entry: HistoryEntry = {
       id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       url,
-      title: resolvePageTitle(url),
+      title: resolveIe6PageTitle(url),
       visitedAt: formatVisitStamp(),
     };
     setBrowsingHistory((prev) => {
@@ -339,20 +329,129 @@ export function Ie6App({ window: win }: AppComponentProps) {
     (targetUrl: string) => {
       const normalized = normalizeIe6Url(targetUrl);
       retroAudio.playClick();
-      setNav((prev) => {
-        const sliced = prev.stack.slice(0, prev.index + 1);
-        if (sliced[sliced.length - 1] === normalized) {
-          return { stack: sliced, index: sliced.length - 1 };
-        }
-        const nextStack = [...sliced, normalized];
-        return { stack: nextStack, index: nextStack.length - 1 };
-      });
+      setTabs((prev) =>
+        prev.map((tab) => {
+          if (tab.id !== activeTab.id) return tab;
+          const sliced = tab.stack.slice(0, tab.index + 1);
+          if (sliced[sliced.length - 1] === normalized) {
+            return {
+              ...tab,
+              stack: sliced,
+              index: sliced.length - 1,
+              hideInfoBar: false,
+              reloadKey: tab.reloadKey + 1,
+            };
+          }
+          const nextStack = [...sliced, normalized];
+          return {
+            ...tab,
+            stack: nextStack,
+            index: nextStack.length - 1,
+            hideInfoBar: false,
+            reloadKey: tab.reloadKey + 1,
+          };
+        }),
+      );
       setAddressInput(normalized);
       recordHistoryVisit(normalized);
-      triggerLoadFlash();
+      setIsLoading(true);
+      window.setTimeout(() => setIsLoading(false), 260);
     },
-    [recordHistoryVisit, triggerLoadFlash],
+    [activeTab.id, recordHistoryVisit],
   );
+
+  const openNewTab = useCallback(
+    (url: string = SEARCH_RETRO_URL, focusAddress = false) => {
+      const normalized = normalizeIe6Url(url);
+      const nextTab = createBrowserTab(normalized);
+      retroAudio.playClick();
+      setTabs((prev) => [...prev, nextTab]);
+      setActiveTabId(nextTab.id);
+      setAddressInput(normalized);
+      recordHistoryVisit(normalized);
+      if (focusAddress) {
+        window.requestAnimationFrame(() => {
+          addressInputRef.current?.focus();
+          addressInputRef.current?.select();
+        });
+      }
+    },
+    [recordHistoryVisit],
+  );
+
+  const selectTab = useCallback(
+    (tabId: string) => {
+      const target = tabs.find((tab) => tab.id === tabId);
+      if (!target) return;
+      retroAudio.playClick();
+      setActiveTabId(target.id);
+      setAddressInput(target.stack[target.index] ?? HOME_URL);
+    },
+    [tabs],
+  );
+
+  const closeTab = useCallback(
+    (tabId: string) => {
+      retroAudio.playClick();
+      setTabs((prev) => {
+        if (prev.length <= 1) {
+          const fresh = createBrowserTab(HOME_URL);
+          setActiveTabId(fresh.id);
+          setAddressInput(HOME_URL);
+          return [fresh];
+        }
+        const idx = prev.findIndex((t) => t.id === tabId);
+        const remaining = prev.filter((t) => t.id !== tabId);
+        if (tabId === activeTabId) {
+          const fallback = remaining[Math.max(0, idx - 1)] ?? remaining[0];
+          setActiveTabId(fallback.id);
+          setAddressInput(fallback.stack[fallback.index] ?? HOME_URL);
+        }
+        return remaining;
+      });
+    },
+    [activeTabId],
+  );
+
+  const duplicateTab = useCallback(
+    (tabId: string) => {
+      const source = tabs.find((t) => t.id === tabId);
+      const targetUrl = source ? (source.stack[source.index] ?? HOME_URL) : currentUrl;
+      openNewTab(targetUrl, false);
+    },
+    [currentUrl, openNewTab, tabs],
+  );
+
+  const closeOtherTabs = useCallback(
+    (keepTabId: string) => {
+      const kept = tabs.find((t) => t.id === keepTabId);
+      if (!kept) return;
+      retroAudio.playClick();
+      setTabs([kept]);
+      setActiveTabId(kept.id);
+      setAddressInput(kept.stack[kept.index] ?? HOME_URL);
+    },
+    [tabs],
+  );
+
+  const handleTabContextMenu = (event: ReactMouseEvent<HTMLElement>, tab: BrowserTab) => {
+    if (event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openMenu(event.clientX, event.clientY, [
+      { id: 'tab-ctx-new', label: 'New Tab', shortcut: 'Alt+T', onSelect: () => openNewTab(SEARCH_RETRO_URL, true) },
+      { id: 'tab-ctx-dup', label: 'Duplicate Tab', onSelect: () => duplicateTab(tab.id) },
+      { id: 'tab-ctx-ref', label: 'Refresh Tab', onSelect: () => triggerLoadFlash(tab.id) },
+      { type: 'separator', id: 'tab-ctx-sep' },
+      { id: 'tab-ctx-close', label: 'Close Tab', shortcut: 'Alt+W', onSelect: () => closeTab(tab.id) },
+      {
+        id: 'tab-ctx-close-others',
+        label: 'Close Other Tabs',
+        disabled: tabs.length <= 1,
+        onSelect: () => closeOtherTabs(tab.id),
+      },
+    ]);
+  };
 
   useEffect(() => {
     if (!win.params?.url && !win.params?.projectId) return;
@@ -370,30 +469,46 @@ export function Ie6App({ window: win }: AppComponentProps) {
     updateWindowTitle(win.id, `${pageTitle} - Microsoft Internet Explorer`);
   }, [pageTitle, updateWindowTitle, win.id]);
 
-  const canGoBack = nav.index > 0;
-  const canGoForward = nav.index < nav.stack.length - 1;
+  const canGoBack = (activeTab?.index ?? 0) > 0;
+  const canGoForward = activeTab ? activeTab.index < activeTab.stack.length - 1 : false;
 
   const handleBack = useCallback(() => {
-    setNav((prev) => {
-      if (prev.index <= 0) return prev;
-      const nextIdx = prev.index - 1;
-      setAddressInput(prev.stack[nextIdx]);
-      return { ...prev, index: nextIdx };
-    });
+    if (!activeTab || activeTab.index <= 0) return;
+    const nextIdx = activeTab.index - 1;
+    const nextUrl = activeTab.stack[nextIdx] ?? HOME_URL;
+    setTabs((prev) =>
+      prev.map((tab) =>
+        tab.id === activeTab.id ? { ...tab, index: nextIdx, hideInfoBar: false } : tab,
+      ),
+    );
+    setAddressInput(nextUrl);
     retroAudio.playClick();
     triggerLoadFlash();
-  }, [triggerLoadFlash]);
+  }, [activeTab, triggerLoadFlash]);
 
   const handleForward = useCallback(() => {
-    setNav((prev) => {
-      if (prev.index >= prev.stack.length - 1) return prev;
-      const nextIdx = prev.index + 1;
-      setAddressInput(prev.stack[nextIdx]);
-      return { ...prev, index: nextIdx };
-    });
+    if (!activeTab || activeTab.index >= activeTab.stack.length - 1) return;
+    const nextIdx = activeTab.index + 1;
+    const nextUrl = activeTab.stack[nextIdx] ?? HOME_URL;
+    setTabs((prev) =>
+      prev.map((tab) =>
+        tab.id === activeTab.id ? { ...tab, index: nextIdx, hideInfoBar: false } : tab,
+      ),
+    );
+    setAddressInput(nextUrl);
     retroAudio.playClick();
     triggerLoadFlash();
-  }, [triggerLoadFlash]);
+  }, [activeTab, triggerLoadFlash]);
+
+  const handleContainerKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey && event.key.toLowerCase() === 't') {
+      event.preventDefault();
+      openNewTab(SEARCH_RETRO_URL, true);
+    } else if (event.altKey && event.key.toLowerCase() === 'w') {
+      event.preventDefault();
+      closeTab(activeTab.id);
+    }
+  };
 
   const openAddFavoriteForm = useCallback(() => {
     setSidebarPanel('favorites');
@@ -404,7 +519,7 @@ export function Ie6App({ window: win }: AppComponentProps) {
 
   const handleAddFavoriteSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const title = newFavTitle.trim() || resolvePageTitle(newFavUrl);
+    const title = newFavTitle.trim() || resolveIe6PageTitle(newFavUrl);
     const url = normalizeIe6Url(newFavUrl || currentUrl);
     const item: FavoriteItem = {
       id: `fav-${Date.now()}`,
@@ -495,7 +610,13 @@ export function Ie6App({ window: win }: AppComponentProps) {
         id: 'ie6-ctx-refresh',
         label: 'Refresh',
         shortcut: 'F5',
-        onSelect: triggerLoadFlash,
+        onSelect: () => triggerLoadFlash(),
+      },
+      {
+        id: 'ie6-ctx-new-tab',
+        label: 'New Tab',
+        shortcut: 'Alt+T',
+        onSelect: () => openNewTab(SEARCH_RETRO_URL, true),
       },
       { type: 'separator', id: 'ie6-ctx-sep-1' },
       {
@@ -573,16 +694,22 @@ export function Ie6App({ window: win }: AppComponentProps) {
   };
 
   return (
-    <div className="flex h-full flex-col bg-[var(--xp-surface)] text-[var(--xp-ink)]">
+    <div
+      onKeyDown={handleContainerKeyDown}
+      className="flex h-full flex-col bg-[var(--xp-surface)] text-[var(--xp-ink)]"
+    >
       {/* Menu Bar */}
       <AppMenuBar
         menus={[
           {
             label: 'File',
             items: [
+              { label: 'New Tab', shortcut: 'Alt+T', onSelect: () => openNewTab(SEARCH_RETRO_URL, true) },
+              { label: 'Duplicate Tab', onSelect: () => duplicateTab(activeTab.id) },
               { label: 'New Window', onSelect: () => openApp('ie6', { url: currentUrl }) },
               { type: 'separator' },
-              { label: 'Close', onSelect: () => closeWindow(win.id) },
+              { label: 'Close Tab', shortcut: 'Alt+W', onSelect: () => closeTab(activeTab.id) },
+              { label: 'Close Window', onSelect: () => closeWindow(win.id) },
             ],
           },
           {
@@ -592,7 +719,7 @@ export function Ie6App({ window: win }: AppComponentProps) {
           {
             label: 'View',
             items: [
-              { label: 'Refresh', shortcut: 'F5', onSelect: triggerLoadFlash },
+              { label: 'Refresh', shortcut: 'F5', onSelect: () => triggerLoadFlash() },
               { type: 'separator' },
               {
                 label: 'Favorites Bar',
@@ -666,7 +793,7 @@ export function Ie6App({ window: win }: AppComponentProps) {
           </button>
           <button
             type="button"
-            onClick={triggerLoadFlash}
+            onClick={() => triggerLoadFlash()}
             className="xp-button px-2 py-0.5 text-[12px]"
           >
             Refresh
@@ -729,11 +856,13 @@ export function Ie6App({ window: win }: AppComponentProps) {
         <div className="flex flex-1 items-center border border-[var(--xp-input-border)] bg-white px-1.5">
           <XpIcon name="ie6" size={14} className="mr-1.5 shrink-0" />
           <input
+            ref={addressInputRef}
             id={`ie6-addr-${win.id}`}
             type="text"
             list={historyListId}
             value={addressInput}
             onChange={(e) => setAddressInput(e.target.value)}
+            placeholder="Enter URL (https://..., YouTube link) or search the web..."
             className="w-full border-0 bg-transparent py-0.5 text-[12px] text-[var(--xp-ink)] focus:outline-none"
           />
           <datalist id={historyListId}>
@@ -756,38 +885,122 @@ export function Ie6App({ window: win }: AppComponentProps) {
         <button
           type="button"
           onClick={() => navigate(HOME_URL)}
-          className="rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
+          className="cursor-pointer rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
         >
           Home
         </button>
         <button
           type="button"
           onClick={() => navigate('http://portfolio.local/projects')}
-          className="rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
+          className="cursor-pointer rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
         >
           My Projects
         </button>
-        <a
-          href={PORTFOLIO.profile.githubUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-[2px] px-1.5 py-0.5 text-[var(--xp-ink)] no-underline hover:bg-[var(--xp-selection-bg)] hover:text-white"
+        <button
+          type="button"
+          onClick={() => navigate(YOUTUBE_RETRO_URL)}
+          className="cursor-pointer rounded-[2px] px-1.5 py-0.5 font-bold text-[#BA1A1A] hover:bg-[var(--xp-selection-bg)] hover:text-white"
         >
-          GitHub
-        </a>
+          YouTube
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('https://en.wikipedia.org/wiki/Windows_XP')}
+          className="cursor-pointer rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
+        >
+          Wikipedia
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate(SEARCH_RETRO_URL)}
+          className="cursor-pointer rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
+        >
+          Web Search
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('https://archive.org/')}
+          className="cursor-pointer rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
+        >
+          Archive.org
+        </button>
         <button
           type="button"
           onClick={() => navigate('http://portfolio.local/guestbook')}
-          className="rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
+          className="cursor-pointer rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
         >
           Guestbook
         </button>
         <button
           type="button"
           onClick={() => navigate('http://portfolio.local/contact')}
-          className="rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
+          className="cursor-pointer rounded-[2px] px-1.5 py-0.5 hover:bg-[var(--xp-selection-bg)] hover:text-white"
         >
           Contact
+        </button>
+      </div>
+
+      {/* Classic XP Browser Tab Strip */}
+      <div
+        role="tablist"
+        aria-label="Browser tabs"
+        className="flex items-end gap-0.5 overflow-x-auto border-b border-[var(--xp-bevel-shadow)] bg-[#DFDCCB] px-1.5 pt-1 text-[11px] select-none"
+      >
+        {tabs.map((tab) => {
+          const tabUrl = tab.stack[tab.index] ?? HOME_URL;
+          const tabTitle = resolveIe6PageTitle(tabUrl);
+          const isTabActive = tab.id === activeTab.id;
+          return (
+            <div
+              key={tab.id}
+              role="tab"
+              aria-selected={isTabActive}
+              onContextMenu={(e) => handleTabContextMenu(e, tab)}
+              onMouseDown={(e) => {
+                if (e.button === 1) {
+                  e.preventDefault();
+                  closeTab(tab.id);
+                }
+              }}
+              className={`group flex h-[24px] max-w-[190px] min-w-[96px] shrink-0 items-center gap-1.5 rounded-t-[3px] border border-b-0 px-2 ${
+                isTabActive
+                  ? 'relative z-10 -mb-px border-[#8E8B7E] bg-[#FFFFFF] font-bold text-[#191B24] shadow-[inset_0_2px_0_#FF9C2A]'
+                  : 'border-[#B4B0A0] bg-[#ECE9D8] text-[#434655] hover:bg-[#F6F4EC]'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => selectTab(tab.id)}
+                title={`${tabTitle} (${tabUrl})`}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-left text-inherit"
+              >
+                <XpIcon name="ie6" size={12} className="shrink-0" />
+                <span className="truncate">{tabTitle}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={`Close tab ${tabTitle}`}
+                title="Close tab"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  closeTab(tab.id);
+                }}
+                className="flex h-3.5 w-3.5 shrink-0 cursor-pointer items-center justify-center rounded-[2px] border-0 bg-transparent p-0 text-[10px] leading-none text-[#5B6070] hover:bg-[#D6422C] hover:text-white"
+              >
+                x
+              </button>
+            </div>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() => openNewTab(SEARCH_RETRO_URL, true)}
+          aria-label="Open new tab"
+          title="New Tab (Alt+T)"
+          className="mb-[2px] ml-0.5 flex h-[22px] w-[24px] shrink-0 cursor-pointer items-center justify-center rounded-t-[3px] border border-[#9E9A8B] bg-[#ECE9D8] text-[13px] font-bold leading-none text-[#191B24] hover:bg-[#FFFFFF]"
+        >
+          +
         </button>
       </div>
 
@@ -1010,6 +1223,140 @@ export function Ie6App({ window: win }: AppComponentProps) {
           </aside>
         )}
 
+        {route.kind === 'youtube' ? (
+          <div
+            onContextMenu={handleViewportContextMenu}
+            className="xp-scrollbar min-h-0 flex-1 overflow-y-auto bg-white"
+          >
+            <YouTubeRetroView
+              videoId={route.videoId}
+              playlistId={route.playlistId}
+              reloadKey={reloadKey}
+              onSelectVideo={(vid, listId) =>
+                navigate(
+                  listId
+                    ? `https://www.youtube.com/watch?v=${vid}&list=${listId}`
+                    : `https://www.youtube.com/watch?v=${vid}`,
+                )
+              }
+              onOpenSearchInIe6={(query) => navigate(query)}
+            />
+          </div>
+        ) : route.kind === 'search' ? (
+          <div
+            onContextMenu={handleViewportContextMenu}
+            className="xp-scrollbar min-h-0 flex-1 overflow-y-auto bg-white"
+          >
+            <SearchRetroView
+              initialQuery={route.query}
+              onSearch={(query) => navigate(`${SEARCH_RETRO_URL}?q=${encodeURIComponent(query)}`)}
+              onNavigateUrl={(url) => navigate(url)}
+            />
+          </div>
+        ) : route.kind === 'external' ? (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-white">
+            {/* Classic IE6 Yellow Information Bar */}
+            {!hideInfoBar && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ACA899] bg-[#FFFFE1] px-2.5 py-1 text-[11px] text-[#191B24]">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <XpIcon name="info" size={14} className="shrink-0" />
+                  <span className="truncate">
+                    Viewing live web page ({route.hostname}). If blank, the site may restrict embedded frames.
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <a
+                    href={route.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="xp-button min-h-[20px] px-2 py-0 text-[10px] no-underline"
+                  >
+                    Open in New Tab
+                  </a>
+                  <button
+                    type="button"
+                    aria-label="Hide information bar"
+                    onClick={() => setHideInfoBar(true)}
+                    className="cursor-pointer px-1 text-[10px] font-bold hover:bg-[#E7E3C6]"
+                  >
+                    X
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <iframe
+              key={`${route.embedUrl}-${reloadKey}`}
+              src={route.embedUrl}
+              title={route.providerLabel}
+              className="min-h-0 w-full flex-1 border-0 bg-white"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              referrerPolicy="no-referrer-when-downgrade"
+              onLoad={() => setIsLoading(false)}
+            />
+          </div>
+        ) : route.kind === 'blocked-external' ? (
+          <div
+            onContextMenu={handleViewportContextMenu}
+            className="xp-scrollbar min-h-0 flex-1 overflow-y-auto bg-white p-6 text-[13px] leading-[19px] text-[#191B24]"
+          >
+            <div className="mx-auto max-w-[640px] space-y-4">
+              <div className="flex items-center gap-3 border-b border-[#C4D3E8] pb-3">
+                <XpIcon name="warning" size={32} className="shrink-0" />
+                <div>
+                  <h2 className="m-0 text-[18px] font-bold text-[#003399]">
+                    {route.hostname} blocks embedded browser frames
+                  </h2>
+                  <p className="mt-0.5 mb-0 text-[12px] text-[#434655]">
+                    Internet Explorer Security Notice (X-Frame-Options / CSP)
+                  </p>
+                </div>
+              </div>
+
+              <p className="m-0 text-[12px] text-[#191B24]">{route.reason}</p>
+
+              <div className="border border-[#D4D0C8] bg-[#FAF9F5] p-3 text-[12px]">
+                <div className="mb-1 font-bold text-[#434655]">Requested Address:</div>
+                <code className="block break-all font-mono text-[11px] text-[#003399]">
+                  {route.url}
+                </code>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <a
+                  href={route.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="xp-button xp-button--primary px-3.5 py-1 font-bold no-underline"
+                >
+                  Open {route.hostname} in New Tab
+                </a>
+                <button
+                  type="button"
+                  onClick={() => navigate(`${SEARCH_RETRO_URL}?q=${encodeURIComponent(route.hostname)}`)}
+                  className="xp-button px-3 py-1"
+                >
+                  Search &ldquo;{route.hostname}&rdquo; in IE6
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(YOUTUBE_RETRO_URL)}
+                  className="xp-button px-3 py-1"
+                >
+                  Open YouTube Retro
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(HOME_URL)}
+                  className="xp-button px-3 py-1"
+                >
+                  Portfolio Home
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
         <div
           onContextMenu={handleViewportContextMenu}
           className="xp-scrollbar min-h-0 flex-1 overflow-y-auto bg-white"
@@ -1574,6 +1921,7 @@ export function Ie6App({ window: win }: AppComponentProps) {
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* IE6 Status Bar */}
@@ -1583,7 +1931,7 @@ export function Ie6App({ window: win }: AppComponentProps) {
         </span>
         <span className="xp-statusbar-pane flex items-center gap-1.5">
           <XpIcon name="network" size={13} />
-          <span>Local intranet</span>
+          <span>{isInternetZone ? 'Internet' : 'Local intranet'}</span>
         </span>
       </div>
     </div>
