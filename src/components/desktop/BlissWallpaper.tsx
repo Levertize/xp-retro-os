@@ -1,9 +1,11 @@
 import React, { useId } from 'react';
+import type { WallpaperPosition } from '@/types/os';
 
 export type WallpaperKey = 'bliss' | 'autumn' | 'starry' | 'teal';
 
 export interface DesktopWallpaperProps {
   wallpaper: WallpaperKey | string;
+  position?: WallpaperPosition;
   className?: string;
 }
 
@@ -334,20 +336,54 @@ function StarryScene({ idPrefix }: { idPrefix: string }): React.ReactElement {
 
 export function DesktopWallpaper({
   wallpaper,
+  position = 'fill',
   className = '',
 }: DesktopWallpaperProps): React.ReactElement {
   const rawId = useId();
   const safePrefix = `wp-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const containerClass = `pointer-events-none select-none absolute inset-0 h-full w-full overflow-hidden ${className}`.trim();
 
-  if (typeof wallpaper === 'string' && wallpaper.startsWith('data:image/')) {
+  if (
+    typeof wallpaper === 'string' &&
+    (wallpaper.startsWith('data:image/') || wallpaper.startsWith('blob:'))
+  ) {
+    if (position === 'tile') {
+      return (
+        <div
+          className={containerClass}
+          style={{
+            backgroundColor: '#1B2838',
+            backgroundImage: `url("${wallpaper}")`,
+            backgroundRepeat: 'repeat',
+            backgroundPosition: 'top left',
+            backgroundSize: 'auto',
+          }}
+          aria-hidden="true"
+        />
+      );
+    }
+
+    const fitClass =
+      position === 'fit'
+        ? 'object-contain object-center'
+        : position === 'stretch'
+          ? 'object-fill'
+          : position === 'center'
+            ? 'object-none object-center'
+            : 'object-cover object-center';
+
     return (
-      <div className={containerClass} aria-hidden="true">
+      <div
+        className={containerClass}
+        style={{ backgroundColor: '#11161F' }}
+        aria-hidden="true"
+      >
         <img
           src={wallpaper}
           alt=""
           draggable={false}
-          className="h-full w-full object-cover"
+          decoding="sync"
+          className={`h-full w-full ${fitClass}`}
         />
       </div>
     );

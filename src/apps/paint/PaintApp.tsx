@@ -278,6 +278,7 @@ export function PaintApp({ window: win }: AppComponentProps) {
   const startPointRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const lastPointRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const activeColorRef = useRef<string>('#000000');
+  const sourceRawDataUrlRef = useRef<`data:image/${string}` | null>(null);
 
   const [tool, setTool] = useState<PaintTool>('brush');
   const [strokeSize, setStrokeSize] = useState<number>(3);
@@ -345,14 +346,18 @@ export function PaintApp({ window: win }: AppComponentProps) {
 
     const filePath = win.params?.filePath;
     if (!filePath) {
+      sourceRawDataUrlRef.current = null;
       updateWindowTitle(win.id, 'untitled - Paint');
       return;
     }
 
     const node = getNode(filePath);
     if (!node || !node.content || !node.content.startsWith('data:image/')) {
+      sourceRawDataUrlRef.current = null;
       return;
     }
+
+    sourceRawDataUrlRef.current = node.content as `data:image/${string}`;
 
     const img = new Image();
     img.onload = () => {
@@ -610,10 +615,23 @@ export function PaintApp({ window: win }: AppComponentProps) {
   };
 
   const handleSetWallpaper = () => {
+    // If an image was opened from VFS and not edited on the 640x400 canvas,
+    // apply the untouched raw original image so zero quality is lost.
+    if (historyIndexRef.current === 0 && sourceRawDataUrlRef.current) {
+      setWallpaper(sourceRawDataUrlRef.current, { name: currentFileName });
+      setStatusMessage(`Applied raw original ${currentFileName} as desktop wallpaper.`);
+      retroAudio.playClick();
+      return;
+    }
+
     const canvas = mainCanvasRef.current;
     if (!canvas) return;
     const dataUrl = canvas.toDataURL('image/png') as `data:image/${string}`;
-    setWallpaper(dataUrl);
+    setWallpaper(dataUrl, {
+      name: currentFileName,
+      width: canvas.width,
+      height: canvas.height,
+    });
     setStatusMessage('Applied drawing as desktop wallpaper.');
     retroAudio.playClick();
   };

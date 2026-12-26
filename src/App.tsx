@@ -24,6 +24,7 @@ export default function App() {
 
   useEffect(() => {
     void useVfsStore.getState().hydrateVfs();
+    void useSystemStore.getState().hydrateWallpaper();
   }, []);
 
   useEffect(() => {

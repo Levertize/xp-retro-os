@@ -11,7 +11,7 @@ export const VFS_PICTURES_PATH = 'C:/Pictures';
 export const VFS_RECYCLE_PATH = 'C:/Recycle Bin';
 
 const SUPPORTED_TEXT_EXT = /\.(txt|md|json)$/i;
-const SUPPORTED_IMAGE_EXT = /\.(png|jpg|jpeg|webp|gif)$/i;
+const SUPPORTED_IMAGE_EXT = /\.(png|jpg|jpeg|webp|gif|avif|bmp|svg)$/i;
 const PERSIST_DEBOUNCE_MS = 220;
 
 let persistTimer: number | null = null;

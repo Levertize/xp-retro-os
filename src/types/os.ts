@@ -52,7 +52,19 @@ export type LunaTheme = 'luna-blue' | 'olive-green' | 'silver';
 
 export type PresetWallpaperId = 'bliss' | 'autumn' | 'starry' | 'teal';
 
-export type WallpaperId = PresetWallpaperId | `data:image/${string}`;
+export type WallpaperPosition = 'fill' | 'fit' | 'stretch' | 'center' | 'tile';
+
+export interface CustomWallpaperMeta {
+  name?: string;
+  width?: number;
+  height?: number;
+  sizeBytes?: number;
+}
+
+export type WallpaperId =
+  | PresetWallpaperId
+  | `data:image/${string}`
+  | `blob:${string}`;
 
 export type BootStage = 'bios' | 'loading' | 'login' | 'desktop';
 

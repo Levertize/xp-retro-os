@@ -1,12 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppComponentProps } from '@/apps/registryComponents';
 import { DesktopWallpaper } from '@/components/desktop/BlissWallpaper';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { retroAudio } from '@/core/audio/retroAudio';
+import { probeImageDimensions } from '@/core/vfs/wallpaperDb';
 import { useSystemStore } from '@/stores/useSystemStore';
 import { useVfsStore } from '@/stores/useVfsStore';
 import { useWindowStore } from '@/stores/useWindowStore';
-import type { LunaTheme, PresetWallpaperId, WallpaperId } from '@/types/os';
+import type {
+  CustomWallpaperMeta,
+  LunaTheme,
+  PresetWallpaperId,
+  WallpaperId,
+  WallpaperPosition,
+} from '@/types/os';
 
 type DisplayTab = 'themes' | 'desktop' | 'appearance' | 'settings';
 
@@ -57,12 +64,29 @@ const BUILTIN_WALLPAPERS: ReadonlyArray<{ id: PresetWallpaperId; label: string }
   { id: 'teal', label: 'Classic Teal' },
 ];
 
+const POSITION_OPTIONS: ReadonlyArray<{ id: WallpaperPosition; label: string }> = [
+  { id: 'fill', label: 'Fill (Keep Aspect, No Distortion)' },
+  { id: 'fit', label: 'Fit (Full Image, No Crop)' },
+  { id: 'stretch', label: 'Stretch' },
+  { id: 'center', label: 'Center (1:1 Raw Pixels)' },
+  { id: 'tile', label: 'Tile' },
+];
+
+function formatFileSize(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 function MonitorPreview({
   theme,
   wallpaper,
+  position,
 }: {
   theme: LunaTheme;
   wallpaper: WallpaperId;
+  position: WallpaperPosition;
 }) {
   const themeMeta = THEME_OPTIONS.find((t) => t.id === theme) ?? THEME_OPTIONS[0];
   const titleTextColor = theme === 'silver' ? '#191B24' : '#FFFFFF';
@@ -72,7 +96,7 @@ function MonitorPreview({
       {/* Classic Beige CRT Monitor Bezel */}
       <div className="xp-bevel-outset relative rounded-[8px] bg-[#D8D4C8] p-3 pb-4 shadow-[0_2px_4px_rgba(0,0,0,0.2)]">
         <div className="xp-bevel-inset relative h-[126px] w-[196px] overflow-hidden bg-[#1D2430]">
-          <DesktopWallpaper wallpaper={wallpaper} />
+          <DesktopWallpaper wallpaper={wallpaper} position={position} />
 
           {/* Mini Window Preview inside CRT */}
           <div
@@ -124,8 +148,12 @@ function MonitorPreview({
 export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
   const currentTheme = useSystemStore((s) => s.theme);
   const currentWallpaper = useSystemStore((s) => s.wallpaper);
+  const currentPosition = useSystemStore((s) => s.wallpaperPosition);
+  const currentMeta = useSystemStore((s) => s.customWallpaperMeta);
   const setTheme = useSystemStore((s) => s.setTheme);
   const setWallpaper = useSystemStore((s) => s.setWallpaper);
+  const setRawWallpaperFile = useSystemStore((s) => s.setRawWallpaperFile);
+  const setWallpaperPosition = useSystemStore((s) => s.setWallpaperPosition);
   const restoreDefaults = useSystemStore((s) => s.restoreDefaults);
 
   const vfsNodes = useVfsStore((s) => s.nodes);
@@ -134,9 +162,16 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
   const openApp = useWindowStore((s) => s.openApp);
   const closeWindow = useWindowStore((s) => s.closeWindow);
 
-  const [activeTab, setActiveTab] = useState<DisplayTab>('themes');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const previewBlobUrlRef = useRef<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<DisplayTab>('desktop');
   const [draftTheme, setDraftTheme] = useState<LunaTheme>(currentTheme);
   const [draftWallpaper, setDraftWallpaper] = useState<WallpaperId>(currentWallpaper);
+  const [draftPosition, setDraftPosition] = useState<WallpaperPosition>(currentPosition);
+  const [draftRawFile, setDraftRawFile] = useState<File | null>(null);
+  const [draftMeta, setDraftMeta] = useState<CustomWallpaperMeta | null>(currentMeta);
+  const [uploadError, setUploadError] = useState<string>('');
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [resetNotice, setResetNotice] = useState<string>('');
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({
@@ -149,7 +184,13 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
       setViewportSize({ w: window.innerWidth, h: window.innerHeight });
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (previewBlobUrlRef.current) {
+        URL.revokeObjectURL(previewBlobUrlRef.current);
+        previewBlobUrlRef.current = null;
+      }
+    };
   }, []);
 
   const vfsImageWallpapers = useMemo(() => {
@@ -165,26 +206,81 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
   }, [vfsNodes]);
 
   const hasUnappliedChanges =
-    draftTheme !== currentTheme || draftWallpaper !== currentWallpaper;
+    draftTheme !== currentTheme ||
+    draftWallpaper !== currentWallpaper ||
+    draftPosition !== currentPosition ||
+    draftRawFile !== null;
 
-  const applyChanges = () => {
-    setTheme(draftTheme);
-    setWallpaper(draftWallpaper);
+  const handleBrowseFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp|avif|gif|bmp|svg)$/i.test(file.name)) {
+      setUploadError('Please select a valid image file (PNG, JPG, WebP, AVIF, GIF, BMP, or SVG).');
+      retroAudio.playError();
+      return;
+    }
+
+    setUploadError('');
+    if (previewBlobUrlRef.current) {
+      URL.revokeObjectURL(previewBlobUrlRef.current);
+    }
+
+    // Create lossless native object URL straight from the raw File (zero canvas redraw / zero compression)
+    const objectUrl = URL.createObjectURL(file) as `blob:${string}`;
+    previewBlobUrlRef.current = objectUrl;
+    const dims = await probeImageDimensions(objectUrl);
+
+    setDraftRawFile(file);
+    setDraftWallpaper(objectUrl);
+    setDraftMeta({
+      name: file.name,
+      width: dims?.width,
+      height: dims?.height,
+      sizeBytes: file.size,
+    });
     retroAudio.playClick();
   };
 
-  const handleOk = () => {
+  const applyChanges = async () => {
+    setTheme(draftTheme);
+    setWallpaperPosition(draftPosition);
+
+    if (draftRawFile) {
+      const persistedUrl = await setRawWallpaperFile(draftRawFile, draftRawFile.name);
+      if (previewBlobUrlRef.current) {
+        URL.revokeObjectURL(previewBlobUrlRef.current);
+        previewBlobUrlRef.current = null;
+      }
+      setDraftRawFile(null);
+      setDraftWallpaper(persistedUrl);
+    } else if (draftWallpaper !== currentWallpaper) {
+      setWallpaper(draftWallpaper, draftMeta);
+    }
+
+    retroAudio.playClick();
+  };
+
+  const handleOk = async () => {
     if (hasUnappliedChanges) {
-      applyChanges();
+      await applyChanges();
     }
     closeWindow(win.id);
   };
 
   const handleConfirmRestoreDefaults = () => {
+    if (previewBlobUrlRef.current) {
+      URL.revokeObjectURL(previewBlobUrlRef.current);
+      previewBlobUrlRef.current = null;
+    }
     resetToDefault();
     restoreDefaults();
     setDraftTheme('luna-blue');
     setDraftWallpaper('bliss');
+    setDraftPosition('fill');
+    setDraftRawFile(null);
+    setDraftMeta(null);
     setConfirmReset(false);
     setResetNotice('Restored default Windows XP Luna theme, Bliss wallpaper, and initial files.');
     retroAudio.playClick();
@@ -200,6 +296,9 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
   const selectedThemeMeta =
     THEME_OPTIONS.find((item) => item.id === draftTheme) ?? THEME_OPTIONS[0];
   const colorDepth = typeof window !== 'undefined' ? window.screen.colorDepth : 24;
+
+  const isCustomUploadedActive =
+    draftWallpaper.startsWith('blob:') || draftWallpaper.startsWith('data:image/');
 
   return (
     <div className="flex h-full flex-col justify-between bg-[var(--xp-surface)] p-3 text-[var(--xp-ink)]">
@@ -220,7 +319,11 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
         </div>
 
         <div role="tabpanel" className="xp-tabpanel xp-scrollbar min-h-0 flex-1 overflow-y-auto">
-          <MonitorPreview theme={draftTheme} wallpaper={draftWallpaper} />
+          <MonitorPreview
+            theme={draftTheme}
+            wallpaper={draftWallpaper}
+            position={draftPosition}
+          />
 
           {activeTab === 'themes' && (
             <div className="mt-2 space-y-3 text-[12px]">
@@ -267,75 +370,168 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
 
           {activeTab === 'desktop' && (
             <div className="mt-2 space-y-2.5 text-[12px]">
-              <div className="flex items-center justify-between">
-                <span className="font-bold">Background:</span>
-                <button
-                  type="button"
-                  onClick={() => openApp('paint')}
-                  className="xp-button px-2 py-0 text-[11px]"
-                >
-                  Draw Custom in Paint
-                </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,.png,.jpg,.jpeg,.webp,.avif,.gif,.bmp,.svg"
+                onChange={(e) => void handleBrowseFileChange(e)}
+                className="hidden"
+                aria-label="Upload raw wallpaper image"
+              />
+
+              <div className="grid grid-cols-[1fr_140px] gap-2.5">
+                <div className="space-y-1">
+                  <span className="block font-bold">Background:</span>
+                  <div
+                    role="listbox"
+                    aria-label="Desktop Wallpapers"
+                    className="xp-scrollbar h-[128px] overflow-y-auto border border-[var(--xp-input-border)] bg-white p-1"
+                  >
+                    {BUILTIN_WALLPAPERS.map((wp) => {
+                      const selected = draftWallpaper === wp.id;
+                      return (
+                        <button
+                          key={wp.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            setDraftRawFile(null);
+                            setDraftMeta(null);
+                            setDraftWallpaper(wp.id);
+                          }}
+                          className={[
+                            'flex w-full items-center gap-2 px-2 py-1 text-left text-[12px]',
+                            selected
+                              ? 'bg-[var(--xp-selection-bg)] text-white'
+                              : 'text-[var(--xp-ink)] hover:bg-[#EEF4FC]',
+                          ].join(' ')}
+                        >
+                          <XpIcon name="image-file" size={14} />
+                          <span className="truncate">{wp.label}</span>
+                        </button>
+                      );
+                    })}
+
+                    {draftWallpaper.startsWith('blob:') && (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={true}
+                        onClick={() => undefined}
+                        className="flex w-full items-center justify-between gap-2 bg-[var(--xp-selection-bg)] px-2 py-1 text-left text-[12px] text-white"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <XpIcon name="image-file" size={14} />
+                          <span className="truncate">{draftMeta?.name ?? 'Uploaded Raw Image'}</span>
+                        </span>
+                        <span className="shrink-0 text-[10px] text-white/85">RAW</span>
+                      </button>
+                    )}
+
+                    {vfsImageWallpapers.map((node) => {
+                      const dataUrl = node.content as WallpaperId;
+                      const selected = draftWallpaper === dataUrl;
+                      return (
+                        <button
+                          key={node.path}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={async () => {
+                            setDraftRawFile(null);
+                            setDraftWallpaper(dataUrl);
+                            const dims = await probeImageDimensions(dataUrl);
+                            setDraftMeta({
+                              name: node.name,
+                              width: dims?.width,
+                              height: dims?.height,
+                              sizeBytes: node.size,
+                            });
+                          }}
+                          className={[
+                            'flex w-full items-center justify-between gap-2 px-2 py-1 text-left text-[12px]',
+                            selected
+                              ? 'bg-[var(--xp-selection-bg)] text-white'
+                              : 'text-[var(--xp-ink)] hover:bg-[#EEF4FC]',
+                          ].join(' ')}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <XpIcon name="paint" size={14} />
+                            <span className="truncate">{node.name}</span>
+                          </span>
+                          <span
+                            className={`shrink-0 text-[10px] ${
+                              selected ? 'text-white/80' : 'text-[var(--xp-ink-muted)]'
+                            }`}
+                          >
+                            VFS
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Classic Windows XP Right Controls: Browse, Position, Paint */}
+                <div className="flex flex-col justify-between gap-2 pt-5">
+                  <div className="space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="xp-button w-full justify-center"
+                    >
+                      Browse...
+                    </button>
+
+                    <label className="block space-y-1">
+                      <span className="block text-[11px] font-bold">Position:</span>
+                      <select
+                        value={draftPosition}
+                        onChange={(e) => setDraftPosition(e.target.value as WallpaperPosition)}
+                        className="xp-select w-full text-[11px]"
+                      >
+                        {POSITION_OPTIONS.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => openApp('paint')}
+                    className="xp-button w-full justify-center px-2 py-0.5 text-[11px]"
+                  >
+                    Draw in Paint
+                  </button>
+                </div>
               </div>
 
-              <div
-                role="listbox"
-                aria-label="Desktop Wallpapers"
-                className="xp-scrollbar h-[132px] overflow-y-auto border border-[var(--xp-input-border)] bg-white p-1"
-              >
-                {BUILTIN_WALLPAPERS.map((wp) => {
-                  const selected = draftWallpaper === wp.id;
-                  return (
-                    <button
-                      key={wp.id}
-                      type="button"
-                      role="option"
-                      aria-selected={selected}
-                      onClick={() => setDraftWallpaper(wp.id)}
-                      className={[
-                        'flex w-full items-center gap-2 px-2 py-1 text-left text-[12px]',
-                        selected
-                          ? 'bg-[var(--xp-selection-bg)] text-white'
-                          : 'text-[var(--xp-ink)] hover:bg-[#EEF4FC]',
-                      ].join(' ')}
-                    >
-                      <XpIcon name="image-file" size={14} />
-                      <span className="truncate">{wp.label}</span>
-                    </button>
-                  );
-                })}
+              {uploadError && (
+                <p className="m-0 text-[11px] font-bold text-[#BA1A1A]">{uploadError}</p>
+              )}
 
-                {vfsImageWallpapers.map((node) => {
-                  const dataUrl = node.content as WallpaperId;
-                  const selected = draftWallpaper === dataUrl;
-                  return (
-                    <button
-                      key={node.path}
-                      type="button"
-                      role="option"
-                      aria-selected={selected}
-                      onClick={() => setDraftWallpaper(dataUrl)}
-                      className={[
-                        'flex w-full items-center justify-between gap-2 px-2 py-1 text-left text-[12px]',
-                        selected
-                          ? 'bg-[var(--xp-selection-bg)] text-white'
-                          : 'text-[var(--xp-ink)] hover:bg-[#EEF4FC]',
-                      ].join(' ')}
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <XpIcon name="paint" size={14} />
-                        <span className="truncate">{node.name}</span>
-                      </span>
-                      <span className={`shrink-0 text-[10px] ${selected ? 'text-white/80' : 'text-[var(--xp-ink-muted)]'}`}>
-                        VFS
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              {isCustomUploadedActive && draftMeta && (
+                <div className="border border-[#B5C7DE] bg-[#F4F8FD] px-2.5 py-1.5 text-[11px] text-[#191B24]">
+                  <span className="font-bold">Raw Original Preserved:</span>{' '}
+                  {draftMeta.name ?? 'Custom Image'}
+                  {draftMeta.width && draftMeta.height ? (
+                    <span className="tabular-nums">
+                      {' '}
+                      ({draftMeta.width} x {draftMeta.height} px)
+                    </span>
+                  ) : null}
+                  {draftMeta.sizeBytes ? (
+                    <span className="tabular-nums"> | {formatFileSize(draftMeta.sizeBytes)}</span>
+                  ) : null}
+                </div>
+              )}
 
               <p className="m-0 text-[11px] text-[var(--xp-ink-muted)]">
-                Tip: Save a drawing in MS Paint or drop a PNG onto the Desktop to select it here.
+                Browse uploads keep 100% original raw file quality in IndexedDB (PNG, JPG, WebP, AVIF, GIF) without downscaling or recompression.
               </p>
             </div>
           )}
@@ -458,7 +654,7 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
       <footer className="mt-3 flex justify-end gap-2">
         <button
           type="button"
-          onClick={handleOk}
+          onClick={() => void handleOk()}
           className="xp-button xp-button--primary min-w-[74px]"
         >
           OK
@@ -473,7 +669,7 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
         <button
           type="button"
           disabled={!hasUnappliedChanges}
-          onClick={applyChanges}
+          onClick={() => void applyChanges()}
           className="xp-button min-w-[74px]"
         >
           Apply

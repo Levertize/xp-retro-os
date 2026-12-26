@@ -29,7 +29,7 @@ interface IconDragState {
   dropTargetId: string | null;
 }
 
-const IMAGE_EXT_REGEX = /\.(png|jpe?g|bmp|gif|webp)$/i;
+const IMAGE_EXT_REGEX = /\.(png|jpe?g|bmp|gif|webp|avif|svg)$/i;
 const DRAG_THRESHOLD_PX = 5;
 
 const GRID_MARGIN = 16;
@@ -161,6 +161,7 @@ function clampIconPos(x: number, y: number, containerW: number, containerH: numb
 
 export function DesktopCanvas(): React.ReactElement {
   const wallpaper = useSystemStore((s) => s.wallpaper);
+  const wallpaperPosition = useSystemStore((s) => s.wallpaperPosition);
   const setStartMenuOpen = useSystemStore((s) => s.setStartMenuOpen);
 
   const nodes = useVfsStore((s) => s.nodes);
@@ -773,7 +774,7 @@ export function DesktopCanvas(): React.ReactElement {
           onDrop={handleDrop}
           aria-label="Windows XP Desktop"
         >
-          <DesktopWallpaper wallpaper={wallpaper} />
+          <DesktopWallpaper wallpaper={wallpaper} position={wallpaperPosition} />
 
           <div
             role="grid"
