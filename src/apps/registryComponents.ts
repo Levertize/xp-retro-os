@@ -9,6 +9,11 @@ import { MinesweeperApp } from '@/apps/minesweeper/MinesweeperApp';
 import { NotepadApp } from '@/apps/notepad/NotepadApp';
 import { PaintApp } from '@/apps/paint/PaintApp';
 import { RunDialogApp } from '@/apps/run/RunDialogApp';
+import { DateTimeApp } from '@/apps/system/DateTimeApp';
+import { FilePropertiesApp } from '@/apps/system/FilePropertiesApp';
+import { NetworkStatusApp } from '@/apps/system/NetworkStatusApp';
+import { TaskbarPropertiesApp } from '@/apps/system/TaskbarPropertiesApp';
+import { VolumeMixerApp } from '@/apps/system/VolumeMixerApp';
 import { TaskManagerApp } from '@/apps/task-manager/TaskManagerApp';
 import { WinampApp } from '@/apps/winamp/WinampApp';
 import type { AppId, WindowState } from '@/types/os';
@@ -30,4 +35,9 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppComponentProps>> = {
   'task-manager': TaskManagerApp,
   run: RunDialogApp,
   calculator: CalculatorApp,
+  'volume-mixer': VolumeMixerApp,
+  'network-status': NetworkStatusApp,
+  'date-time': DateTimeApp,
+  'file-properties': FilePropertiesApp,
+  'taskbar-properties': TaskbarPropertiesApp,
 };

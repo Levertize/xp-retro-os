@@ -1,13 +1,33 @@
 import { useSystemStore } from '../../stores/useSystemStore';
 
+interface SystemAudioSnapshot {
+  muted: boolean;
+  volume: number;
+  systemMuted?: boolean;
+  systemVolume?: number;
+  biosSettings?: {
+    bootSound?: boolean;
+  };
+}
+
 let sharedContext: AudioContext | null = null;
 
-function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  const { muted, volume } = useSystemStore.getState();
-  if (muted || volume <= 0) return null;
+function getEffectiveSystemGain(): number {
+  const state = useSystemStore.getState() as SystemAudioSnapshot;
+  if (state.muted || state.systemMuted) return 0;
+  const master = typeof state.volume === 'number' ? state.volume : 0.45;
+  const systemChannel = typeof state.systemVolume === 'number' ? state.systemVolume : 0.85;
+  return Math.max(0, Math.min(1, master * systemChannel));
+}
 
-  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+function getAudioContext(): { ctx: AudioContext; gain: number } | null {
+  if (typeof window === 'undefined') return null;
+  const gain = getEffectiveSystemGain();
+  if (gain <= 0) return null;
+
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return null;
 
   if (!sharedContext) {
@@ -24,7 +44,7 @@ function getAudioContext(): AudioContext | null {
     });
   }
 
-  return sharedContext;
+  return { ctx: sharedContext, gain };
 }
 
 function scheduleTone(
@@ -59,9 +79,12 @@ function scheduleTone(
 
 export const retroAudio = {
   playStartup(): void {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const master = useSystemStore.getState().volume * 0.28;
+    const state = useSystemStore.getState() as SystemAudioSnapshot;
+    if (state.biosSettings?.bootSound === false) return;
+
+    const audio = getAudioContext();
+    if (!audio) return;
+    const master = audio.gain * 0.28;
     // Warm rising E-flat major retro chime progression
     const notes: Array<[number, number, number]> = [
       [311.13, 0.0, 0.42],
@@ -72,36 +95,36 @@ export const retroAudio = {
       [783.99, 0.62, 0.72],
     ];
     for (const [freq, offset, dur] of notes) {
-      scheduleTone(ctx, freq, offset, dur, 'triangle', master);
+      scheduleTone(audio.ctx, freq, offset, dur, 'triangle', master);
     }
   },
 
   playClick(): void {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const master = useSystemStore.getState().volume * 0.14;
-    scheduleTone(ctx, 980, 0, 0.035, 'triangle', master, 520);
+    const audio = getAudioContext();
+    if (!audio) return;
+    const master = audio.gain * 0.14;
+    scheduleTone(audio.ctx, 980, 0, 0.035, 'triangle', master, 520);
   },
 
   playError(): void {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const master = useSystemStore.getState().volume * 0.24;
-    scheduleTone(ctx, 220, 0, 0.18, 'sawtooth', master * 0.75, 195);
-    scheduleTone(ctx, 165, 0.06, 0.26, 'triangle', master, 140);
+    const audio = getAudioContext();
+    if (!audio) return;
+    const master = audio.gain * 0.24;
+    scheduleTone(audio.ctx, 220, 0, 0.18, 'sawtooth', master * 0.75, 195);
+    scheduleTone(audio.ctx, 165, 0.06, 0.26, 'triangle', master, 140);
   },
 
   playMinimize(): void {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const master = useSystemStore.getState().volume * 0.16;
-    scheduleTone(ctx, 640, 0, 0.11, 'sine', master, 260);
+    const audio = getAudioContext();
+    if (!audio) return;
+    const master = audio.gain * 0.16;
+    scheduleTone(audio.ctx, 640, 0, 0.11, 'sine', master, 260);
   },
 
   playShutdown(): void {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const master = useSystemStore.getState().volume * 0.25;
+    const audio = getAudioContext();
+    if (!audio) return;
+    const master = audio.gain * 0.25;
     const notes: Array<[number, number, number]> = [
       [622.25, 0.0, 0.3],
       [466.16, 0.18, 0.32],
@@ -109,7 +132,27 @@ export const retroAudio = {
       [311.13, 0.56, 0.65],
     ];
     for (const [freq, offset, dur] of notes) {
-      scheduleTone(ctx, freq, offset, dur, 'sine', master);
+      scheduleTone(audio.ctx, freq, offset, dur, 'sine', master);
     }
+  },
+
+  playBeep(): void {
+    const state = useSystemStore.getState() as SystemAudioSnapshot;
+    if (state.biosSettings?.bootSound === false) return;
+
+    const audio = getAudioContext();
+    if (!audio) return;
+    const master = audio.gain * 0.18;
+    // Classic short PC speaker POST beep
+    scheduleTone(audio.ctx, 880, 0, 0.09, 'square', master * 0.65);
+  },
+
+  playDing(): void {
+    const audio = getAudioContext();
+    if (!audio) return;
+    const master = audio.gain * 0.22;
+    // Classic crisp Windows XP volume-release ding
+    scheduleTone(audio.ctx, 1046.5, 0, 0.24, 'sine', master);
+    scheduleTone(audio.ctx, 1567.98, 0.015, 0.22, 'triangle', master * 0.45);
   },
 };

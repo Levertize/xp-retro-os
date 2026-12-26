@@ -1,0 +1,106 @@
+/* Classic Windows XP Custom Cursor Pack
+ * Gated strictly under html[data-cursor="xp"] so toggling data-cursor="system"
+ * restores native operating system cursors immediately.
+ */
+
+html[data-cursor='xp'],
+html[data-cursor='xp'] body {
+  --xp-cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3.5 3.5L3.5 22.5L8.2 18L11.6 25.4L14.4 24.1L11.1 16.9L17.4 16.9Z' fill='rgba(0,0,0,0.28)'/%3E%3Cpath d='M2 1.5L2 20.5L6.8 16L10.2 23.4L13 22.1L9.6 14.9L16 14.9Z' fill='%23FFFFFF' stroke='%23000000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 1 1, default;
+
+  --xp-cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M9 2.5C7.9 2.5 7 3.4 7 4.5V14.2L5.3 12.6C4.4 11.8 3 11.9 2.3 12.8C1.7 13.6 1.8 14.7 2.5 15.5L8.2 22.2C9.2 23.4 10.6 24 12.2 24H17.2C20.2 24 22.5 21.7 22.5 18.7V12.8C22.5 11.7 21.6 10.8 20.5 10.8C20 10.8 19.5 11 19.1 11.3C18.9 10.4 18.1 9.7 17.1 9.7C16.5 9.7 16 10 15.6 10.4C15.3 9.5 14.5 8.8 13.5 8.8C12.8 8.8 12.1 9.1 11.7 9.6V4.5C11.7 3.4 10.8 2.5 9.7 2.5H9Z' fill='rgba(0,0,0,0.22)' transform='translate(1.2 1.2)'/%3E%3Cpath d='M8.5 1.8C7.4 1.8 6.5 2.7 6.5 3.8V13.4L4.8 11.8C3.9 11 2.5 11.1 1.8 12C1.2 12.8 1.3 13.9 2 14.7L7.7 21.4C8.7 22.6 10.1 23.2 11.7 23.2H16.7C19.7 23.2 22 20.9 22 17.9V12C22 10.9 21.1 10 20 10C19.5 10 19 10.2 18.6 10.5C18.4 9.6 17.6 8.9 16.6 8.9C16 8.9 15.5 9.2 15.1 9.6C14.8 8.7 14 8 13 8C12.3 8 11.6 8.3 11.2 8.8V3.8C11.2 2.7 10.3 1.8 9.2 1.8H8.5Z' fill='%23FFFFFF' stroke='%23000000' stroke-width='1.35' stroke-linejoin='round'/%3E%3Cline x1='11.2' y1='11.8' x2='11.2' y2='15.8' stroke='%23000000' stroke-width='1.1'/%3E%3Cline x1='14.6' y1='11.5' x2='14.6' y2='15.8' stroke='%23000000' stroke-width='1.1'/%3E%3Cline x1='18' y1='12.2' x2='18' y2='15.8' stroke='%23000000' stroke-width='1.1'/%3E%3C/svg%3E") 6 1, pointer;
+
+  --xp-cursor-text: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M5 4H11M8 4V20M5 20H11' fill='none' stroke='%23FFFFFF' stroke-width='3.6' stroke-linecap='round'/%3E%3Cpath d='M5 4H11M8 4V20M5 20H11' fill='none' stroke='%23000000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") 8 12, text;
+
+  --xp-cursor-move: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M12 2L15.8 6.5H13.5V10.5H17.5V8.2L22 12L17.5 15.8V13.5H13.5V17.5H15.8L12 22L8.2 17.5H10.5V13.5H6.5V15.8L2 12L6.5 8.2V10.5H10.5V6.5H8.2Z' fill='%23FFFFFF' stroke='%23000000' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, move;
+
+  --xp-cursor-ns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M12 2L16.5 7.5H13.8V16.5H16.5L12 22L7.5 16.5H10.2V7.5H7.5Z' fill='%23FFFFFF' stroke='%23000000' stroke-width='1.35' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, ns-resize;
+
+  --xp-cursor-ew: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 12L7.5 7.5V10.2H16.5V7.5L22 12L16.5 16.5V13.8H7.5V16.5Z' fill='%23FFFFFF' stroke='%23000000' stroke-width='1.35' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, ew-resize;
+
+  --xp-cursor-nwse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M4 4L11.5 4.6L9.4 6.7L17.3 14.6L19.4 12.5L20 20L12.5 19.4L14.6 17.3L6.7 9.4L4.6 11.5Z' fill='%23FFFFFF' stroke='%23000000' stroke-width='1.35' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, nwse-resize;
+
+  --xp-cursor-nesw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M20 4L19.4 11.5L17.3 9.4L9.4 17.3L11.5 19.4L4 20L4.6 12.5L6.7 14.6L14.6 6.7L12.5 4.6Z' fill='%23FFFFFF' stroke='%23000000' stroke-width='1.35' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, nesw-resize;
+
+  --xp-cursor-wait: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect x='5' y='2' width='14' height='2.6' rx='0.6' fill='%239EB6D4' stroke='%23000000' stroke-width='1.2'/%3E%3Crect x='5' y='19.4' width='14' height='2.6' rx='0.6' fill='%239EB6D4' stroke='%23000000' stroke-width='1.2'/%3E%3Cpath d='M7 4.6H17V7.4C17 9.8 14.4 11.3 13 12C14.4 12.7 17 14.2 17 16.6V19.4H7V16.6C7 14.2 9.6 12.7 11 12C9.6 11.3 7 9.8 7 7.4Z' fill='%23E3F2FF' stroke='%23000000' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M8.5 7.4H15.5L12 10.8Z' fill='%23E8B430'/%3E%3Cpath d='M8.5 18.2H15.5L12 14.4Z' fill='%23E8B430'/%3E%3C/svg%3E") 12 12, wait;
+
+  --xp-cursor-not-allowed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='12' cy='12' r='8.6' fill='%23FFFFFF' stroke='%23000000' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='12' r='6.8' fill='none' stroke='%23D92B2B' stroke-width='2.6'/%3E%3Cline x1='7.2' y1='7.2' x2='16.8' y2='16.8' stroke='%23D92B2B' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 12 12, not-allowed;
+
+  --xp-cursor-crosshair: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M12 2V9M12 15V22M2 12H9M15 12H22' stroke='%23FFFFFF' stroke-width='3' stroke-linecap='square'/%3E%3Cpath d='M12 2V9M12 15V22M2 12H9M15 12H22' stroke='%23000000' stroke-width='1.2' stroke-linecap='square'/%3E%3Crect x='11.2' y='11.2' width='1.6' height='1.6' fill='%23000000'/%3E%3C/svg%3E") 12 12, crosshair;
+
+  cursor: var(--xp-cursor-default);
+}
+
+html[data-cursor='xp'] button,
+html[data-cursor='xp'] a[href],
+html[data-cursor='xp'] [role='button'],
+html[data-cursor='xp'] [role='tab'],
+html[data-cursor='xp'] [role='menuitem'],
+html[data-cursor='xp'] [role='option'],
+html[data-cursor='xp'] select,
+html[data-cursor='xp'] summary,
+html[data-cursor='xp'] input[type='checkbox'],
+html[data-cursor='xp'] input[type='radio'],
+html[data-cursor='xp'] input[type='range'],
+html[data-cursor='xp'] label[for],
+html[data-cursor='xp'] .cursor-pointer {
+  cursor: var(--xp-cursor-pointer);
+}
+
+html[data-cursor='xp'] input[type='text'],
+html[data-cursor='xp'] input[type='search'],
+html[data-cursor='xp'] input[type='url'],
+html[data-cursor='xp'] input[type='number'],
+html[data-cursor='xp'] input[type='email'],
+html[data-cursor='xp'] textarea,
+html[data-cursor='xp'] [contenteditable='true'],
+html[data-cursor='xp'] .cursor-text {
+  cursor: var(--xp-cursor-text);
+}
+
+html[data-cursor='xp'] .cursor-move,
+html[data-cursor='xp'] .cursor-grab,
+html[data-cursor='xp'] .cursor-grabbing {
+  cursor: var(--xp-cursor-move);
+}
+
+html[data-cursor='xp'] .cursor-ns-resize,
+html[data-cursor='xp'] .cursor-n-resize,
+html[data-cursor='xp'] .cursor-s-resize {
+  cursor: var(--xp-cursor-ns);
+}
+
+html[data-cursor='xp'] .cursor-ew-resize,
+html[data-cursor='xp'] .cursor-e-resize,
+html[data-cursor='xp'] .cursor-w-resize {
+  cursor: var(--xp-cursor-ew);
+}
+
+html[data-cursor='xp'] .cursor-nwse-resize,
+html[data-cursor='xp'] .cursor-nw-resize,
+html[data-cursor='xp'] .cursor-se-resize {
+  cursor: var(--xp-cursor-nwse);
+}
+
+html[data-cursor='xp'] .cursor-nesw-resize,
+html[data-cursor='xp'] .cursor-ne-resize,
+html[data-cursor='xp'] .cursor-sw-resize {
+  cursor: var(--xp-cursor-nesw);
+}
+
+html[data-cursor='xp'] .cursor-wait,
+html[data-cursor='xp'] .cursor-progress {
+  cursor: var(--xp-cursor-wait);
+}
+
+html[data-cursor='xp'] .cursor-crosshair {
+  cursor: var(--xp-cursor-crosshair);
+}
+
+html[data-cursor='xp'] button:disabled,
+html[data-cursor='xp'] input:disabled,
+html[data-cursor='xp'] select:disabled,
+html[data-cursor='xp'] textarea:disabled,
+html[data-cursor='xp'] [aria-disabled='true'],
+html[data-cursor='xp'] .cursor-not-allowed {
+  cursor: var(--xp-cursor-not-allowed);
+}

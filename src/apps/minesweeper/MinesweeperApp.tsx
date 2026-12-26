@@ -296,10 +296,83 @@ export function MinesweeperApp({ window: win }: AppComponentProps): React.ReactE
     setBoard(next);
   };
 
+  const chordReveal = (row: number, col: number) => {
+    if (status !== 'playing') return;
+    const cell = board[row][col];
+    if (!cell.isRevealed || cell.neighborMines <= 0) return;
+
+    const neighbors = getNeighbors(row, col, board.length, board[0].length);
+    let flaggedCount = 0;
+    const unrevealedUnflagged: Array<[number, number]> = [];
+
+    for (const [nr, nc] of neighbors) {
+      const neighbor = board[nr][nc];
+      if (neighbor.flagState === 'flag') {
+        flaggedCount += 1;
+      } else if (!neighbor.isRevealed) {
+        unrevealedUnflagged.push([nr, nc]);
+      }
+    }
+
+    if (flaggedCount !== cell.neighborMines || unrevealedUnflagged.length === 0) {
+      return;
+    }
+
+    const hitMines = unrevealedUnflagged.filter(([nr, nc]) => board[nr][nc].isMine);
+    if (hitMines.length > 0) {
+      retroAudio.playError();
+      const revealedLoss = cloneBoard(board);
+      for (const [mr, mc] of hitMines) {
+        revealedLoss[mr][mc].isTriggeredMine = true;
+      }
+      for (const r of revealedLoss) {
+        for (const c of r) {
+          if (c.isMine) c.isRevealed = true;
+        }
+      }
+      setBoard(revealedLoss);
+      setStatus('lost');
+      return;
+    }
+
+    retroAudio.playClick();
+    let working = board;
+    for (const [nr, nc] of unrevealedUnflagged) {
+      if (!working[nr][nc].isRevealed && working[nr][nc].flagState !== 'flag') {
+        working = floodReveal(working, nr, nc);
+      }
+    }
+
+    let unrevealedSafe = 0;
+    for (const r of working) {
+      for (const c of r) {
+        if (!c.isMine && !c.isRevealed) unrevealedSafe += 1;
+      }
+    }
+
+    if (unrevealedSafe === 0) {
+      for (const r of working) {
+        for (const c of r) {
+          if (c.isMine) c.flagState = 'flag';
+        }
+      }
+      setBoard(working);
+      setStatus('won');
+      retroAudio.playStartup();
+      return;
+    }
+
+    setBoard(working);
+  };
+
   const revealCell = (row: number, col: number) => {
     if (status === 'won' || status === 'lost') return;
     const currentCell = board[row][col];
-    if (currentCell.isRevealed || currentCell.flagState === 'flag') return;
+    if (currentCell.isRevealed) {
+      chordReveal(row, col);
+      return;
+    }
+    if (currentCell.flagState === 'flag') return;
 
     let workingBoard = board;
     if (status === 'idle') {
@@ -437,7 +510,8 @@ export function MinesweeperApp({ window: win }: AppComponentProps): React.ReactE
         <div className="flex items-center justify-between gap-2 border-b border-[#808080] bg-[#ECE9D8] px-2.5 py-1.5 text-[11px] leading-4 text-[#191B24]">
           <span>
             Left-click reveals a square (first click is always safe). Right-click
-            or Shift+Click places a flag.
+            or Shift+Click flags mines. Click a revealed number when adjacent flags
+            match to chord-open neighbors.
           </span>
           <button
             type="button"
@@ -531,6 +605,11 @@ export function MinesweeperApp({ window: win }: AppComponentProps): React.ReactE
         >
           <div
             role="grid"
+            data-xp-context="app-handled"
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
             aria-label={`Minesweeper ${config.label}`}
             className="grid shrink-0 bg-[#808080]"
             style={{
@@ -547,6 +626,7 @@ export function MinesweeperApp({ window: win }: AppComponentProps): React.ReactE
                     key={`${cell.row}-${cell.col}`}
                     type="button"
                     role="gridcell"
+                    data-xp-context="app-handled"
                     aria-label={
                       cell.isRevealed
                         ? cell.isMine
@@ -563,6 +643,9 @@ export function MinesweeperApp({ window: win }: AppComponentProps): React.ReactE
                     onPointerDown={(e) => {
                       if (e.button === 0 && !cell.isRevealed && cell.flagState !== 'flag') {
                         setIsPressingCell(true);
+                      } else if (e.button === 1 && cell.isRevealed) {
+                        e.preventDefault();
+                        chordReveal(cell.row, cell.col);
                       }
                     }}
                     onClick={(e) => {
@@ -574,6 +657,7 @@ export function MinesweeperApp({ window: win }: AppComponentProps): React.ReactE
                     }}
                     onContextMenu={(e) => {
                       e.preventDefault();
+                      e.stopPropagation();
                       toggleFlag(cell.row, cell.col);
                     }}
                     className="flex items-center justify-center p-0 font-bold leading-none focus-visible:z-10"

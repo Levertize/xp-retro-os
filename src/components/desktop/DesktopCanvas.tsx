@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import * as ContextMenu from '@radix-ui/react-context-menu';
 import { DesktopWallpaper } from '@/components/desktop/BlissWallpaper';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { retroAudio } from '@/core/audio/retroAudio';
@@ -162,23 +161,26 @@ function clampIconPos(x: number, y: number, containerW: number, containerH: numb
 export function DesktopCanvas(): React.ReactElement {
   const wallpaper = useSystemStore((s) => s.wallpaper);
   const wallpaperPosition = useSystemStore((s) => s.wallpaperPosition);
+  const bootMode = useSystemStore((s) => s.bootMode);
+  const taskbarEdge = useSystemStore((s) => s.taskbarEdge);
+  const taskbarAutoHide = useSystemStore((s) => s.taskbarAutoHide);
   const setStartMenuOpen = useSystemStore((s) => s.setStartMenuOpen);
 
   const nodes = useVfsStore((s) => s.nodes);
+  const clipboard = useVfsStore((s) => s.clipboard);
   const createFile = useVfsStore((s) => s.createFile);
   const createFolder = useVfsStore((s) => s.createFolder);
+  const renameNode = useVfsStore((s) => s.renameNode);
   const deleteNode = useVfsStore((s) => s.deleteNode);
+  const moveNode = useVfsStore((s) => s.moveNode);
   const importHostFiles = useVfsStore((s) => s.importHostFiles);
 
   const selectedIconIds = useDesktopStore((s) => s.selectedIconIds);
   const iconPositions = useDesktopStore((s) => s.iconPositions);
-  const alignToGrid = useDesktopStore((s) => s.alignToGrid);
   const selectIcon = useDesktopStore((s) => s.selectIcon);
   const clearSelection = useDesktopStore((s) => s.clearSelection);
   const setSelection = useDesktopStore((s) => s.setSelection);
   const setIconPositions = useDesktopStore((s) => s.setIconPositions);
-  const resetIconPositions = useDesktopStore((s) => s.resetIconPositions);
-  const toggleAlignToGrid = useDesktopStore((s) => s.toggleAlignToGrid);
 
   const openApp = useWindowStore((s) => s.openApp);
 
@@ -186,6 +188,8 @@ export function DesktopCanvas(): React.ReactElement {
   const [iconDrag, setIconDrag] = useState<IconDragState | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isFileDragOver, setIsFileDragOver] = useState(false);
+  const [renamingIconId, setRenamingIconId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState<string>('');
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1440,
     h: typeof window !== 'undefined' ? window.innerHeight - TASKBAR_FALLBACK_HEIGHT : 870,
@@ -193,9 +197,12 @@ export function DesktopCanvas(): React.ReactElement {
 
   const desktopRef = useRef<HTMLDivElement | null>(null);
   const iconElementsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const renameInputRef = useRef<HTMLInputElement | null>(null);
   const refreshTimerRef = useRef<number | null>(null);
   const dragCounterRef = useRef(0);
   const suppressNextClickRef = useRef(false);
+
+  const isSafeMode = bootMode === 'safe' || bootMode === 'safe-cmd';
 
   useEffect(() => {
     const updateSize = () => {
@@ -213,7 +220,14 @@ export function DesktopCanvas(): React.ReactElement {
     updateSize();
     window.addEventListener('resize', updateSize);
     return () => window.removeEventListener('resize', updateSize);
-  }, []);
+  }, [taskbarAutoHide, taskbarEdge]);
+
+  useEffect(() => {
+    if (renamingIconId && renameInputRef.current) {
+      renameInputRef.current.focus();
+      renameInputRef.current.select();
+    }
+  }, [renamingIconId]);
 
   const gridDimensions = useMemo(() => {
     const maxCols = Math.max(2, Math.floor((viewportSize.w - GRID_MARGIN * 2) / CELL_WIDTH));
@@ -259,7 +273,6 @@ export function DesktopCanvas(): React.ReactElement {
     const occupied = new Set<string>();
     const result: Record<string, DesktopIconPos> = {};
 
-    // First reserve cells for persisted custom positions
     for (const item of desktopIcons) {
       const saved = iconPositions[item.id];
       if (saved) {
@@ -270,7 +283,6 @@ export function DesktopCanvas(): React.ReactElement {
       }
     }
 
-    // Place remaining icons into their default gridCol/gridRow or next free column-first cell
     let cursorCol = 0;
     let cursorRow = 0;
 
@@ -360,6 +372,110 @@ export function DesktopCanvas(): React.ReactElement {
     [openApp, setStartMenuOpen],
   );
 
+  const handleRefreshDesktop = useCallback(() => {
+    retroAudio.playClick();
+    clearSelection();
+    setRenamingIconId(null);
+    setIsRefreshing(true);
+    if (refreshTimerRef.current !== null) {
+      window.clearTimeout(refreshTimerRef.current);
+    }
+    refreshTimerRef.current = window.setTimeout(() => {
+      setIsRefreshing(false);
+      refreshTimerRef.current = null;
+    }, 90);
+  }, [clearSelection]);
+
+  const handleNewTextDocument = useCallback(() => {
+    retroAudio.playClick();
+    const currentNodes = useVfsStore.getState().nodes;
+    const uniqueName = getUniqueDesktopName('New Text Document', '.txt', currentNodes);
+    const created = createFile(VFS_DESKTOP_PATH, uniqueName, '', 'text/plain');
+    selectIcon(created.id, false);
+    setRenamingIconId(created.id);
+    setRenameDraft(created.name);
+  }, [createFile, selectIcon]);
+
+  const handleNewFolder = useCallback(() => {
+    retroAudio.playClick();
+    const currentNodes = useVfsStore.getState().nodes;
+    const uniqueName = getUniqueDesktopName('New Folder', '', currentNodes);
+    const created = createFolder(VFS_DESKTOP_PATH, uniqueName);
+    selectIcon(created.id, false);
+    setRenamingIconId(created.id);
+    setRenameDraft(created.name);
+  }, [createFolder, selectIcon]);
+
+  const startRenameForIcon = useCallback(
+    (iconId: string) => {
+      const target = desktopIcons.find((icon) => icon.id === iconId);
+      if (!target?.vfsPath) return;
+      const node = useVfsStore.getState().getNode(target.vfsPath);
+      if (!node || node.readOnly) return;
+      setRenamingIconId(target.id);
+      setRenameDraft(node.name);
+    },
+    [desktopIcons],
+  );
+
+  const commitIconRename = useCallback(() => {
+    if (!renamingIconId) return;
+    const target = desktopIcons.find((icon) => icon.id === renamingIconId);
+    const trimmed = renameDraft.trim();
+    if (!target?.vfsPath || !trimmed || trimmed === target.label) {
+      setRenamingIconId(null);
+      return;
+    }
+
+    const renamed = renameNode(target.vfsPath, trimmed);
+    if (renamed) {
+      retroAudio.playClick();
+      selectIcon(renamed.id, false);
+    } else {
+      retroAudio.playError();
+    }
+    setRenamingIconId(null);
+  }, [desktopIcons, renameDraft, renameNode, renamingIconId, selectIcon]);
+
+  // Bridge custom desktop events from GlobalContextMenu
+  useEffect(() => {
+    const onDesktopOpen = (event: Event) => {
+      const iconId = (event as CustomEvent<{ iconId?: string }>).detail?.iconId;
+      if (!iconId) return;
+      const target = desktopIcons.find((item) => item.id === iconId);
+      if (target) launchDesktopItem(target);
+    };
+
+    const onDesktopRename = (event: Event) => {
+      const iconId = (event as CustomEvent<{ iconId?: string }>).detail?.iconId;
+      if (iconId) startRenameForIcon(iconId);
+    };
+
+    const onDesktopRefresh = () => handleRefreshDesktop();
+    const onDesktopNewFile = () => handleNewTextDocument();
+    const onDesktopNewFolder = () => handleNewFolder();
+
+    window.addEventListener('xp:desktop-open', onDesktopOpen);
+    window.addEventListener('xp:desktop-rename', onDesktopRename);
+    window.addEventListener('xp:desktop-refresh', onDesktopRefresh);
+    window.addEventListener('xp:desktop-new-file', onDesktopNewFile);
+    window.addEventListener('xp:desktop-new-folder', onDesktopNewFolder);
+    return () => {
+      window.removeEventListener('xp:desktop-open', onDesktopOpen);
+      window.removeEventListener('xp:desktop-rename', onDesktopRename);
+      window.removeEventListener('xp:desktop-refresh', onDesktopRefresh);
+      window.removeEventListener('xp:desktop-new-file', onDesktopNewFile);
+      window.removeEventListener('xp:desktop-new-folder', onDesktopNewFolder);
+    };
+  }, [
+    desktopIcons,
+    handleNewFolder,
+    handleNewTextDocument,
+    handleRefreshDesktop,
+    launchDesktopItem,
+    startRenameForIcon,
+  ]);
+
   // Global Alt+R shortcut to open the Run dialog without intercepting browser Ctrl+R / Cmd+R
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -395,11 +511,12 @@ export function DesktopCanvas(): React.ReactElement {
       if (event.button !== 0) return;
 
       const target = event.target as HTMLElement | null;
-      if (target?.closest('[data-desktop-icon="true"]')) {
+      if (target?.closest('[data-desktop-icon="true"]') || target?.closest('input')) {
         return;
       }
 
       setStartMenuOpen(false);
+      setRenamingIconId(null);
 
       const additive = event.ctrlKey || event.metaKey || event.shiftKey;
       const baseSelection = additive ? useDesktopStore.getState().selectedIconIds : [];
@@ -462,7 +579,7 @@ export function DesktopCanvas(): React.ReactElement {
   // Real OS-style dragging of single or multiple desktop icons anywhere on the desktop
   const handleIconPointerDown = useCallback(
     (event: React.PointerEvent<HTMLButtonElement>, item: DesktopIconItem) => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || renamingIconId === item.id) return;
       event.stopPropagation();
       setStartMenuOpen(false);
 
@@ -498,16 +615,24 @@ export function DesktopCanvas(): React.ReactElement {
 
       const findDropTarget = (clientX: number, clientY: number): string | null => {
         if (!hasDraggableVfsFiles) return null;
-        const recycleEl = iconElementsRef.current.get('icon-recycle-bin');
-        if (recycleEl && !draggedIds.includes('icon-recycle-bin')) {
-          const rect = recycleEl.getBoundingClientRect();
+        for (const candidate of desktopIcons) {
+          if (draggedIds.includes(candidate.id)) continue;
+          const isRecycle = candidate.id === 'icon-recycle-bin';
+          const isVfsFolder =
+            Boolean(candidate.vfsPath) &&
+            useVfsStore.getState().getNode(candidate.vfsPath ?? '')?.type === 'folder';
+          if (!isRecycle && !isVfsFolder) continue;
+
+          const el = iconElementsRef.current.get(candidate.id);
+          if (!el) continue;
+          const rect = el.getBoundingClientRect();
           if (
             clientX >= rect.left &&
             clientX <= rect.right &&
             clientY >= rect.top &&
             clientY <= rect.bottom
           ) {
-            return 'icon-recycle-bin';
+            return candidate.id;
           }
         }
         return null;
@@ -547,7 +672,6 @@ export function DesktopCanvas(): React.ReactElement {
           suppressNextClickRef.current = false;
         }, 0);
 
-        // Drop VFS files into Recycle Bin if hovered over Recycle Bin
         if (latestDropTargetId === 'icon-recycle-bin') {
           let movedAny = false;
           for (const id of draggedIds) {
@@ -561,6 +685,24 @@ export function DesktopCanvas(): React.ReactElement {
             retroAudio.playClick();
             clearSelection();
             return;
+          }
+        } else if (latestDropTargetId) {
+          const targetFolderIcon = iconById.get(latestDropTargetId);
+          if (targetFolderIcon?.vfsPath) {
+            let movedAny = false;
+            for (const id of draggedIds) {
+              const draggedIcon = iconById.get(id);
+              if (draggedIcon?.vfsPath && draggedIcon.vfsPath !== targetFolderIcon.vfsPath) {
+                if (moveNode(draggedIcon.vfsPath, targetFolderIcon.vfsPath)) {
+                  movedAny = true;
+                }
+              }
+            }
+            if (movedAny) {
+              retroAudio.playClick();
+              clearSelection();
+              return;
+            }
           }
         }
 
@@ -629,6 +771,8 @@ export function DesktopCanvas(): React.ReactElement {
       clearSelection,
       deleteNode,
       desktopIcons,
+      moveNode,
+      renamingIconId,
       resolvedPositions,
       selectIcon,
       setIconPositions,
@@ -694,258 +838,271 @@ export function DesktopCanvas(): React.ReactElement {
 
   const handleIconKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLButtonElement>, item: DesktopIconItem) => {
+      if (renamingIconId) return;
+
       if (event.key === 'Enter') {
         event.preventDefault();
         launchDesktopItem(item);
+        return;
+      }
+
+      if (event.key === 'F2' && item.vfsPath) {
+        event.preventDefault();
+        startRenameForIcon(item.id);
+        return;
+      }
+
+      if (event.key === 'Delete') {
+        const selected = useDesktopStore.getState().selectedIconIds;
+        let deletedAny = false;
+        for (const id of selected) {
+          const found = desktopIcons.find((ic) => ic.id === id);
+          if (found?.vfsPath) {
+            deleteNode(found.vfsPath);
+            deletedAny = true;
+          }
+        }
+        if (deletedAny) {
+          event.preventDefault();
+          retroAudio.playClick();
+          clearSelection();
+        }
+        return;
+      }
+
+      if ((event.ctrlKey || event.metaKey) && item.vfsPath) {
+        const lower = event.key.toLowerCase();
+        if (lower === 'c') {
+          event.preventDefault();
+          useVfsStore.getState().setClipboard('copy', [item.vfsPath]);
+        } else if (lower === 'x') {
+          event.preventDefault();
+          useVfsStore.getState().setClipboard('cut', [item.vfsPath]);
+        }
       }
     },
-    [launchDesktopItem],
-  );
-
-  const handleRefreshDesktop = useCallback(() => {
-    retroAudio.playClick();
-    clearSelection();
-    setIsRefreshing(true);
-    if (refreshTimerRef.current !== null) {
-      window.clearTimeout(refreshTimerRef.current);
-    }
-    refreshTimerRef.current = window.setTimeout(() => {
-      setIsRefreshing(false);
-      refreshTimerRef.current = null;
-    }, 90);
-  }, [clearSelection]);
-
-  const handleAutoArrangeIcons = useCallback(() => {
-    retroAudio.playClick();
-    resetIconPositions();
-  }, [resetIconPositions]);
-
-  const handleToggleAlignToGrid = useCallback(() => {
-    retroAudio.playClick();
-    toggleAlignToGrid();
-  }, [toggleAlignToGrid]);
-
-  const handleNewTextDocument = useCallback(() => {
-    retroAudio.playClick();
-    const currentNodes = useVfsStore.getState().nodes;
-    const uniqueName = getUniqueDesktopName('New Text Document', '.txt', currentNodes);
-    const created = createFile(VFS_DESKTOP_PATH, uniqueName, '', 'text/plain');
-    selectIcon(created.id, false);
-  }, [createFile, selectIcon]);
-
-  const handleNewFolder = useCallback(() => {
-    retroAudio.playClick();
-    const currentNodes = useVfsStore.getState().nodes;
-    const uniqueName = getUniqueDesktopName('New Folder', '', currentNodes);
-    const created = createFolder(VFS_DESKTOP_PATH, uniqueName);
-    selectIcon(created.id, false);
-  }, [createFolder, selectIcon]);
-
-  const handleOpenDisplayProperties = useCallback(() => {
-    retroAudio.playClick();
-    openApp('display-properties');
-  }, [openApp]);
-
-  const handleOpenCommandPrompt = useCallback(() => {
-    retroAudio.playClick();
-    openApp('cmd');
-  }, [openApp]);
-
-  const handleContextMenuOpenChange = useCallback(
-    (open: boolean) => {
-      if (open) {
-        setStartMenuOpen(false);
-      }
-    },
-    [setStartMenuOpen],
+    [
+      clearSelection,
+      deleteNode,
+      desktopIcons,
+      launchDesktopItem,
+      renamingIconId,
+      startRenameForIcon,
+    ],
   );
 
   return (
-    <ContextMenu.Root onOpenChange={handleContextMenuOpenChange}>
-      <ContextMenu.Trigger asChild>
-        <div
-          ref={desktopRef}
-          className="fixed inset-0 overflow-hidden select-none"
-          style={{ bottom: 'var(--xp-taskbar-height)', zIndex: 'var(--z-wallpaper)' }}
-          onPointerDown={handleDesktopPointerDown}
-          onDragEnter={handleDragEnter}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          aria-label="Windows XP Desktop"
-        >
-          <DesktopWallpaper wallpaper={wallpaper} position={wallpaperPosition} />
+    <div
+      ref={desktopRef}
+      data-ctx="desktop"
+      className="fixed overflow-hidden select-none"
+      style={{
+        top: 'var(--xp-inset-top)',
+        right: 'var(--xp-inset-right)',
+        bottom: 'var(--xp-inset-bottom)',
+        left: 'var(--xp-inset-left)',
+        zIndex: 'var(--z-wallpaper)',
+        backgroundColor: isSafeMode ? '#000000' : undefined,
+      }}
+      onPointerDown={handleDesktopPointerDown}
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      aria-label="Windows XP Desktop"
+    >
+      {!isSafeMode && (
+        <DesktopWallpaper wallpaper={wallpaper} position={wallpaperPosition} />
+      )}
 
-          <div
-            role="grid"
-            aria-label="Desktop icons"
-            className="relative h-full w-full"
-            style={{
-              zIndex: 'var(--z-desktop-icons)',
-              opacity: isRefreshing ? 0.35 : 1,
-              transition: 'opacity 75ms linear',
-            }}
+      {isSafeMode && (
+        <>
+          <span
+            aria-hidden="true"
+            className="xp-safemode-corner"
+            style={{ top: 'calc(var(--xp-inset-top) + 10px)', left: 'calc(var(--xp-inset-left) + 14px)' }}
           >
-            {desktopIcons.map((item) => {
-              const isSelected = selectedIconIds.includes(item.id);
-              const isDragged = iconDrag?.draggedIds.includes(item.id) ?? false;
-              const isDropTarget = iconDrag?.dropTargetId === item.id;
-              const pos = resolvedPositions[item.id] ?? { x: GRID_MARGIN, y: GRID_MARGIN };
+            Safe Mode
+          </span>
+          <span
+            aria-hidden="true"
+            className="xp-safemode-corner"
+            style={{ top: 'calc(var(--xp-inset-top) + 10px)', right: 'calc(var(--xp-inset-right) + 14px)' }}
+          >
+            Safe Mode
+          </span>
+          <span
+            aria-hidden="true"
+            className="xp-safemode-corner"
+            style={{ bottom: 'calc(var(--xp-inset-bottom) + 10px)', left: 'calc(var(--xp-inset-left) + 14px)' }}
+          >
+            Safe Mode
+          </span>
+          <span
+            aria-hidden="true"
+            className="xp-safemode-corner"
+            style={{ bottom: 'calc(var(--xp-inset-bottom) + 10px)', right: 'calc(var(--xp-inset-right) + 14px)' }}
+          >
+            Safe Mode
+          </span>
+        </>
+      )}
 
-              return (
-                <button
-                  key={item.id}
-                  ref={registerIconRef(item.id)}
-                  type="button"
-                  data-desktop-icon="true"
-                  aria-pressed={isSelected}
-                  onPointerDown={(event) => handleIconPointerDown(event, item)}
-                  onClick={(event) => handleIconClick(event, item.id)}
-                  onDoubleClick={() => {
-                    if (!suppressNextClickRef.current) {
-                      launchDesktopItem(item);
-                    }
-                  }}
-                  onKeyDown={(event) => handleIconKeyDown(event, item)}
-                  className={`xp-desktop-icon absolute cursor-pointer rounded-[2px] focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-1 ${
-                    isSelected || isDropTarget ? 'xp-desktop-icon--selected' : ''
-                  }`}
+      <div
+        role="grid"
+        aria-label="Desktop icons"
+        className="relative h-full w-full"
+        style={{
+          zIndex: 'var(--z-desktop-icons)',
+          opacity: isRefreshing ? 0.35 : 1,
+          transition: 'opacity 75ms linear',
+        }}
+      >
+        {desktopIcons.map((item) => {
+          const isSelected = selectedIconIds.includes(item.id);
+          const isDragged = iconDrag?.draggedIds.includes(item.id) ?? false;
+          const isDropTarget = iconDrag?.dropTargetId === item.id;
+          const isRenaming = renamingIconId === item.id;
+          const isCut = Boolean(
+            clipboard?.mode === 'cut' &&
+              item.vfsPath &&
+              clipboard.paths.includes(normalizeVfsPath(item.vfsPath)),
+          );
+          const pos = resolvedPositions[item.id] ?? { x: GRID_MARGIN, y: GRID_MARGIN };
+
+          return (
+            <div
+              key={item.id}
+              className="absolute"
+              style={{
+                left: `${pos.x}px`,
+                top: `${pos.y}px`,
+                width: `${ICON_WIDTH}px`,
+                minHeight: `${ICON_HEIGHT}px`,
+                transform:
+                  isDragged && iconDrag
+                    ? `translate3d(${iconDrag.dx}px, ${iconDrag.dy}px, 0)`
+                    : undefined,
+                opacity: isDragged ? 0.8 : isCut ? 0.5 : 1,
+                zIndex: isDragged ? 20 : isSelected ? 2 : 1,
+              }}
+            >
+              <button
+                ref={registerIconRef(item.id)}
+                type="button"
+                data-desktop-icon="true"
+                data-ctx="desktop-icon"
+                data-icon-id={item.id}
+                data-vfs-path={item.vfsPath ?? ''}
+                data-app-id={item.appId ?? ''}
+                data-icon-label={item.label}
+                aria-pressed={isSelected}
+                onPointerDown={(event) => handleIconPointerDown(event, item)}
+                onClick={(event) => handleIconClick(event, item.id)}
+                onDoubleClick={() => {
+                  if (!suppressNextClickRef.current && !isRenaming) {
+                    launchDesktopItem(item);
+                  }
+                }}
+                onKeyDown={(event) => handleIconKeyDown(event, item)}
+                className={`xp-desktop-icon w-full cursor-pointer rounded-[2px] focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-1 ${
+                  isSelected || isDropTarget ? 'xp-desktop-icon--selected' : ''
+                }`}
+                style={{
+                  width: `${ICON_WIDTH}px`,
+                  minHeight: `${ICON_HEIGHT}px`,
+                  cursor: isDragged ? 'grabbing' : 'pointer',
+                  touchAction: 'none',
+                }}
+              >
+                <span
+                  className="inline-flex h-9 w-9 items-center justify-center"
                   style={{
-                    left: `${pos.x}px`,
-                    top: `${pos.y}px`,
-                    width: `${ICON_WIDTH}px`,
-                    minHeight: `${ICON_HEIGHT}px`,
-                    transform:
-                      isDragged && iconDrag
-                        ? `translate3d(${iconDrag.dx}px, ${iconDrag.dy}px, 0)`
-                        : undefined,
-                    opacity: isDragged ? 0.8 : 1,
-                    zIndex: isDragged ? 20 : isSelected ? 2 : 1,
-                    cursor: isDragged ? 'grabbing' : 'pointer',
-                    touchAction: 'none',
+                    filter:
+                      isSelected || isDropTarget
+                        ? 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55))'
+                        : 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5))',
                   }}
                 >
-                  <span
-                    className="inline-flex h-9 w-9 items-center justify-center"
-                    style={{
-                      filter:
-                        isSelected || isDropTarget
-                          ? 'drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55))'
-                          : 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5))',
-                    }}
-                  >
-                    <XpIcon name={item.icon} size={32} />
-                  </span>
+                  <XpIcon name={item.icon} size={32} />
+                </span>
+                {!isRenaming && (
                   <span
                     className="xp-desktop-icon-label line-clamp-2 max-w-[90px]"
                     style={{ wordBreak: 'normal', overflowWrap: 'break-word' }}
                   >
                     {item.label}
                   </span>
-                </button>
-              );
-            })}
-          </div>
+                )}
+              </button>
 
-          {marquee && (
-            <div
-              className="xp-marquee"
-              style={{
-                left: `${marquee.left}px`,
-                top: `${marquee.top}px`,
-                width: `${marquee.width}px`,
-                height: `${marquee.height}px`,
-              }}
-              aria-hidden="true"
-            />
-          )}
+              {isRenaming && (
+                <input
+                  ref={renameInputRef}
+                  type="text"
+                  value={renameDraft}
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onChange={(e) => setRenameDraft(e.target.value)}
+                  onBlur={commitIconRename}
+                  onKeyDown={(e) => {
+                    e.stopPropagation();
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      commitIconRename();
+                    } else if (e.key === 'Escape') {
+                      e.preventDefault();
+                      setRenamingIconId(null);
+                    }
+                  }}
+                  aria-label="Rename desktop icon"
+                  className="xp-input mx-auto -mt-5 block w-[94px] px-1 py-0 text-center text-[11px]"
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
 
-          {isFileDragOver && (
-            <div
-              className="pointer-events-none fixed inset-4 flex items-center justify-center border-2 border-dashed border-[#0054E3] bg-[#0054E3]/15"
-              style={{
-                bottom: 'calc(var(--xp-taskbar-height) + 16px)',
-                zIndex: 'var(--z-marquee)',
-              }}
-              aria-live="polite"
-            >
-              <div className="xp-bevel-outset flex items-center gap-3 rounded-[4px] bg-[#ECE9D8] px-5 py-3 text-[#191B24] shadow-[2px_4px_12px_rgba(0,0,0,0.35)]">
-                <XpIcon name="folder-open" size={32} />
-                <div>
-                  <div className="text-[13px] font-bold">
-                    Drop files to copy to Desktop
-                  </div>
-                  <div className="text-[11px] text-[#434655]">
-                    Supports .txt, .md, .json, .png, .jpg, .webp, and .gif
-                  </div>
-                </div>
+      {marquee && (
+        <div
+          className="xp-marquee"
+          style={{
+            left: `${marquee.left}px`,
+            top: `${marquee.top}px`,
+            width: `${marquee.width}px`,
+            height: `${marquee.height}px`,
+          }}
+          aria-hidden="true"
+        />
+      )}
+
+      {isFileDragOver && (
+        <div
+          className="pointer-events-none fixed flex items-center justify-center border-2 border-dashed border-[#0054E3] bg-[#0054E3]/15"
+          style={{
+            top: 'calc(var(--xp-inset-top) + 16px)',
+            right: 'calc(var(--xp-inset-right) + 16px)',
+            bottom: 'calc(var(--xp-inset-bottom) + 16px)',
+            left: 'calc(var(--xp-inset-left) + 16px)',
+            zIndex: 'var(--z-marquee)',
+          }}
+          aria-live="polite"
+        >
+          <div className="xp-bevel-outset flex items-center gap-3 rounded-[4px] bg-[#ECE9D8] px-5 py-3 text-[#191B24] shadow-[2px_4px_12px_rgba(0,0,0,0.35)]">
+            <XpIcon name="folder-open" size={32} />
+            <div>
+              <div className="text-[13px] font-bold">
+                Drop files to copy to Desktop
+              </div>
+              <div className="text-[11px] text-[#434655]">
+                Supports .txt, .md, .json, .png, .jpg, .webp, and .gif
               </div>
             </div>
-          )}
+          </div>
         </div>
-      </ContextMenu.Trigger>
-
-      <ContextMenu.Portal>
-        <ContextMenu.Content
-          className="xp-menu-popup"
-          style={{ zIndex: 'var(--z-context-menu)' }}
-        >
-          <ContextMenu.Item
-            className="xp-menu-item cursor-pointer"
-            onSelect={handleAutoArrangeIcons}
-          >
-            <span>Auto Arrange Icons</span>
-          </ContextMenu.Item>
-
-          <ContextMenu.Item
-            className="xp-menu-item cursor-pointer justify-between"
-            onSelect={handleToggleAlignToGrid}
-          >
-            <span>Align to Grid</span>
-            <span className="ml-4 font-bold">{alignToGrid ? '✓' : ''}</span>
-          </ContextMenu.Item>
-
-          <ContextMenu.Item
-            className="xp-menu-item cursor-pointer"
-            onSelect={handleRefreshDesktop}
-          >
-            <span>Refresh</span>
-          </ContextMenu.Item>
-
-          <ContextMenu.Separator className="xp-menu-separator" />
-
-          <ContextMenu.Item
-            className="xp-menu-item cursor-pointer"
-            onSelect={handleNewTextDocument}
-          >
-            <span>New Text Document</span>
-          </ContextMenu.Item>
-
-          <ContextMenu.Item
-            className="xp-menu-item cursor-pointer"
-            onSelect={handleNewFolder}
-          >
-            <span>New Folder</span>
-          </ContextMenu.Item>
-
-          <ContextMenu.Separator className="xp-menu-separator" />
-
-          <ContextMenu.Item
-            className="xp-menu-item cursor-pointer"
-            onSelect={handleOpenDisplayProperties}
-          >
-            <span>Display Properties</span>
-          </ContextMenu.Item>
-
-          <ContextMenu.Item
-            className="xp-menu-item cursor-pointer"
-            onSelect={handleOpenCommandPrompt}
-          >
-            <span>Open Command Prompt</span>
-          </ContextMenu.Item>
-        </ContextMenu.Content>
-      </ContextMenu.Portal>
-    </ContextMenu.Root>
+      )}
+    </div>
   );
 }
 

@@ -1,20 +1,64 @@
 import { create } from 'zustand';
 import { getAppDefinition } from '../core/registry';
+import { useSystemStore } from './useSystemStore';
 import type { AppId, WindowParams, WindowState } from '../types/os';
 
-const TASKBAR_HEIGHT = 30;
+const TASKBAR_HORIZONTAL_HEIGHT = 30;
+const TASKBAR_VERTICAL_WIDTH = 112;
 const BASE_Z_INDEX = 100;
 const CASCADE_STEP = 28;
 const CASCADE_WRAP = 8;
 
-function getViewportBounds(): { width: number; height: number } {
-  if (typeof window === 'undefined') {
-    return { width: 1440, height: 900 - TASKBAR_HEIGHT };
+const closeGuards = new Map<string, () => boolean>();
+
+export interface WorkspaceBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export function getWorkspaceBounds(): WorkspaceBounds {
+  const vw = typeof window === 'undefined' ? 1440 : Math.max(640, window.innerWidth);
+  const vh = typeof window === 'undefined' ? 900 : Math.max(420, window.innerHeight);
+
+  const { taskbarEdge, taskbarAutoHide } = useSystemStore.getState();
+
+  if (taskbarAutoHide) {
+    return { x: 0, y: 0, width: vw, height: vh };
   }
-  return {
-    width: Math.max(640, window.innerWidth),
-    height: Math.max(420, window.innerHeight - TASKBAR_HEIGHT),
-  };
+
+  switch (taskbarEdge) {
+    case 'top':
+      return {
+        x: 0,
+        y: TASKBAR_HORIZONTAL_HEIGHT,
+        width: vw,
+        height: Math.max(360, vh - TASKBAR_HORIZONTAL_HEIGHT),
+      };
+    case 'left':
+      return {
+        x: TASKBAR_VERTICAL_WIDTH,
+        y: 0,
+        width: Math.max(480, vw - TASKBAR_VERTICAL_WIDTH),
+        height: vh,
+      };
+    case 'right':
+      return {
+        x: 0,
+        y: 0,
+        width: Math.max(480, vw - TASKBAR_VERTICAL_WIDTH),
+        height: vh,
+      };
+    case 'bottom':
+    default:
+      return {
+        x: 0,
+        y: 0,
+        width: vw,
+        height: Math.max(360, vh - TASKBAR_HORIZONTAL_HEIGHT),
+      };
+  }
 }
 
 function clampPosition(
@@ -23,10 +67,15 @@ function clampPosition(
   width: number,
   _height: number,
 ): { x: number; y: number } {
-  const viewport = getViewportBounds();
+  const bounds = getWorkspaceBounds();
   const minVisibleX = Math.min(120, width);
-  const clampedX = Math.max(-(width - minVisibleX), Math.min(x, viewport.width - 80));
-  const clampedY = Math.max(0, Math.min(y, viewport.height - 32));
+  const minX = bounds.x - (width - minVisibleX);
+  const maxX = bounds.x + bounds.width - 80;
+  const minY = bounds.y;
+  const maxY = bounds.y + bounds.height - 32;
+
+  const clampedX = Math.max(minX, Math.min(x, maxX));
+  const clampedY = Math.max(minY, Math.min(y, maxY));
   return { x: Math.round(clampedX), y: Math.round(clampedY) };
 }
 
@@ -36,9 +85,9 @@ function clampSize(
   minWidth: number,
   minHeight: number,
 ): { width: number; height: number } {
-  const viewport = getViewportBounds();
-  const maxWidth = Math.max(minWidth, viewport.width);
-  const maxHeight = Math.max(minHeight, viewport.height);
+  const bounds = getWorkspaceBounds();
+  const maxWidth = Math.max(minWidth, bounds.width);
+  const maxHeight = Math.max(minHeight, bounds.height);
   return {
     width: Math.round(Math.max(minWidth, Math.min(width, maxWidth))),
     height: Math.round(Math.max(minHeight, Math.min(height, maxHeight))),
@@ -62,6 +111,11 @@ function deriveWindowTitle(appId: AppId, params?: WindowParams): string {
     const parts = params.folderPath.split('/').filter(Boolean);
     return parts[parts.length - 1] || 'My Computer';
   }
+  if (appId === 'file-properties' && params?.targetPath) {
+    const parts = params.targetPath.split('/').filter(Boolean);
+    const name = parts[parts.length - 1] || 'Local Disk (C:)';
+    return `${name} Properties`;
+  }
   return def.title;
 }
 
@@ -82,9 +136,13 @@ export interface WindowStoreState {
   windows: WindowState[];
   activeWindowId: string | null;
   nextZIndex: number;
+  showDesktopMinimizedIds: string[];
 
   openApp: (appId: AppId, params?: WindowParams) => string;
   closeWindow: (id: string) => void;
+  requestCloseWindow: (id: string) => boolean;
+  registerCloseGuard: (id: string, guard: () => boolean) => void;
+  unregisterCloseGuard: (id: string) => void;
   minimizeWindow: (id: string) => void;
   restoreWindow: (id: string) => void;
   toggleMaximize: (id: string) => void;
@@ -92,6 +150,11 @@ export interface WindowStoreState {
   moveWindow: (id: string, x: number, y: number) => void;
   resizeWindow: (id: string, width: number, height: number, x?: number, y?: number) => void;
   updateWindowTitle: (id: string, title: string) => void;
+  reorderWindows: (fromId: string, toId: string) => void;
+  cascadeWindows: () => void;
+  tileWindows: (direction: 'horizontal' | 'vertical') => void;
+  toggleShowDesktop: () => void;
+  cycleFocusWindow: (direction: 1 | -1) => void;
   endAllProcesses: () => void;
 }
 
@@ -99,6 +162,7 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
   windows: [],
   activeWindowId: null,
   nextZIndex: BASE_Z_INDEX,
+  showDesktopMinimizedIds: [],
 
   openApp: (appId, params) => {
     const state = get();
@@ -114,6 +178,13 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
         appId === 'explorer' &&
         params?.folderPath &&
         win.params?.folderPath === params.folderPath
+      ) {
+        return true;
+      }
+      if (
+        appId === 'file-properties' &&
+        params?.targetPath &&
+        win.params?.targetPath === params.targetPath
       ) {
         return true;
       }
@@ -136,15 +207,16 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
         ),
         activeWindowId: existing.id,
         nextZIndex: nextZ,
+        showDesktopMinimizedIds: [],
       });
       return existing.id;
     }
 
-    const viewport = getViewportBounds();
+    const bounds = getWorkspaceBounds();
     const size = clampSize(def.defaultWidth, def.defaultHeight, def.minWidth, def.minHeight);
     const cascadeSlot = state.windows.length % CASCADE_WRAP;
-    const baseX = Math.max(96, Math.round((viewport.width - size.width) / 2) - 48);
-    const baseY = Math.max(24, Math.round((viewport.height - size.height) / 2) - 40);
+    const baseX = Math.max(bounds.x + 96, Math.round(bounds.x + (bounds.width - size.width) / 2) - 48);
+    const baseY = Math.max(bounds.y + 24, Math.round(bounds.y + (bounds.height - size.height) / 2) - 40);
     const pos = clampPosition(
       baseX + cascadeSlot * CASCADE_STEP,
       baseY + cascadeSlot * CASCADE_STEP,
@@ -177,11 +249,35 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
       windows: [...state.windows, newWindow],
       activeWindowId: id,
       nextZIndex: nextZ,
+      showDesktopMinimizedIds: [],
     });
     return id;
   },
 
-  closeWindow: (id) =>
+  registerCloseGuard: (id, guard) => {
+    closeGuards.set(id, guard);
+  },
+
+  unregisterCloseGuard: (id) => {
+    closeGuards.delete(id);
+  },
+
+  requestCloseWindow: (id) => {
+    const guard = closeGuards.get(id);
+    if (guard) {
+      const allowClose = guard();
+      if (!allowClose) {
+        get().focusWindow(id);
+        return false;
+      }
+    }
+    closeGuards.delete(id);
+    get().closeWindow(id);
+    return true;
+  },
+
+  closeWindow: (id) => {
+    closeGuards.delete(id);
     set((state) => {
       const remaining = state.windows.filter((win) => win.id !== id);
       const nextActive =
@@ -189,8 +285,10 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
       return {
         windows: remaining,
         activeWindowId: nextActive,
+        showDesktopMinimizedIds: state.showDesktopMinimizedIds.filter((item) => item !== id),
       };
-    }),
+    });
+  },
 
   minimizeWindow: (id) =>
     set((state) => {
@@ -214,6 +312,7 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
         ),
         activeWindowId: id,
         nextZIndex: nextZ,
+        showDesktopMinimizedIds: [],
       };
     }),
 
@@ -286,10 +385,171 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
       };
     }),
 
-  endAllProcesses: () =>
+  reorderWindows: (fromId, toId) => {
+    if (fromId === toId) return;
+    set((state) => {
+      const next = [...state.windows];
+      const fromIndex = next.findIndex((win) => win.id === fromId);
+      const toIndex = next.findIndex((win) => win.id === toId);
+      if (fromIndex === -1 || toIndex === -1) return state;
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return { windows: next };
+    });
+  },
+
+  cascadeWindows: () =>
+    set((state) => {
+      const visible = state.windows.filter((win) => !win.isMinimized);
+      if (visible.length === 0) return state;
+
+      const bounds = getWorkspaceBounds();
+      let cursorZ = state.nextZIndex;
+      const updates = new Map<string, Partial<WindowState>>();
+      let lastId = state.activeWindowId;
+
+      visible.forEach((win, idx) => {
+        cursorZ += 1;
+        lastId = win.id;
+        const offset = (idx % CASCADE_WRAP) * CASCADE_STEP;
+        const targetW = win.resizable
+          ? Math.max(win.minWidth, Math.min(win.width, Math.round(bounds.width * 0.65)))
+          : win.width;
+        const targetH = win.resizable
+          ? Math.max(win.minHeight, Math.min(win.height, Math.round(bounds.height * 0.72)))
+          : win.height;
+        const pos = clampPosition(bounds.x + 28 + offset, bounds.y + 24 + offset, targetW, targetH);
+        updates.set(win.id, {
+          isMaximized: false,
+          x: pos.x,
+          y: pos.y,
+          width: targetW,
+          height: targetH,
+          zIndex: cursorZ,
+        });
+      });
+
+      return {
+        windows: state.windows.map((win) => {
+          const patch = updates.get(win.id);
+          return patch ? { ...win, ...patch } : win;
+        }),
+        activeWindowId: lastId,
+        nextZIndex: cursorZ,
+      };
+    }),
+
+  tileWindows: (direction) =>
+    set((state) => {
+      const visible = state.windows.filter((win) => !win.isMinimized);
+      if (visible.length === 0) return state;
+
+      const bounds = getWorkspaceBounds();
+      const count = visible.length;
+      const updates = new Map<string, Partial<WindowState>>();
+
+      visible.forEach((win, idx) => {
+        if (direction === 'horizontal') {
+          const slotH = Math.floor(bounds.height / count);
+          const nextW = win.resizable ? Math.max(win.minWidth, bounds.width) : win.width;
+          const nextH = win.resizable ? Math.max(win.minHeight, slotH) : win.height;
+          const pos = clampPosition(bounds.x, bounds.y + idx * slotH, nextW, nextH);
+          updates.set(win.id, {
+            isMaximized: false,
+            x: pos.x,
+            y: pos.y,
+            width: nextW,
+            height: nextH,
+          });
+        } else {
+          const slotW = Math.floor(bounds.width / count);
+          const nextW = win.resizable ? Math.max(win.minWidth, slotW) : win.width;
+          const nextH = win.resizable ? Math.max(win.minHeight, bounds.height) : win.height;
+          const pos = clampPosition(bounds.x + idx * slotW, bounds.y, nextW, nextH);
+          updates.set(win.id, {
+            isMaximized: false,
+            x: pos.x,
+            y: pos.y,
+            width: nextW,
+            height: nextH,
+          });
+        }
+      });
+
+      return {
+        windows: state.windows.map((win) => {
+          const patch = updates.get(win.id);
+          return patch ? { ...win, ...patch } : win;
+        }),
+      };
+    }),
+
+  toggleShowDesktop: () =>
+    set((state) => {
+      const visible = state.windows.filter((win) => !win.isMinimized);
+      if (visible.length > 0) {
+        const ids = visible.map((win) => win.id);
+        return {
+          windows: state.windows.map((win) =>
+            ids.includes(win.id) ? { ...win, isMinimized: true } : win,
+          ),
+          activeWindowId: null,
+          showDesktopMinimizedIds: ids,
+        };
+      }
+
+      if (state.showDesktopMinimizedIds.length === 0) {
+        return state;
+      }
+
+      const restoreSet = new Set(state.showDesktopMinimizedIds);
+      let cursorZ = state.nextZIndex;
+      let topId: string | null = null;
+      const updated = state.windows.map((win) => {
+        if (!restoreSet.has(win.id)) return win;
+        cursorZ += 1;
+        topId = win.id;
+        return { ...win, isMinimized: false, zIndex: cursorZ };
+      });
+
+      return {
+        windows: updated,
+        activeWindowId: topId ?? pickTopActiveWindowId(updated),
+        nextZIndex: cursorZ,
+        showDesktopMinimizedIds: [],
+      };
+    }),
+
+  cycleFocusWindow: (direction) =>
+    set((state) => {
+      if (state.windows.length === 0) return state;
+      const ordered = [...state.windows].sort((a, b) => b.zIndex - a.zIndex);
+      const currentIdx = ordered.findIndex((win) => win.id === state.activeWindowId);
+      let targetIdx = 0;
+      if (currentIdx !== -1) {
+        targetIdx = (currentIdx + direction + ordered.length) % ordered.length;
+      }
+      const target = ordered[targetIdx];
+      if (!target) return state;
+
+      const nextZ = state.nextZIndex + 1;
+      return {
+        windows: state.windows.map((win) =>
+          win.id === target.id ? { ...win, isMinimized: false, zIndex: nextZ } : win,
+        ),
+        activeWindowId: target.id,
+        nextZIndex: nextZ,
+        showDesktopMinimizedIds: [],
+      };
+    }),
+
+  endAllProcesses: () => {
+    closeGuards.clear();
     set({
       windows: [],
       activeWindowId: null,
       nextZIndex: BASE_Z_INDEX,
-    }),
+      showDesktopMinimizedIds: [],
+    });
+  },
 }));

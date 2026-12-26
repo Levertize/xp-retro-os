@@ -34,7 +34,18 @@ export type XpIconName =
   | 'search'
   | 'back'
   | 'forward'
-  | 'up';
+  | 'up'
+  | 'network-disconnected'
+  | 'volume-mixer'
+  | 'clock-calendar'
+  | 'show-desktop'
+  | 'screen-saver'
+  | 'properties'
+  | 'bios-chip'
+  | 'standby'
+  | 'restart'
+  | 'history'
+  | 'favorites';
 
 export interface XpIconProps {
   name: XpIconName;
@@ -946,6 +957,297 @@ function renderIconGraphic(name: XpIconName, idPrefix: string): React.ReactNode 
             stroke="#13520C"
             strokeWidth="1.1"
             strokeLinejoin="round"
+          />
+        </>
+      );
+
+    case 'network-disconnected':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('netoff-scr')} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#9EB0C4" />
+              <stop offset="100%" stopColor="#56667A" />
+            </linearGradient>
+          </defs>
+          {/* Unplugged LAN cable */}
+          <path d="M11 21v4.5h8" fill="none" stroke="#627387" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Rear CRT */}
+          <rect x="3.5" y="4.5" width="14.5" height="12" rx="1.6" fill="#DCE5F2" stroke="#3B4F6B" strokeWidth="1.2" />
+          <rect x="5.4" y="6.4" width="10.7" height="7.8" rx="0.6" fill={`url(#${g('netoff-scr')})`} stroke="#3B4A5E" strokeWidth="0.8" />
+          <path d="M8.5 16.5h4.5l1 2.2h-6.5z" fill="#AEBCCE" stroke="#3B4F6B" strokeWidth="0.9" />
+          {/* Front CRT */}
+          <rect x="13" y="10.5" width="14" height="11.5" rx="1.6" fill="#EFF4FA" stroke="#3B4F6B" strokeWidth="1.2" />
+          <rect x="14.9" y="12.4" width="10.2" height="7.4" rx="0.6" fill={`url(#${g('netoff-scr')})`} stroke="#3B4A5E" strokeWidth="0.8" />
+          {/* Crimson X badge */}
+          <circle cx="24" cy="23.5" r="5.6" fill="#E33A29" stroke="#8C170C" strokeWidth="1.2" />
+          <path d="M21.6 21.1l4.8 4.8M26.4 21.1l-4.8 4.8" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+        </>
+      );
+
+    case 'volume-mixer':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('mix-bg')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#F5F3EA" />
+              <stop offset="100%" stopColor="#CFCBBA" />
+            </linearGradient>
+            <linearGradient id={g('mix-knob')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6EC0FF" />
+              <stop offset="100%" stopColor="#1B5EC4" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="4" width="26" height="24" rx="2.4" fill={`url(#${g('mix-bg')})`} stroke="#45556B" strokeWidth="1.3" />
+          {/* 3 sunken fader tracks */}
+          <rect x="7.8" y="7.5" width="2.4" height="17" rx="1" fill="#4B5B70" />
+          <rect x="14.8" y="7.5" width="2.4" height="17" rx="1" fill="#4B5B70" />
+          <rect x="21.8" y="7.5" width="2.4" height="17" rx="1" fill="#4B5B70" />
+          {/* 3 glossy XP fader knobs */}
+          <rect x="5.8" y="10.5" width="6.4" height="4.2" rx="1" fill={`url(#${g('mix-knob')})`} stroke="#143D7A" strokeWidth="1" />
+          <rect x="12.8" y="16.2" width="6.4" height="4.2" rx="1" fill={`url(#${g('mix-knob')})`} stroke="#143D7A" strokeWidth="1" />
+          <rect x="19.8" y="12.2" width="6.4" height="4.2" rx="1" fill={`url(#${g('mix-knob')})`} stroke="#143D7A" strokeWidth="1" />
+        </>
+      );
+
+    case 'clock-calendar':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('cal-top')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#58A8FF" />
+              <stop offset="100%" stopColor="#1E5CC4" />
+            </linearGradient>
+            <radialGradient id={g('clk-face')} cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#D7E5F7" />
+            </radialGradient>
+          </defs>
+          {/* Calendar base */}
+          <rect x="3.5" y="5" width="19.5" height="19" rx="1.8" fill="#FFFFFF" stroke="#3F5980" strokeWidth="1.2" />
+          <path d="M3.5 6.8c0-1 .8-1.8 1.8-1.8h15.9c1 0 1.8.8 1.8 1.8V10H3.5z" fill={`url(#${g('cal-top')})`} />
+          <line x1="8" y1="3.2" x2="8" y2="6.5" stroke="#2D4263" strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="18.5" y1="3.2" x2="18.5" y2="6.5" stroke="#2D4263" strokeWidth="1.6" strokeLinecap="round" />
+          {/* Calendar grid marks */}
+          <rect x="6.5" y="12.5" width="3" height="2.4" fill="#8AA6CC" />
+          <rect x="11.2" y="12.5" width="3" height="2.4" fill="#8AA6CC" />
+          <rect x="6.5" y="16.8" width="3" height="2.4" fill="#D94A27" />
+          <rect x="11.2" y="16.8" width="3" height="2.4" fill="#8AA6CC" />
+          {/* Analog clock overlay */}
+          <circle cx="21.5" cy="21" r="7.6" fill={`url(#${g('clk-face')})`} stroke="#2B4B7C" strokeWidth="1.4" />
+          <line x1="21.5" y1="21" x2="21.5" y2="16.2" stroke="#192A45" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="21.5" y1="21" x2="25" y2="22.4" stroke="#D93B2B" strokeWidth="1.3" strokeLinecap="round" />
+          <circle cx="21.5" cy="21" r="1" fill="#192A45" />
+        </>
+      );
+
+    case 'show-desktop':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('sd-pad')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6EC5FF" />
+              <stop offset="100%" stopColor="#266ED6" />
+            </linearGradient>
+          </defs>
+          {/* Classic XP desk blotter */}
+          <path
+            d="M3 10.5L9.5 6.5h19.5l-4.5 18H3z"
+            fill={`url(#${g('sd-pad')})`}
+            stroke="#164285"
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+          {/* Corner leather tabs */}
+          <path d="M3 10.5l4.2-2.6 1.2 4.1L3 13.5z" fill="#1B4EA0" />
+          <path d="M24.5 24.5l-4.2-1 2.8-3.8 2.1.6z" fill="#1B4EA0" />
+          {/* Small white notepad sheet */}
+          <rect x="6.5" y="13" width="11" height="8.5" rx="0.6" fill="#FFFFFF" stroke="#4D6E9E" strokeWidth="0.9" />
+          <line x1="8.5" y1="16" x2="15.5" y2="16" stroke="#8CA8CC" strokeWidth="1" />
+          <line x1="8.5" y1="18.8" x2="14" y2="18.8" stroke="#8CA8CC" strokeWidth="1" />
+          {/* Golden pencil resting diagonally */}
+          <path d="M16.5 19.5l9.5-9.5 2.2 2.2-9.5 9.5-3 .8z" fill="#F8C840" stroke="#7A520B" strokeWidth="1" strokeLinejoin="round" />
+        </>
+      );
+
+    case 'screen-saver':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('ss-case')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#F4F6FA" />
+              <stop offset="100%" stopColor="#9FAEC4" />
+            </linearGradient>
+            <linearGradient id={g('ss-sky')} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#091338" />
+              <stop offset="100%" stopColor="#1F3E8C" />
+            </linearGradient>
+          </defs>
+          {/* Stand */}
+          <path d="M12.5 22.5h7l2 4.5h-11z" fill="#B2C0D4" stroke="#46566E" strokeWidth="1.1" strokeLinejoin="round" />
+          <rect x="8.5" y="26.5" width="15" height="2.4" rx="1" fill="#CFD9E8" stroke="#46566E" strokeWidth="1.1" />
+          {/* CRT bezel */}
+          <rect x="3.5" y="3.5" width="25" height="19" rx="2.2" fill={`url(#${g('ss-case')})`} stroke="#3F4F66" strokeWidth="1.3" />
+          {/* Starry night screen */}
+          <rect x="6" y="6" width="20" height="14" rx="0.9" fill={`url(#${g('ss-sky')})`} stroke="#14295E" strokeWidth="1" />
+          {/* Crescent moon & stars */}
+          <path d="M21.2 9a3 3 0 102.4 4.8 2.4 2.4 0 11-2.4-4.8z" fill="#FFE673" />
+          <circle cx="10.2" cy="9.8" r="1" fill="#FFFFFF" />
+          <circle cx="14.8" cy="12" r="0.9" fill="#8CD6FF" />
+          <circle cx="11.6" cy="15.8" r="1.1" fill="#FFE673" />
+          <line x1="8" y1="14" x2="12.5" y2="12.2" stroke="#6EC5FF" strokeWidth="1" strokeLinecap="round" opacity="0.85" />
+          <line x1="15.5" y1="16.5" x2="22" y2="14.5" stroke="#8CD6FF" strokeWidth="1" strokeLinecap="round" opacity="0.75" />
+        </>
+      );
+
+    case 'properties':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('prop-doc')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#DCE8F7" />
+            </linearGradient>
+            <linearGradient id={g('prop-badge')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#65B8FF" />
+              <stop offset="100%" stopColor="#1B56BD" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M5 3h13.5L24.5 9v18a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1z"
+            fill={`url(#${g('prop-doc')})`}
+            stroke="#4B6791"
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+          <path d="M18.5 3v6h6" fill="#C2D8F2" stroke="#4B6791" strokeWidth="1.2" strokeLinejoin="round" />
+          <line x1="8" y1="12" x2="18.5" y2="12" stroke="#6280A8" strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="8" y1="15.8" x2="16" y2="15.8" stroke="#6280A8" strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="8" y1="19.6" x2="14" y2="19.6" stroke="#6280A8" strokeWidth="1.4" strokeLinecap="round" />
+          {/* Glossy blue gear/inspection badge */}
+          <circle cx="22" cy="22" r="6.8" fill={`url(#${g('prop-badge')})`} stroke="#11387A" strokeWidth="1.2" />
+          <path d="M19.2 22.1l2 2.1 3.8-4.2" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      );
+
+    case 'bios-chip':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('chip-body')} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#434D5E" />
+              <stop offset="100%" stopColor="#181D26" />
+            </linearGradient>
+          </defs>
+          {/* Metallic IC pins */}
+          <path
+            d="M10.5 3v4M14 3v4M18 3v4M21.5 3v4M10.5 25v4M14 25v4M18 25v4M21.5 25v4M3 10.5h4M3 14h4M3 18h4M3 21.5h4M25 10.5h4M25 14h4M25 18h4M25 21.5h4"
+            stroke="#B4C2D4"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+          {/* Ceramic package */}
+          <rect x="7" y="7" width="18" height="18" rx="2" fill={`url(#${g('chip-body')})`} stroke="#0D1117" strokeWidth="1.3" />
+          <rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1" fill="#232B38" stroke="#6B7D96" strokeWidth="0.9" />
+          {/* Alignment pin-1 gold dot & trace */}
+          <circle cx="12.6" cy="12.6" r="1.3" fill="#F5C024" />
+          <path d="M15.5 13h4M12.5 17h7M15.5 19.6h4" stroke="#65E874" strokeWidth="1.2" strokeLinecap="round" />
+        </>
+      );
+
+    case 'standby':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('sb-btn')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFE173" />
+              <stop offset="48%" stopColor="#F0A51A" />
+              <stop offset="100%" stopColor="#C46A08" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="3" width="26" height="26" rx="5.5" fill={`url(#${g('sb-btn')})`} stroke="#8F4B05" strokeWidth="1.4" />
+          <path d="M5 6.8C5 5.4 6 4.5 7.5 4.5h17c1.5 0 2.5.9 2.5 2.3V13c-6.5 2-15.5 2-22 0z" fill="#FFFFFF" opacity="0.34" />
+          {/* Crisp white crescent moon */}
+          <path
+            d="M17.8 9.2a7 7 0 105.4 11.4 5.6 5.6 0 11-5.4-11.4z"
+            fill="#FFFFFF"
+          />
+        </>
+      );
+
+    case 'restart':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('rst-btn')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#8CE667" />
+              <stop offset="48%" stopColor="#3AB026" />
+              <stop offset="100%" stopColor="#1D6E12" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="3" width="26" height="26" rx="5.5" fill={`url(#${g('rst-btn')})`} stroke="#14520D" strokeWidth="1.4" />
+          <path d="M5 6.8C5 5.4 6 4.5 7.5 4.5h17c1.5 0 2.5.9 2.5 2.3V13c-6.5 2-15.5 2-22 0z" fill="#FFFFFF" opacity="0.32" />
+          {/* Circular restart arrow */}
+          <path
+            d="M21.2 14.5A5.6 5.6 0 1019 20.6"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+          <path d="M21.6 10.5l1.4 4.8-4.8-.6z" fill="#FFFFFF" />
+        </>
+      );
+
+    case 'history':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('hist-f')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFF0A8" />
+              <stop offset="100%" stopColor="#D49B2A" />
+            </linearGradient>
+            <linearGradient id={g('hist-clk')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#82E062" />
+              <stop offset="100%" stopColor="#238218" />
+            </linearGradient>
+          </defs>
+          {/* Base folder */}
+          <path
+            d="M3 8.5c0-1 .8-1.8 1.8-1.8h5.5l1.6 1.8h12.2c1 0 1.8.8 1.8 1.8v12.8c0 1-.8 1.8-1.8 1.8H4.8c-1 0-1.8-.8-1.8-1.8V8.5z"
+            fill={`url(#${g('hist-f')})`}
+            stroke="#9A6A12"
+            strokeWidth="1.2"
+          />
+          {/* Green history clock badge */}
+          <circle cx="20.5" cy="20" r="8" fill={`url(#${g('hist-clk')})`} stroke="#14520D" strokeWidth="1.2" />
+          <circle cx="20.5" cy="20" r="5.5" fill="#FFFFFF" />
+          <line x1="20.5" y1="20" x2="20.5" y2="16.4" stroke="#1E4B1A" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="20.5" y1="20" x2="23.4" y2="21.2" stroke="#1E4B1A" strokeWidth="1.4" strokeLinecap="round" />
+        </>
+      );
+
+    case 'favorites':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('fav-star')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFF591" />
+              <stop offset="45%" stopColor="#F7C222" />
+              <stop offset="100%" stopColor="#CC7E06" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M16 3.2l3.8 7.8 8.6 1.2-6.2 6.1 1.5 8.5L16 22.8l-7.7 4 1.5-8.5-6.2-6.1 8.6-1.2z"
+            fill={`url(#${g('fav-star')})`}
+            stroke="#8F5304"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M16 5.6l2.4 5 5.4.8-3.8 3.6c-2.5-.6-5.5-.6-8 0l-3.8-3.6 5.4-.8z"
+            fill="#FFFFFF"
+            opacity="0.34"
           />
         </>
       );

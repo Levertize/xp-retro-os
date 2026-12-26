@@ -1,9 +1,11 @@
 import { useCallback, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { buildWindowSystemMenu } from '@/components/context-menu/GlobalContextMenu';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { retroAudio } from '@/core/audio/retroAudio';
+import { useContextMenuStore } from '@/stores/useContextMenuStore';
 import { useSystemStore } from '@/stores/useSystemStore';
-import { useWindowStore } from '@/stores/useWindowStore';
+import { getWorkspaceBounds, useWindowStore } from '@/stores/useWindowStore';
 import type { WindowState } from '@/types/os';
 
 type ResizeDirection = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
@@ -27,7 +29,7 @@ export interface WindowFrameProps {
 export function WindowFrame({ windowState, children }: WindowFrameProps) {
   const activeWindowId = useWindowStore((s) => s.activeWindowId);
   const focusWindow = useWindowStore((s) => s.focusWindow);
-  const closeWindow = useWindowStore((s) => s.closeWindow);
+  const requestCloseWindow = useWindowStore((s) => s.requestCloseWindow);
   const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
   const toggleMaximize = useWindowStore((s) => s.toggleMaximize);
   const moveWindow = useWindowStore((s) => s.moveWindow);
@@ -68,10 +70,10 @@ export function WindowFrame({ windowState, children }: WindowFrameProps) {
           if (Math.hypot(dx, dy) < 6) return;
           restoredOnMove = true;
           wasMaximized = false;
-          const viewportW = Math.max(640, window.innerWidth);
-          const ratio = moveEvent.clientX / viewportW;
+          const bounds = getWorkspaceBounds();
+          const ratio = (moveEvent.clientX - bounds.x) / Math.max(1, bounds.width);
           const nextX = Math.round(moveEvent.clientX - windowState.width * ratio);
-          const nextY = Math.max(0, Math.round(moveEvent.clientY - 14));
+          const nextY = Math.max(bounds.y, Math.round(moveEvent.clientY - 14));
           toggleMaximize(windowState.id);
           startWinX = nextX - dx;
           startWinY = nextY - dy;
@@ -121,7 +123,8 @@ export function WindowFrame({ windowState, children }: WindowFrameProps) {
       const origH = windowState.height;
       const minW = windowState.minWidth;
       const minH = windowState.minHeight;
-      const maxH = Math.max(minH, window.innerHeight - 30);
+      const bounds = getWorkspaceBounds();
+      const maxBottom = bounds.y + bounds.height;
 
       const onPointerMove = (moveEvent: globalThis.PointerEvent) => {
         const dx = moveEvent.clientX - startX;
@@ -136,7 +139,7 @@ export function WindowFrame({ windowState, children }: WindowFrameProps) {
           nextW = Math.max(minW, origW + dx);
         }
         if (dir.includes('s')) {
-          nextH = Math.max(minH, Math.min(origH + dy, maxH - origY));
+          nextH = Math.max(minH, Math.min(origH + dy, maxBottom - origY));
         }
         if (dir.includes('w')) {
           const proposedW = origW - dx;
@@ -149,7 +152,7 @@ export function WindowFrame({ windowState, children }: WindowFrameProps) {
           }
         }
         if (dir.includes('n')) {
-          const proposedY = Math.max(0, origY + dy);
+          const proposedY = Math.max(bounds.y, origY + dy);
           const actualDy = proposedY - origY;
           const proposedH = origH - actualDy;
           if (proposedH >= minH) {
@@ -202,17 +205,27 @@ export function WindowFrame({ windowState, children }: WindowFrameProps) {
 
   const handleClose = () => {
     retroAudio.playClick();
-    closeWindow(windowState.id);
+    requestCloseWindow(windowState.id);
+  };
+
+  const handleOpenSystemMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    handleFocus();
+    retroAudio.playClick();
+    const rect = e.currentTarget.getBoundingClientRect();
+    useContextMenuStore
+      .getState()
+      .openMenu(rect.left, rect.bottom + 2, buildWindowSystemMenu(windowState.id));
   };
 
   const frameStyle = windowState.isMaximized
     ? {
         display: windowState.isMinimized ? 'none' : 'flex',
         position: 'fixed' as const,
-        left: 0,
-        top: 0,
-        width: '100vw',
-        height: 'calc(100vh - var(--xp-taskbar-height))',
+        left: 'var(--xp-inset-left)',
+        top: 'var(--xp-inset-top)',
+        width: 'calc(100vw - var(--xp-inset-left) - var(--xp-inset-right))',
+        height: 'calc(100vh - var(--xp-inset-top) - var(--xp-inset-bottom))',
         zIndex: windowState.zIndex,
       }
     : {
@@ -243,6 +256,8 @@ export function WindowFrame({ windowState, children }: WindowFrameProps) {
       ].join(' ')}
     >
       <header
+        data-ctx="window-titlebar"
+        data-window-id={windowState.id}
         onPointerDown={handleTitleBarPointerDown}
         onDoubleClick={handleToggleMaximize}
         className={[
@@ -251,7 +266,19 @@ export function WindowFrame({ windowState, children }: WindowFrameProps) {
         ].join(' ')}
       >
         <div className="xp-titlebar-title">
-          <XpIcon name={windowState.icon} size={16} className="shrink-0" />
+          <button
+            type="button"
+            aria-label={`${windowState.title} window menu`}
+            title="Window menu"
+            onClick={handleOpenSystemMenu}
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              handleClose();
+            }}
+            className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-[2px] border-none bg-transparent p-0 focus-visible:outline-1 focus-visible:outline-white"
+          >
+            <XpIcon name={windowState.icon} size={16} className="shrink-0" />
+          </button>
           <span className="truncate">{windowState.title}</span>
         </div>
 

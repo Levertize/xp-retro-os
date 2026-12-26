@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { clearVfsDb, loadVfsNodes, saveVfsNodes } from '@/core/vfs/indexedDbAdapter';
 import { PORTFOLIO } from '../data/portfolio';
-import type { IconKey, VfsMimeType, VfsNode } from '../types/os';
+import type { IconKey, VfsClipboard, VfsMimeType, VfsNode } from '../types/os';
 
 export const VFS_ROOT_PATH = 'C:';
 export const VFS_DESKTOP_PATH = 'C:/Desktop';
@@ -35,7 +35,12 @@ function schedulePersist(nodes: Record<string, VfsNode>): void {
 
 export function normalizeVfsPath(rawPath: string): string {
   const unified = rawPath.trim().replace(/\\/g, '/').replace(/\/+/g, '/');
-  if (unified === '' || unified === '/' || unified.toUpperCase() === 'C:' || unified.toUpperCase() === 'C:/') {
+  if (
+    unified === '' ||
+    unified === '/' ||
+    unified.toUpperCase() === 'C:' ||
+    unified.toUpperCase() === 'C:/'
+  ) {
     return VFS_ROOT_PATH;
   }
   const withoutTrailing = unified.endsWith('/') ? unified.slice(0, -1) : unified;
@@ -52,11 +57,17 @@ export function joinVfsPath(parentPath: string, name: string): string {
   return `${normalizedParent}/${cleanName}`;
 }
 
+function isDescendantOrSelf(ancestorPath: string, candidatePath: string): boolean {
+  const a = normalizeVfsPath(ancestorPath);
+  const c = normalizeVfsPath(candidatePath);
+  return c === a || c.startsWith(`${a}/`);
+}
+
 function inferIcon(name: string, type: 'folder' | 'file', mimeType?: VfsMimeType): IconKey {
   if (type === 'folder') {
     return name === 'Recycle Bin' ? 'recycle-bin' : 'folder';
   }
-  if (mimeType?.startsWith('image/') || /\.(png|jpg|jpeg|bmp|gif|webp)$/i.test(name)) {
+  if (mimeType?.startsWith('image/') || SUPPORTED_IMAGE_EXT.test(name)) {
     return 'image-file';
   }
   if (name.toUpperCase().includes('CV')) {
@@ -80,17 +91,18 @@ function splitFileName(name: string): { stem: string; ext: string } {
   };
 }
 
-function deduplicateFileName(
+function deduplicateNodeName(
   parentPath: string,
   originalName: string,
   existingNodes: Record<string, VfsNode>,
+  isFolder = false,
 ): string {
-  const clean = originalName.trim().replace(/[\\/]+/g, '') || 'Imported_File.txt';
+  const clean = originalName.trim().replace(/[\\/]+/g, '') || (isFolder ? 'New Folder' : 'Imported_File.txt');
   if (!existingNodes[joinVfsPath(parentPath, clean)]) {
     return clean;
   }
 
-  const { stem, ext } = splitFileName(clean);
+  const { stem, ext } = isFolder ? { stem: clean, ext: '' } : splitFileName(clean);
   let counter = 2;
   while (counter < 1000) {
     const candidate = `${stem} (${counter})${ext}`;
@@ -124,10 +136,15 @@ function readHostFileContent(file: File, mode: 'text' | 'dataUrl'): Promise<stri
 
 function resolveImportedMimeType(fileName: string, fileType: string): VfsMimeType {
   if (/\.md$/i.test(fileName)) return 'text/markdown';
+  if (/\.json$/i.test(fileName) || fileType === 'application/json') return 'application/json';
   if (/\.png$/i.test(fileName) || fileType === 'image/png') return 'image/png';
-  if (/\.(jpg|jpeg|webp|gif)$/i.test(fileName) || fileType.startsWith('image/')) {
-    return 'image/jpeg';
-  }
+  if (/\.webp$/i.test(fileName) || fileType === 'image/webp') return 'image/webp';
+  if (/\.gif$/i.test(fileName) || fileType === 'image/gif') return 'image/gif';
+  if (/\.avif$/i.test(fileName) || fileType === 'image/avif') return 'image/avif';
+  if (/\.bmp$/i.test(fileName) || fileType === 'image/bmp') return 'image/bmp';
+  if (/\.svg$/i.test(fileName) || fileType === 'image/svg+xml') return 'image/svg+xml';
+  if (/\.(jpg|jpeg)$/i.test(fileName) || fileType === 'image/jpeg') return 'image/jpeg';
+  if (fileType.startsWith('image/')) return 'image/png';
   return 'text/plain';
 }
 
@@ -210,7 +227,11 @@ export function createSeedVfsNodes(): Record<string, VfsNode> {
         `${index + 1}. ${project.name} (${project.year})\n   ${project.tagline}\n   URL: ${project.ie6Url}\n   Stack: ${project.stack.join(', ')}`,
     )
     .join('\n\n');
-  addFile(VFS_PROJECTS_PATH, 'INDEX.txt', `PORTFOLIO PROJECTS\n==================\n\n${projectsOverview}\n`);
+  addFile(
+    VFS_PROJECTS_PATH,
+    'INDEX.txt',
+    `PORTFOLIO PROJECTS\n==================\n\n${projectsOverview}\n`,
+  );
 
   for (const project of PORTFOLIO.projects) {
     const fileName = `${project.name.replace(/\s+/g, '_')}.txt`;
@@ -237,9 +258,16 @@ export function createSeedVfsNodes(): Record<string, VfsNode> {
   return nodes;
 }
 
+export interface FolderStats {
+  fileCount: number;
+  folderCount: number;
+  totalBytes: number;
+}
+
 export interface VfsStoreState {
   nodes: Record<string, VfsNode>;
   hydrated: boolean;
+  clipboard: VfsClipboard;
 
   hydrateVfs: () => Promise<void>;
   importHostFiles: (files: FileList | File[], targetDir: string) => Promise<VfsNode[]>;
@@ -253,18 +281,136 @@ export interface VfsStoreState {
   ) => VfsNode;
   createFolder: (parentPath: string, name: string) => VfsNode;
   updateFileContent: (path: string, content: string) => void;
+  updateNodeAttributes: (
+    path: string,
+    patch: { readOnly?: boolean; hidden?: boolean },
+  ) => void;
+  getFolderStats: (path: string) => FolderStats;
   renameNode: (path: string, newName: string) => VfsNode | null;
+  moveNode: (srcPath: string, destFolderPath: string) => VfsNode | null;
+  copyNode: (srcPath: string, destFolderPath: string) => VfsNode | null;
+  setClipboard: (mode: 'cut' | 'copy', paths: string[]) => void;
+  clearClipboard: () => void;
+  pasteClipboard: (targetDir: string) => VfsNode[];
   deleteNode: (path: string, permanent?: boolean) => void;
   restoreFromRecycleBin: (path: string) => void;
+  restoreAllFromRecycleBin: () => void;
   emptyRecycleBin: () => void;
   resetVfs: () => void;
   resetToDefault: () => void;
   hydrateFromNodes: (nodes: Record<string, VfsNode>) => void;
 }
 
+function relocateSubtree(
+  allNodes: Record<string, VfsNode>,
+  srcPath: string,
+  destFolderPath: string,
+  targetName: string,
+  now: number,
+  extraRootPatch?: Partial<VfsNode>,
+  extraChildPatch?: Partial<VfsNode>,
+): Record<string, VfsNode> {
+  const normalizedSrc = normalizeVfsPath(srcPath);
+  const normalizedDest = normalizeVfsPath(destFolderPath);
+  const newRootPath = joinVfsPath(normalizedDest, targetName);
+  const prefix = `${normalizedSrc}/`;
+  const nextNodes: Record<string, VfsNode> = {};
+
+  for (const [key, node] of Object.entries(allNodes)) {
+    if (key === normalizedSrc) {
+      nextNodes[newRootPath] = {
+        ...node,
+        name: targetName,
+        path: newRootPath,
+        parentPath: normalizedDest,
+        icon: inferIcon(targetName, node.type, node.mimeType),
+        updatedAt: now,
+        ...extraRootPatch,
+      };
+    } else if (key.startsWith(prefix)) {
+      const suffix = key.slice(prefix.length);
+      const childNewPath = `${newRootPath}/${suffix}`;
+      const childParent =
+        node.parentPath === normalizedSrc
+          ? newRootPath
+          : `${newRootPath}/${(node.parentPath ?? '').slice(prefix.length)}`;
+      nextNodes[childNewPath] = {
+        ...node,
+        path: childNewPath,
+        parentPath: childParent,
+        updatedAt: now,
+        ...extraChildPatch,
+      };
+    } else {
+      nextNodes[key] = node;
+    }
+  }
+
+  return nextNodes;
+}
+
+function cloneSubtree(
+  allNodes: Record<string, VfsNode>,
+  srcPath: string,
+  destFolderPath: string,
+  targetName: string,
+  now: number,
+): { nextNodes: Record<string, VfsNode>; createdRoot: VfsNode | null } {
+  const normalizedSrc = normalizeVfsPath(srcPath);
+  const normalizedDest = normalizeVfsPath(destFolderPath);
+  const sourceNode = allNodes[normalizedSrc];
+  if (!sourceNode) return { nextNodes: allNodes, createdRoot: null };
+
+  const newRootPath = joinVfsPath(normalizedDest, targetName);
+  const prefix = `${normalizedSrc}/`;
+  const nextNodes: Record<string, VfsNode> = { ...allNodes };
+
+  const rootClone: VfsNode = {
+    ...sourceNode,
+    id: `${sourceNode.type}:${newRootPath}:${now}:${Math.random().toString(36).slice(2, 7)}`,
+    name: targetName,
+    path: newRootPath,
+    parentPath: normalizedDest,
+    icon: inferIcon(targetName, sourceNode.type, sourceNode.mimeType),
+    createdAt: now,
+    updatedAt: now,
+    readOnly: false,
+    inRecycleBin: normalizedDest === VFS_RECYCLE_PATH,
+    originalParentPath: undefined,
+    originalName: undefined,
+  };
+  nextNodes[newRootPath] = rootClone;
+
+  for (const [key, node] of Object.entries(allNodes)) {
+    if (!key.startsWith(prefix)) continue;
+    const suffix = key.slice(prefix.length);
+    const childNewPath = `${newRootPath}/${suffix}`;
+    const childParent =
+      node.parentPath === normalizedSrc
+        ? newRootPath
+        : `${newRootPath}/${(node.parentPath ?? '').slice(prefix.length)}`;
+
+    nextNodes[childNewPath] = {
+      ...node,
+      id: `${node.type}:${childNewPath}:${now}:${Math.random().toString(36).slice(2, 7)}`,
+      path: childNewPath,
+      parentPath: childParent,
+      createdAt: now,
+      updatedAt: now,
+      readOnly: false,
+      inRecycleBin: normalizedDest === VFS_RECYCLE_PATH,
+      originalParentPath: undefined,
+      originalName: undefined,
+    };
+  }
+
+  return { nextNodes, createdRoot: rootClone };
+}
+
 export const useVfsStore = create<VfsStoreState>((set, get) => ({
   nodes: createSeedVfsNodes(),
   hydrated: false,
+  clipboard: null,
 
   hydrateVfs: async () => {
     if (get().hydrated) return;
@@ -289,7 +435,6 @@ export const useVfsStore = create<VfsStoreState>((set, get) => ({
             };
           }
 
-          // Guarantee essential system folders always exist
           const requiredFolders = [
             VFS_ROOT_PATH,
             VFS_DESKTOP_PATH,
@@ -340,7 +485,7 @@ export const useVfsStore = create<VfsStoreState>((set, get) => ({
       const content = await readHostFileContent(file, isImage ? 'dataUrl' : 'text');
       if (content === null) continue;
 
-      const uniqueName = deduplicateFileName(effectiveParent, file.name, workingNodes);
+      const uniqueName = deduplicateNodeName(effectiveParent, file.name, workingNodes, false);
       const fullPath = joinVfsPath(effectiveParent, uniqueName);
       const mimeType = resolveImportedMimeType(uniqueName, file.type);
       const now = Date.now();
@@ -464,6 +609,63 @@ export const useVfsStore = create<VfsStoreState>((set, get) => ({
     schedulePersist(nextNodes);
   },
 
+  updateNodeAttributes: (path, patch) => {
+    const normalized = normalizeVfsPath(path);
+    const current = get().nodes;
+    const target = current[normalized];
+    if (!target) return;
+    // Keep C: and Recycle Bin structurally protected
+    const isProtectedSystemRoot =
+      normalized === VFS_ROOT_PATH || normalized === VFS_RECYCLE_PATH;
+    const nextReadOnly = isProtectedSystemRoot
+      ? true
+      : patch.readOnly !== undefined
+        ? patch.readOnly
+        : target.readOnly;
+    const nextHidden = patch.hidden !== undefined ? patch.hidden : target.hidden;
+
+    const nextNodes: Record<string, VfsNode> = {
+      ...current,
+      [normalized]: {
+        ...target,
+        readOnly: nextReadOnly,
+        hidden: nextHidden,
+        updatedAt: Date.now(),
+      },
+    };
+    set({ nodes: nextNodes });
+    schedulePersist(nextNodes);
+  },
+
+  getFolderStats: (path) => {
+    const normalized = normalizeVfsPath(path);
+    const allNodes = get().nodes;
+    const target = allNodes[normalized];
+    if (!target) {
+      return { fileCount: 0, folderCount: 0, totalBytes: 0 };
+    }
+    if (target.type === 'file') {
+      return { fileCount: 1, folderCount: 0, totalBytes: target.size };
+    }
+
+    const prefix = `${normalized}/`;
+    let fileCount = 0;
+    let folderCount = 0;
+    let totalBytes = 0;
+
+    for (const [key, node] of Object.entries(allNodes)) {
+      if (!key.startsWith(prefix)) continue;
+      if (node.type === 'folder') {
+        folderCount += 1;
+      } else {
+        fileCount += 1;
+        totalBytes += node.size;
+      }
+    }
+
+    return { fileCount, folderCount, totalBytes };
+  },
+
   renameNode: (path, newName) => {
     const normalized = normalizeVfsPath(path);
     const target = get().nodes[normalized];
@@ -478,51 +680,157 @@ export const useVfsStore = create<VfsStoreState>((set, get) => ({
     }
 
     const now = Date.now();
-    const nextNodes: Record<string, VfsNode> = {};
-    const prefix = `${normalized}/`;
-
-    for (const [key, node] of Object.entries(get().nodes)) {
-      if (key === normalized) {
-        nextNodes[nextPath] = {
-          ...node,
-          name: cleanName,
-          path: nextPath,
-          icon: inferIcon(cleanName, node.type, node.mimeType),
-          updatedAt: now,
-        };
-      } else if (key.startsWith(prefix)) {
-        const suffix = key.slice(prefix.length);
-        const childNewPath = `${nextPath}/${suffix}`;
-        const childParent = node.parentPath
-          ? node.parentPath === normalized
-            ? nextPath
-            : `${nextPath}/${node.parentPath.slice(prefix.length)}`
-          : null;
-        nextNodes[childNewPath] = {
-          ...node,
-          path: childNewPath,
-          parentPath: childParent,
-          updatedAt: now,
-        };
-      } else {
-        nextNodes[key] = node;
-      }
-    }
-
+    const nextNodes = relocateSubtree(get().nodes, normalized, target.parentPath, cleanName, now);
     set({ nodes: nextNodes });
     schedulePersist(nextNodes);
     return nextNodes[nextPath] ?? null;
   },
 
+  moveNode: (srcPath, destFolderPath) => {
+    const normalizedSrc = normalizeVfsPath(srcPath);
+    const normalizedDest = normalizeVfsPath(destFolderPath);
+    const allNodes = get().nodes;
+    const source = allNodes[normalizedSrc];
+    const destFolder = allNodes[normalizedDest];
+
+    if (!source || source.readOnly || !destFolder || destFolder.type !== 'folder') {
+      return null;
+    }
+    if (source.parentPath === normalizedDest) {
+      return source;
+    }
+    if (source.type === 'folder' && isDescendantOrSelf(normalizedSrc, normalizedDest)) {
+      return null;
+    }
+
+    const now = Date.now();
+    const isMovingToRecycle = normalizedDest === VFS_RECYCLE_PATH;
+    const uniqueName = deduplicateNodeName(
+      normalizedDest,
+      source.name,
+      allNodes,
+      source.type === 'folder',
+    );
+    const nextNodes = relocateSubtree(
+      allNodes,
+      normalizedSrc,
+      normalizedDest,
+      uniqueName,
+      now,
+      isMovingToRecycle
+        ? {
+            inRecycleBin: true,
+            originalParentPath: source.parentPath ?? VFS_DOCUMENTS_PATH,
+            originalName: source.originalName ?? source.name,
+          }
+        : {
+            inRecycleBin: false,
+            originalParentPath: undefined,
+            originalName: undefined,
+          },
+      {
+        inRecycleBin: isMovingToRecycle,
+      },
+    );
+
+    const movedPath = joinVfsPath(normalizedDest, uniqueName);
+    set({ nodes: nextNodes });
+    schedulePersist(nextNodes);
+    return nextNodes[movedPath] ?? null;
+  },
+
+  copyNode: (srcPath, destFolderPath) => {
+    const normalizedSrc = normalizeVfsPath(srcPath);
+    const normalizedDest = normalizeVfsPath(destFolderPath);
+    const allNodes = get().nodes;
+    const source = allNodes[normalizedSrc];
+    const destFolder = allNodes[normalizedDest];
+
+    if (!source || !destFolder || destFolder.type !== 'folder') {
+      return null;
+    }
+    if (source.type === 'folder' && isDescendantOrSelf(normalizedSrc, normalizedDest)) {
+      return null;
+    }
+
+    const now = Date.now();
+    const uniqueName = deduplicateNodeName(
+      normalizedDest,
+      source.name,
+      allNodes,
+      source.type === 'folder',
+    );
+    const { nextNodes, createdRoot } = cloneSubtree(
+      allNodes,
+      normalizedSrc,
+      normalizedDest,
+      uniqueName,
+      now,
+    );
+
+    if (!createdRoot) return null;
+    set({ nodes: nextNodes });
+    schedulePersist(nextNodes);
+    return createdRoot;
+  },
+
+  setClipboard: (mode, paths) => {
+    const normalized = Array.from(
+      new Set(
+        paths
+          .map((p) => normalizeVfsPath(p))
+          .filter((p) => {
+            const node = get().nodes[p];
+            if (!node) return false;
+            if (mode === 'cut' && node.readOnly) return false;
+            return true;
+          }),
+      ),
+    );
+    if (normalized.length === 0) {
+      set({ clipboard: null });
+      return;
+    }
+    set({ clipboard: { mode, paths: normalized } });
+  },
+
+  clearClipboard: () => set({ clipboard: null }),
+
+  pasteClipboard: (targetDir) => {
+    const clip = get().clipboard;
+    if (!clip || clip.paths.length === 0) return [];
+
+    const normalizedDest = normalizeVfsPath(targetDir);
+    const destFolder = get().nodes[normalizedDest];
+    if (!destFolder || destFolder.type !== 'folder') return [];
+
+    const results: VfsNode[] = [];
+    for (const srcPath of clip.paths) {
+      const outcome =
+        clip.mode === 'cut'
+          ? get().moveNode(srcPath, normalizedDest)
+          : get().copyNode(srcPath, normalizedDest);
+      if (outcome) {
+        results.push(outcome);
+      }
+    }
+
+    if (clip.mode === 'cut') {
+      set({ clipboard: null });
+    }
+    return results;
+  },
+
   deleteNode: (path, permanent = false) => {
     const normalized = normalizeVfsPath(path);
-    const target = get().nodes[normalized];
+    const allNodes = get().nodes;
+    const target = allNodes[normalized];
     if (!target || target.readOnly) return;
 
     if (permanent || target.parentPath === VFS_RECYCLE_PATH) {
       const prefix = `${normalized}/`;
       const nextNodes: Record<string, VfsNode> = {};
-      for (const [key, node] of Object.entries(get().nodes)) {
+      for (const [key, node] of Object.entries(allNodes)) {
         if (key === normalized || key.startsWith(prefix)) continue;
         nextNodes[key] = node;
       }
@@ -531,39 +839,28 @@ export const useVfsStore = create<VfsStoreState>((set, get) => ({
       return;
     }
 
-    const recycledPath = joinVfsPath(VFS_RECYCLE_PATH, target.name);
-    const prefix = `${normalized}/`;
-    const nextNodes: Record<string, VfsNode> = {};
     const now = Date.now();
-
-    for (const [key, node] of Object.entries(get().nodes)) {
-      if (key === normalized) {
-        nextNodes[recycledPath] = {
-          ...node,
-          path: recycledPath,
-          parentPath: VFS_RECYCLE_PATH,
-          inRecycleBin: true,
-          originalParentPath: target.parentPath ?? VFS_DOCUMENTS_PATH,
-          updatedAt: now,
-        };
-      } else if (key.startsWith(prefix)) {
-        const suffix = key.slice(prefix.length);
-        const childNewPath = `${recycledPath}/${suffix}`;
-        const childParent =
-          node.parentPath === normalized
-            ? recycledPath
-            : `${recycledPath}/${(node.parentPath ?? '').slice(prefix.length)}`;
-        nextNodes[childNewPath] = {
-          ...node,
-          path: childNewPath,
-          parentPath: childParent,
-          inRecycleBin: true,
-          updatedAt: now,
-        };
-      } else {
-        nextNodes[key] = node;
-      }
-    }
+    const recycledName = deduplicateNodeName(
+      VFS_RECYCLE_PATH,
+      target.name,
+      allNodes,
+      target.type === 'folder',
+    );
+    const nextNodes = relocateSubtree(
+      allNodes,
+      normalized,
+      VFS_RECYCLE_PATH,
+      recycledName,
+      now,
+      {
+        inRecycleBin: true,
+        originalParentPath: target.parentPath ?? VFS_DOCUMENTS_PATH,
+        originalName: target.originalName ?? target.name,
+      },
+      {
+        inRecycleBin: true,
+      },
+    );
 
     set({ nodes: nextNodes });
     schedulePersist(nextNodes);
@@ -571,49 +868,48 @@ export const useVfsStore = create<VfsStoreState>((set, get) => ({
 
   restoreFromRecycleBin: (path) => {
     const normalized = normalizeVfsPath(path);
-    const target = get().nodes[normalized];
+    const allNodes = get().nodes;
+    const target = allNodes[normalized];
     if (!target || target.parentPath !== VFS_RECYCLE_PATH) return;
 
     const destinationParent =
-      target.originalParentPath && get().nodes[target.originalParentPath]
+      target.originalParentPath && allNodes[target.originalParentPath]
         ? target.originalParentPath
         : VFS_DOCUMENTS_PATH;
-    const restoredPath = joinVfsPath(destinationParent, target.name);
-    const prefix = `${normalized}/`;
-    const nextNodes: Record<string, VfsNode> = {};
+    const preferredName = target.originalName ?? target.name;
+    const restoredName = deduplicateNodeName(
+      destinationParent,
+      preferredName,
+      allNodes,
+      target.type === 'folder',
+    );
     const now = Date.now();
 
-    for (const [key, node] of Object.entries(get().nodes)) {
-      if (key === normalized) {
-        nextNodes[restoredPath] = {
-          ...node,
-          path: restoredPath,
-          parentPath: destinationParent,
-          inRecycleBin: false,
-          originalParentPath: undefined,
-          updatedAt: now,
-        };
-      } else if (key.startsWith(prefix)) {
-        const suffix = key.slice(prefix.length);
-        const childNewPath = `${restoredPath}/${suffix}`;
-        const childParent =
-          node.parentPath === normalized
-            ? restoredPath
-            : `${restoredPath}/${(node.parentPath ?? '').slice(prefix.length)}`;
-        nextNodes[childNewPath] = {
-          ...node,
-          path: childNewPath,
-          parentPath: childParent,
-          inRecycleBin: false,
-          updatedAt: now,
-        };
-      } else {
-        nextNodes[key] = node;
-      }
-    }
+    const nextNodes = relocateSubtree(
+      allNodes,
+      normalized,
+      destinationParent,
+      restoredName,
+      now,
+      {
+        inRecycleBin: false,
+        originalParentPath: undefined,
+        originalName: undefined,
+      },
+      {
+        inRecycleBin: false,
+      },
+    );
 
     set({ nodes: nextNodes });
     schedulePersist(nextNodes);
+  },
+
+  restoreAllFromRecycleBin: () => {
+    const recycledChildren = get().listChildren(VFS_RECYCLE_PATH);
+    for (const item of recycledChildren) {
+      get().restoreFromRecycleBin(item.path);
+    }
   },
 
   emptyRecycleBin: () => {
@@ -634,6 +930,7 @@ export const useVfsStore = create<VfsStoreState>((set, get) => ({
     set({
       nodes: seedNodes,
       hydrated: true,
+      clipboard: null,
     });
     void clearVfsDb().then(() => saveVfsNodes(Object.values(seedNodes)));
   },

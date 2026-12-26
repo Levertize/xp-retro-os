@@ -1,68 +1,57 @@
-# Windows XP Retro OS Portfolio
+# Windows XP Retro OS Portfolio (v2.0)
 
 An interactive, client-side **Windows XP Luna** desktop operating system built in the browser as a developer portfolio for **Iqbal Dwi Ganjar Saefullah (`@Levertize`)**.
 
-Built with React 19, TypeScript, Vite, Tailwind CSS, Zustand, GSAP, Motion, Radix UI, and IndexedDB.
+Built with React 19, TypeScript, Vite, Tailwind CSS, Zustand, GSAP, Motion, Radix UI, IndexedDB, and Web Audio API.
 
 ## Highlights
 
-- **Authentic Windows XP Luna Chrome**: Classic Luna Blue default theme with live theme switching (**Luna Blue**, **Olive Green**, **Silver**), 3D beveled controls, 34 custom inline SVG retro icons, and 4 built-in SVG/CSS wallpapers (*Bliss*, *Autumn*, *Starry*, *Teal*).
-- **Cinematic Boot & Logon Flow**: GSAP-choreographed BIOS POST sequence, Windows XP loading screen, and Welcome Logon screen (`Recruiter` and `Guest` sessions) with an instant `Skip Boot` (`ESC`) shortcut.
-- **Interactive Desktop & 60 FPS Window Manager**:
-  - Draggable and 8-way resizable windows with viewport clamping, focus stacking, state-preserving minimize, maximize/restore, and Taskbar sync.
-  - Freeform or grid-snapped desktop icon drag-and-drop (single and multi-select marquee), `localStorage` position persistence, `Auto Arrange Icons`, `Align to Grid`, and drag-to-Recycle-Bin deletion.
+- **Interactive Pre-Boot BIOS & Advanced Boot Menu**:
+  - Hardware POST sequence with a **manual boot selector** (`Boot Windows XP`, `BIOS Setup`, `F8 Boot Menu`, or `Skip to Desktop`) accompanied by an animated **K-ON! pixel-art chibi stage** (`Yui`, `Mio`, `Ritsu`, `Mugi`, `Azusa` — 10 crisp `64x64` pixel sprites with walking, idle, hop, and click-quote interactions).
+  - Full blue-and-yellow **Phoenix - AwardBIOS CMOS Setup Utility (`DEL` / `F2`)** with live browser/VFS specs (`Standard CMOS`), persisted `Quick Boot`, `Boot Audio Chime`, `Default Theme`, `Boot Priority` (`Advanced BIOS`), live `rAF` FPS monitor (`PC Health`), `F9 Load Defaults`, and `F10 Save & Exit`.
+  - **Windows Advanced Options Menu (`F8`)** supporting `Start Windows Normally`, `Safe Mode` (4-corner watermarks), and `Safe Mode with Command Prompt`.
+- **Global XP Right-Click & Classic Windows XP Cursors**:
+  - Suppresses the native browser right-click menu across the entire OS screen (`Shift + Right-Click` reserved for browser DevTools) and renders context-aware Windows XP menus everywhere: Desktop, Desktop Icons, Taskbar, Window Tabs, Title Bars, Quick Launch, Explorer, Notepad/CMD/IE6, and text inputs (`Undo / Cut / Copy / Paste / Select All`), while preserving right-click painting in MS Paint and flagging in Minesweeper.
+  - Custom 11-state **Windows XP SVG Cursor Pack** (`default`, `pointer`, `text`, `move`, 8-way resize arrows, `wait`, `not-allowed`, `crosshair`) toggleable back to system defaults in Display Properties.
+- **Interactive System Tray & Multi-Edge Dockable Taskbar**:
+  - Collapsible tray chevron (`<`), vertical **Volume** popup slider + 3-channel **Volume Control** mixer (`Master`, `System Sounds`, `Winamp Player`), live **Local Area Connection Status** (online/offline detection, duration timer, packet counters, `Repair`, `Disable/Enable`), and **Date & Time Properties** (interactive monthly calendar, live ticking SVG analog clock, `12h`/`24h` format).
+  - Drag-to-reorder open Window Tabs, editable **Quick Launch** bar (`Show Desktop` + pinned apps), Taskbar context menu (`Cascade`, `Tile Horizontal/Vertical`, `Lock the Taskbar`, `Auto-hide`), unlockable **4-edge docking (`Bottom` / `Top` / `Left` / `Right`)**, and classic **`Alt+Tab` / `Alt+Q` / `Alt+\``** window switcher.
+- **Authentic Luna Chrome, Lossless Raw Wallpapers & Screen Savers**:
+  - Live switching across **Luna Blue**, **Olive Green**, and **Silver** themes, 45 custom inline SVG retro icons, and 4 built-in SVG/CSS wallpapers (*Bliss*, *Autumn*, *Starry*, *Teal*).
+  - **Lossless Raw Wallpaper Upload (`Browse...`)**: stores uploaded `PNG`, `JPG`, `WebP`, `AVIF`, `GIF`, `BMP`, and `SVG` images verbatim as raw `Blob`s in IndexedDB (zero downscaling, zero recompression, no 5 MB `localStorage` limit) with classic XP `Fill`, `Fit`, `Stretch`, `Center`, and `Tile` modes.
+  - **Live Canvas Screen Savers** (`3D Starfield`, `Mystify`, `Marquee`) with CRT preview, fullscreen preview, and desktop idle timer, plus classic **Turn Off Computer** (smooth grayscale desktop fade + `Stand By` / `Turn Off` / `Restart`) and **Log Off** modals.
 - **Persistent Virtual File System (IndexedDB)**:
-  - Unified `C:\` directory tree shared across Desktop, Windows Explorer, Notepad, MS Paint, and Command Prompt.
-  - Supports dragging and dropping local `.txt`, `.md`, `.json`, `.png`, `.jpg`, `.webp`, and `.gif` files straight from your host computer onto the XP Desktop or Explorer folders, plus one-click `Restore Default OS`.
-- **Zero-Asset Web Audio Synth**: Procedural Web Audio API chimes (startup, click, error, minimize, shutdown) and a 4-track retro chiptune/synth sequencer with a live frequency spectrum visualizer.
+  - Unified `C:\` tree shared across Desktop, Explorer, Notepad, MS Paint, and Command Prompt with cross-folder `Cut / Copy / Paste`, internal drag-to-folder, Recycle Bin per-item `Restore` / `Restore All`, host PC Drag-and-Drop file import, and one-click `Restore Default OS`.
 
-## Included Applications (12)
+## Included Applications (17)
 
 | Application | Capabilities |
 | :--- | :--- |
 | **System Properties (About Me)** | Tabbed XP dialog (`General`, `Skills`, `Experience`, `Links`), direct GitHub/LinkedIn/email actions, and plain-text CV download. |
-| **Windows Explorer (`My Computer`)** | Classic XP task pane, address bar navigation, Icons & Details views, inline rename (`F2`), delete (`Del`), file associations, and host drag-and-drop. |
-| **Notepad** | Menu bar (`File`, `Edit`, `Format`, `View`, `Help`), opens/saves VFS files, `.txt` export, word wrap, dirty state indicator, and `Ln/Col` status bar. |
-| **Command Prompt (`cmd.exe`)** | Interactive VFS-backed shell with command history (`help`, `dir`, `cd`, `type`, `mkdir`, `echo ... > file`, `del`, `neofetch`, `color`, `start <app>`, `cls`, `exit`). |
-| **MS Paint** | `640x400` HTML5 Canvas with 8 tools (including BFS flood-fill), 4 stroke sizes, 20-step Undo/Redo, 28-color XP palette, PNG export, save to VFS Desktop, and live **Set as Desktop Wallpaper**. |
-| **Minesweeper** | Beginner (`9x9`), Intermediate (`16x16`), and Expert (`30x16`) modes, guaranteed-safe first click, flood-fill reveal, right-click flags, LED counters, and 4-state smiley reset. |
-| **Winamp 2.91** | Classic dark charcoal skin, green LCD readout, 4 procedural Web Audio tracks, live `AnalyserNode` spectrum bars, volume/seek sliders, and interactive playlist. |
-| **Internet Explorer 6** | Early-2000s retro portfolio browser with Back/Forward history, address bar, favorites, project case study pages, and a `localStorage`-backed Visitor Guestbook. |
-| **Display Properties** | Live miniature CRT monitor preview, Luna Blue / Olive Green / Silver theme switcher, built-in and VFS image wallpaper selector, and OS reset controls. |
-| **Windows Task Manager** | Live window/process tables with working `End Task` and `Switch To`, plus real-time green-on-black CPU & Memory SVG charts. |
-| **Run Dialog (`Alt+R`)** | Quick launcher supporting `notepad`, `mspaint`, `cmd`, `calc`, `winmine`, `winamp`, `iexplore`, `explorer`, `taskmgr`, `desk.cpl`, `about`, and `bsod`. |
-| **Calculator** | Standard XP calculator with memory registers (`MC`, `MR`, `MS`, `M+`), unary operations, and active-window keyboard input. |
+| **Windows Explorer (`My Computer`)** | Classic XP task pane, persistent editable Address History dropdown, multi-select (`Ctrl`/`Shift`), `Cut/Copy/Paste`, internal drag-to-folder, inline rename (`F2`), Recycle Bin restore, and host drag-and-drop. |
+| **Notepad** | Menu bar (`File`, `Edit`, `Format`, `View`, `Help`), `Ctrl+F` Find & `Ctrl+H` Replace dialog, unsaved-changes close guard (`Yes / No / Cancel`), VFS save/export, and `Ln/Col` status bar. |
+| **Command Prompt (`cmd.exe`)** | VFS-backed shell with history (`help`, `dir`, `cd`, `tree`, `type`, `mkdir`, `copy`, `move`, `ren`, `attrib`, `del`, `neofetch`, `sysinfo`, `color`, `start`, `bios`, `shutdown`, `cls`, `exit`). |
+| **MS Paint** | `640x400` HTML5 Canvas with 8 tools (including BFS flood-fill), 20-step Undo/Redo, 28-color XP palette (`Ctrl+N`/`Ctrl+S`), PNG export, VFS save, and **Set as Desktop Wallpaper** (preserves raw original image if unedited). |
+| **Minesweeper** | Beginner (`9x9`), Intermediate (`16x16`), and Expert (`30x16`) modes, safe first click, flood-fill, right-click flags, classic chording, LED counters, and 4-state smiley reset. |
+| **Winamp 2.91** | Dark charcoal skin, green LCD readout, 4 procedural Web Audio tracks synced with the 3-channel OS Volume Mixer, live `AnalyserNode` spectrum bars, Spacebar Play/Pause, and playlist. |
+| **Internet Explorer 6** | Early-2000s retro portfolio browser showcasing 8 real GitHub projects, persistent editable `History` & `Favorites` sidebars (`localStorage`), and a Visitor Guestbook. |
+| **Display Properties** | 5 tabs (`Themes`, `Desktop` raw Browse + Position, `Screen Saver` live Canvas + Preview, `Appearance` + Mouse Pointers toggle, `Settings` + System Recovery). |
+| **Windows Task Manager** | Live window/process tables (`Switch To`, `End Task`, row right-click menu), `Shut Down` menu, and real-time green-on-black CPU & Memory SVG charts. |
+| **Run Dialog (`Alt+R`)** | Quick launcher with persisted MRU history supporting `notepad`, `mspaint`, `cmd`, `calc`, `winmine`, `winamp`, `iexplore`, `explorer`, `taskmgr`, `desk.cpl`, `sndvol32`, `ncpa.cpl`, `timedate.cpl`, `taskbar`, `bios`, `about`, `shutdown`, and `bsod`. |
+| **Calculator** | Standard XP calculator with memory registers (`MC`, `MR`, `MS`, `M+`), `Digit Grouping`, display context menu, and keyboard input. |
+| **Volume Control (Mixer)** | 3-channel vertical audio mixer (`Master Volume`, `System Sounds`, `Winamp Player`) with per-channel Mute and chime test. |
+| **Local Area Connection Status** | Live online/offline network status, ticking duration timer, animated packet counters, `Disable/Enable`, and 3-step `Repair` workflow. |
+| **Date and Time Properties** | Interactive monthly calendar, live ticking SVG analog clock face, real time zone readout, and `12-hour` / `24-hour` taskbar clock toggle. |
+| **File & Folder Properties** | Live VFS inspection (editable name, path, recursive folder stats, timestamps, `Read-only` and `Hidden` attributes). |
+| **Taskbar Properties** | Miniature preview and toggles for `Lock`, `Auto-hide`, `Show Quick Launch`, `Show Clock`, `12h/24h`, and 4-edge screen docking. |
 
 ## Tech Stack
 
 - **Core**: React 19, TypeScript 5.7, Vite 6
-- **Styling**: Tailwind CSS v4 + custom Windows XP Luna CSS tokens (`src/styles/tokens.css`, `src/styles/xp-chrome.css`)
-- **State & Persistence**: Zustand (`window`, `vfs`, `system`, `desktop` stores) + IndexedDB + `localStorage`
-- **Motion & Accessibility**: GSAP (boot timeline), Motion (`StartMenu` transitions), `@formkit/auto-animate` (taskbar/file lists), Radix UI (`ContextMenu`, `Menubar`)
-- **Audio & Graphics**: Native Web Audio API, HTML5 Canvas 2D, inline SVG iconography
-
-## Project Structure
-
-```text
-xp-retro-os/
-├── DESIGN.md                 # Windows XP Luna design system & token specification
-├── src/
-│   ├── data/
-│   │   └── portfolio.ts      # Centralized portfolio profile, skills, experience & projects
-│   ├── styles/               # Theme tokens (Luna Blue, Olive Green, Silver) & XP chrome CSS
-│   ├── core/
-│   │   ├── audio/            # Procedural Web Audio API retro chimes
-│   │   ├── vfs/              # IndexedDB persistence adapter
-│   │   └── registry.ts       # App metadata registry
-│   ├── stores/               # Zustand stores (window, vfs, system, desktop)
-│   ├── components/
-│   │   ├── boot/             # BIOS POST, XP Loading, Welcome Login, BSOD overlay
-│   │   ├── desktop/          # Draggable DesktopCanvas, marquee, host drop, wallpapers
-│   │   ├── taskbar/          # Taskbar, System Tray clock/audio, 2-column StartMenu
-│   │   ├── window/           # 60 FPS WindowFrame, Radix AppMenuBar, AppRenderer
-│   │   └── icons/            # 34 inline SVG Windows XP icons
-│   └── apps/                 # 12 self-contained desktop applications
-```
+- **Styling**: Tailwind CSS v4 + custom Windows XP Luna CSS tokens (`tokens.css`, `xp-chrome.css`, `xp-cursors.css`)
+- **State & Persistence**: Zustand (`window`, `vfs`, `system`, `desktop`, `contextMenu` stores) + IndexedDB (`vfs` + lossless raw `wallpaper`) + `localStorage`
+- **Motion & Accessibility**: GSAP (POST timeline), Motion (`StartMenu` transitions), `@formkit/auto-animate`, Radix UI (`Menubar`)
+- **Audio & Graphics**: Native Web Audio API (3-channel synth + Winamp sequencer), HTML5 Canvas 2D, 45 inline SVG icons, pixel-art sprites
 
 ## Getting Started
 
@@ -101,12 +90,18 @@ Editing that file updates **About Me**, **Notepad (`README_CV.txt`)**, **Windows
 
 | Shortcut | Action |
 | :--- | :--- |
-| `ESC` | Skip boot/login sequence, dismiss BSOD, or close open Start Menu |
+| `1-4` / `Arrows + Enter` | Select boot option on the BIOS POST screen |
+| `DEL` / `F2` | Enter Phoenix - AwardBIOS Setup Utility (`F9` defaults, `F10` save & exit) |
+| `F8` | Open Windows Advanced Boot Menu (`Safe Mode` / `Safe Mode with CMD`) |
+| `ESC` | Skip boot/loading, dismiss BSOD or Screen Saver, or close active menus/modals |
+| `Shift + Right-Click` | Open native browser context menu (DevTools escape hatch) |
 | `Alt + R` | Open the Windows XP Run dialog |
-| `Enter` | Launch selected desktop icon |
-| `Ctrl + S` / `Ctrl + N` | Save or create file inside Notepad |
+| `Alt + Tab` / `Alt + Q` / `Alt + \`` | Open classic Windows XP Window Switcher |
+| `Ctrl + C / X / V / A` | Multi-item file Copy, Cut, Paste, Select All in Explorer (and Desktop shortcuts) |
+| `Ctrl + F` / `Ctrl + H` | Open Find / Replace dialog inside Notepad |
+| `Ctrl + S` / `Ctrl + N` | Save or create file inside Notepad and MS Paint |
 | `Ctrl + Z` / `Ctrl + Y` | Undo / Redo canvas stroke inside MS Paint |
-| `F2` / `Del` | Rename or delete selected item in Windows Explorer |
+| `F2` / `Del` / `Alt + Enter` | Rename, delete, or open Properties for selected Desktop/Explorer item |
 
 ## License
 

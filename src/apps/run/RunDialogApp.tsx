@@ -1,10 +1,13 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import type { AppComponentProps } from '../registryComponents';
 import { XpIcon } from '../../components/icons/XpIcons';
 import { useWindowStore } from '../../stores/useWindowStore';
 import { useSystemStore } from '../../stores/useSystemStore';
 import { normalizeVfsPath, useVfsStore } from '../../stores/useVfsStore';
 import { retroAudio } from '../../core/audio/retroAudio';
+
+const RUN_MRU_STORAGE_KEY = 'xp-retro-os:run-mru';
+const MAX_MRU_ITEMS = 12;
 
 const RUN_COMMANDS: ReadonlyArray<{ command: string; description: string }> = [
   { command: 'notepad', description: 'Notepad text editor' },
@@ -17,21 +20,86 @@ const RUN_COMMANDS: ReadonlyArray<{ command: string; description: string }> = [
   { command: 'explorer', description: 'My Computer / File Explorer' },
   { command: 'taskmgr', description: 'Windows Task Manager' },
   { command: 'desk.cpl', description: 'Display Properties' },
+  { command: 'sndvol32', description: 'Volume Control 3-channel mixer' },
+  { command: 'ncpa.cpl', description: 'Local Area Connection Status' },
+  { command: 'timedate.cpl', description: 'Date and Time Properties' },
+  { command: 'taskbar', description: 'Taskbar and Start Menu Properties' },
   { command: 'about', description: 'System Properties - About Me' },
+  { command: 'bios', description: 'Reboot into Award/Phoenix BIOS Setup' },
+  { command: 'shutdown', description: 'Open Turn Off Computer dialog' },
   { command: 'bsod', description: 'Trigger Blue Screen easter egg' },
 ];
+
+function loadRunMru(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(RUN_MRU_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      return parsed
+        .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        .slice(0, MAX_MRU_ITEMS);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+  return [];
+}
+
+function saveRunMru(next: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(RUN_MRU_STORAGE_KEY, JSON.stringify(next.slice(0, MAX_MRU_ITEMS)));
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
 
 export function RunDialogApp({ window: win }: AppComponentProps): React.ReactElement {
   const openApp = useWindowStore((s) => s.openApp);
   const closeWindow = useWindowStore((s) => s.closeWindow);
   const triggerBsod = useSystemStore((s) => s.triggerBsod);
+  const setBootStage = useSystemStore((s) => s.setBootStage);
+  const setActiveModal = useSystemStore((s) => s.setActiveModal);
   const getNode = useVfsStore((s) => s.getNode);
 
-  const [input, setInput] = useState<string>('notepad');
+  const [mru, setMru] = useState<string[]>(() => loadRunMru());
+  const [input, setInput] = useState<string>(() => loadRunMru()[0] ?? 'notepad');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const inputId = useId();
   const listId = useId();
+
+  const recordMru = (cmd: string) => {
+    const cleaned = cmd.trim();
+    if (!cleaned) return;
+    const next = [cleaned, ...mru.filter((entry) => entry.toLowerCase() !== cleaned.toLowerCase())].slice(
+      0,
+      MAX_MRU_ITEMS,
+    );
+    setMru(next);
+    saveRunMru(next);
+  };
+
+  const comboboxOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const options: Array<{ command: string; description: string }> = [];
+
+    for (const recent of mru) {
+      const key = recent.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      options.push({ command: recent, description: 'Recent command' });
+    }
+    for (const preset of RUN_COMMANDS) {
+      const key = preset.command.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      options.push(preset);
+    }
+    return options;
+  }, [mru]);
 
   const executeCommand = (rawValue: string) => {
     const trimmed = rawValue.trim();
@@ -45,13 +113,31 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
     setErrorMessage(null);
 
     if (lower === 'bsod') {
+      recordMru(trimmed);
       retroAudio.playError();
       closeWindow(win.id);
       triggerBsod();
       return;
     }
 
+    if (lower === 'bios') {
+      recordMru(trimmed);
+      retroAudio.playBeep();
+      closeWindow(win.id);
+      setBootStage('bios-setup');
+      return;
+    }
+
+    if (lower === 'shutdown') {
+      recordMru(trimmed);
+      retroAudio.playClick();
+      closeWindow(win.id);
+      setActiveModal('turn-off');
+      return;
+    }
+
     const launchAndClose = (action: () => void) => {
+      recordMru(trimmed);
       retroAudio.playClick();
       action();
       closeWindow(win.id);
@@ -102,6 +188,23 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
       case 'display':
         launchAndClose(() => openApp('display-properties'));
         return;
+      case 'sndvol32':
+      case 'sndvol32.exe':
+      case 'volume':
+        launchAndClose(() => openApp('volume-mixer'));
+        return;
+      case 'ncpa.cpl':
+      case 'network':
+        launchAndClose(() => openApp('network-status'));
+        return;
+      case 'timedate.cpl':
+      case 'clock':
+        launchAndClose(() => openApp('date-time'));
+        return;
+      case 'taskbar':
+      case 'taskbar.cpl':
+        launchAndClose(() => openApp('taskbar-properties'));
+        return;
       case 'about':
       case 'sysdm.cpl':
         launchAndClose(() => openApp('about-me'));
@@ -110,13 +213,11 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
         break;
     }
 
-    // Check URLs for Internet Explorer 6
     if (lower.startsWith('http://') || lower.startsWith('https://')) {
       launchAndClose(() => openApp('ie6', { url: trimmed }));
       return;
     }
 
-    // Check Virtual File System paths
     const normalizedPath = normalizeVfsPath(trimmed);
     const vfsNode = getNode(normalizedPath);
     if (vfsNode) {
@@ -124,7 +225,10 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
         launchAndClose(() => openApp('explorer', { folderPath: vfsNode.path }));
         return;
       }
-      if (vfsNode.mimeType?.startsWith('image/') || /\.(png|jpg|jpeg)$/i.test(vfsNode.name)) {
+      if (
+        vfsNode.mimeType?.startsWith('image/') ||
+        /\.(png|jpg|jpeg|webp|gif|bmp|avif|svg)$/i.test(vfsNode.name)
+      ) {
         launchAndClose(() => openApp('paint', { filePath: vfsNode.path }));
         return;
       }
@@ -160,7 +264,6 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
       className="flex h-full w-full flex-col justify-between bg-[var(--xp-surface)] p-4 text-[var(--xp-ink)]"
     >
       <div className="space-y-3.5">
-        {/* Instruction header */}
         <div className="flex items-start gap-3">
           <div className="shrink-0 pt-0.5">
             <XpIcon name="run" size={32} />
@@ -171,7 +274,6 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
           </p>
         </div>
 
-        {/* Open command combobox row */}
         <div className="flex items-center gap-3">
           <label
             htmlFor={inputId}
@@ -195,11 +297,11 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
               }
             }}
             autoFocus
-            placeholder="notepad, cmd, mspaint, calc, winmine..."
+            placeholder="notepad, cmd, sndvol32, ncpa.cpl, bios..."
             className="xp-input flex-1"
           />
           <datalist id={listId}>
-            {RUN_COMMANDS.map((entry) => (
+            {comboboxOptions.map((entry) => (
               <option key={entry.command} value={entry.command}>
                 {entry.description}
               </option>
@@ -207,7 +309,6 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
           </datalist>
         </div>
 
-        {/* Inline classic XP error notice */}
         {errorMessage && (
           <div
             role="alert"
@@ -221,7 +322,6 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
         )}
       </div>
 
-      {/* Footer dialog actions */}
       <div className="mt-3 flex items-center justify-end gap-2">
         <button
           type="submit"

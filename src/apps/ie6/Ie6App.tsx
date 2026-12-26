@@ -1,15 +1,40 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import type { FormEvent, MouseEvent as ReactMouseEvent } from 'react';
 import type { AppComponentProps } from '@/apps/registryComponents';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { AppMenuBar } from '@/components/window/AppMenuBar';
 import { retroAudio } from '@/core/audio/retroAudio';
 import { PORTFOLIO } from '@/data/portfolio';
 import type { ProjectItem } from '@/data/portfolio';
+import { useContextMenuStore } from '@/stores/useContextMenuStore';
 import { useWindowStore } from '@/stores/useWindowStore';
+import type { ContextMenuEntry } from '@/types/os';
 
 const GUESTBOOK_STORAGE_KEY = 'xp-retro-os:guestbook-entries';
+const HISTORY_STORAGE_KEY = 'xp-retro-os:ie6-history';
+const FAVORITES_STORAGE_KEY = 'xp-retro-os:ie6-favorites';
+const MAX_HISTORY_ENTRIES = 100;
 const HOME_URL = 'http://portfolio.local/home';
+
+type SidebarPanel = null | 'favorites' | 'history';
+
+interface HistoryEntry {
+  id: string;
+  url: string;
+  title: string;
+  visitedAt: string;
+}
+
+interface FavoriteItem {
+  id: string;
+  title: string;
+  url: string;
+}
+
+interface NavState {
+  stack: string[];
+  index: number;
+}
 
 interface GuestbookEntry {
   id: string;
@@ -111,6 +136,99 @@ function saveGuestbookEntries(entries: GuestbookEntry[]): void {
   }
 }
 
+function resolvePageTitle(url: string): string {
+  const parsed = parseRoute(url);
+  if (parsed.kind === 'projects') return 'Projects Directory';
+  if (parsed.kind === 'project') return parsed.project.name;
+  if (parsed.kind === 'guestbook') return 'Visitor Guestbook';
+  if (parsed.kind === 'contact') return 'Contact';
+  if (parsed.kind === 'not-found') return 'Cannot find server';
+  return 'Portfolio Home';
+}
+
+function createDefaultFavorites(): FavoriteItem[] {
+  return [
+    { id: 'fav-home', title: 'Portfolio Home', url: HOME_URL },
+    { id: 'fav-projects', title: 'Projects Directory', url: 'http://portfolio.local/projects' },
+    ...PORTFOLIO.projects.map((p) => ({
+      id: `fav-proj-${p.slug}`,
+      title: p.name,
+      url: `http://portfolio.local/project/${p.slug}`,
+    })),
+    { id: 'fav-guestbook', title: 'Visitor Guestbook', url: 'http://portfolio.local/guestbook' },
+    { id: 'fav-contact', title: 'Contact Info', url: 'http://portfolio.local/contact' },
+  ];
+}
+
+function readPersistedFavorites(): FavoriteItem[] {
+  if (typeof window === 'undefined') return createDefaultFavorites();
+  try {
+    const raw = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (!raw) return createDefaultFavorites();
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter(
+        (item): item is FavoriteItem =>
+          typeof item?.id === 'string' &&
+          typeof item?.title === 'string' &&
+          typeof item?.url === 'string',
+      );
+    }
+  } catch {
+    // Ignore malformed favorites storage.
+  }
+  return createDefaultFavorites();
+}
+
+function savePersistedFavorites(items: FavoriteItem[]): void {
+  try {
+    window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
+
+function readPersistedHistory(): HistoryEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .filter(
+          (item): item is HistoryEntry =>
+            typeof item?.id === 'string' &&
+            typeof item?.url === 'string' &&
+            typeof item?.title === 'string' &&
+            typeof item?.visitedAt === 'string',
+        )
+        .slice(0, MAX_HISTORY_ENTRIES);
+    }
+  } catch {
+    // Ignore malformed history storage.
+  }
+  return [];
+}
+
+function savePersistedHistory(entries: HistoryEntry[]): void {
+  try {
+    window.localStorage.setItem(
+      HISTORY_STORAGE_KEY,
+      JSON.stringify(entries.slice(0, MAX_HISTORY_ENTRIES)),
+    );
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
+
+function formatVisitStamp(): string {
+  return new Date().toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export function Ie6App({ window: win }: AppComponentProps) {
   const initialUrl = win.params?.url
     ? normalizeIe6Url(win.params.url)
@@ -118,11 +236,38 @@ export function Ie6App({ window: win }: AppComponentProps) {
       ? `http://portfolio.local/project/${win.params.projectId}`
       : HOME_URL;
 
-  const [history, setHistory] = useState<string[]>([initialUrl]);
-  const [historyIndex, setHistoryIndex] = useState<number>(0);
+  const historyListId = useId();
+
+  const [nav, setNav] = useState<NavState>({ stack: [initialUrl], index: 0 });
   const [addressInput, setAddressInput] = useState<string>(initialUrl);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [favoritesOpen, setFavoritesOpen] = useState<boolean>(false);
+  const [sidebarPanel, setSidebarPanel] = useState<SidebarPanel>(null);
+
+  const [browsingHistory, setBrowsingHistory] = useState<HistoryEntry[]>(() => {
+    const existing = readPersistedHistory();
+    if (existing.length > 0 && existing[0].url === initialUrl) {
+      return existing;
+    }
+    const seeded: HistoryEntry[] = [
+      {
+        id: `hist-${Date.now()}`,
+        url: initialUrl,
+        title: resolvePageTitle(initialUrl),
+        visitedAt: formatVisitStamp(),
+      },
+      ...existing,
+    ].slice(0, MAX_HISTORY_ENTRIES);
+    savePersistedHistory(seeded);
+    return seeded;
+  });
+
+  const [favorites, setFavorites] = useState<FavoriteItem[]>(() => readPersistedFavorites());
+  const [addingFavorite, setAddingFavorite] = useState<boolean>(false);
+  const [newFavTitle, setNewFavTitle] = useState<string>('');
+  const [newFavUrl, setNewFavUrl] = useState<string>('');
+  const [editingFavId, setEditingFavId] = useState<string | null>(null);
+  const [editingFavTitle, setEditingFavTitle] = useState<string>('');
+
   const [guestbookEntries, setGuestbookEntries] = useState<GuestbookEntry[]>(() =>
     readGuestbookEntries(),
   );
@@ -134,42 +279,65 @@ export function Ie6App({ window: win }: AppComponentProps) {
   const openApp = useWindowStore((s) => s.openApp);
   const closeWindow = useWindowStore((s) => s.closeWindow);
   const updateWindowTitle = useWindowStore((s) => s.updateWindowTitle);
+  const openMenu = useContextMenuStore((s) => s.openMenu);
 
-  const currentUrl = history[historyIndex] ?? HOME_URL;
+  const currentUrl = nav.stack[nav.index] ?? HOME_URL;
   const route = useMemo(() => parseRoute(currentUrl), [currentUrl]);
 
-  const pageTitle = useMemo(() => {
-    if (route.kind === 'projects') return 'Projects Directory';
-    if (route.kind === 'project') return route.project.name;
-    if (route.kind === 'guestbook') return 'Visitor Guestbook';
-    if (route.kind === 'contact') return 'Contact';
-    if (route.kind === 'not-found') return 'Cannot find server';
-    return 'Portfolio Home';
-  }, [route]);
+  const pageTitle = useMemo(() => resolvePageTitle(currentUrl), [currentUrl]);
+
+  const addressSuggestions = useMemo(() => {
+    const unique = new Set<string>([
+      HOME_URL,
+      'http://portfolio.local/projects',
+      'http://portfolio.local/guestbook',
+      'http://portfolio.local/contact',
+    ]);
+    for (const entry of browsingHistory) {
+      unique.add(entry.url);
+    }
+    for (const fav of favorites) {
+      unique.add(fav.url);
+    }
+    return Array.from(unique);
+  }, [browsingHistory, favorites]);
 
   const triggerLoadFlash = useCallback(() => {
     setIsLoading(true);
     window.setTimeout(() => setIsLoading(false), 200);
   }, []);
 
+  const recordHistoryVisit = useCallback((url: string) => {
+    const entry: HistoryEntry = {
+      id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      url,
+      title: resolvePageTitle(url),
+      visitedAt: formatVisitStamp(),
+    };
+    setBrowsingHistory((prev) => {
+      const next = [entry, ...prev].slice(0, MAX_HISTORY_ENTRIES);
+      savePersistedHistory(next);
+      return next;
+    });
+  }, []);
+
   const navigate = useCallback(
     (targetUrl: string) => {
       const normalized = normalizeIe6Url(targetUrl);
       retroAudio.playClick();
-      setHistory((prev) => {
-        const sliced = prev.slice(0, historyIndex + 1);
-        if (sliced[sliced.length - 1] === normalized) return sliced;
-        return [...sliced, normalized];
-      });
-      setHistoryIndex((prev) => {
-        if (history[prev] === normalized) return prev;
-        return prev + 1;
+      setNav((prev) => {
+        const sliced = prev.stack.slice(0, prev.index + 1);
+        if (sliced[sliced.length - 1] === normalized) {
+          return { stack: sliced, index: sliced.length - 1 };
+        }
+        const nextStack = [...sliced, normalized];
+        return { stack: nextStack, index: nextStack.length - 1 };
       });
       setAddressInput(normalized);
-      setFavoritesOpen(false);
+      recordHistoryVisit(normalized);
       triggerLoadFlash();
     },
-    [history, historyIndex, triggerLoadFlash],
+    [recordHistoryVisit, triggerLoadFlash],
   );
 
   useEffect(() => {
@@ -188,25 +356,163 @@ export function Ie6App({ window: win }: AppComponentProps) {
     updateWindowTitle(win.id, `${pageTitle} - Microsoft Internet Explorer`);
   }, [pageTitle, updateWindowTitle, win.id]);
 
-  const canGoBack = historyIndex > 0;
-  const canGoForward = historyIndex < history.length - 1;
+  const canGoBack = nav.index > 0;
+  const canGoForward = nav.index < nav.stack.length - 1;
 
-  const handleBack = () => {
-    if (!canGoBack) return;
-    const nextIdx = historyIndex - 1;
-    setHistoryIndex(nextIdx);
-    setAddressInput(history[nextIdx]);
+  const handleBack = useCallback(() => {
+    setNav((prev) => {
+      if (prev.index <= 0) return prev;
+      const nextIdx = prev.index - 1;
+      setAddressInput(prev.stack[nextIdx]);
+      return { ...prev, index: nextIdx };
+    });
     retroAudio.playClick();
     triggerLoadFlash();
+  }, [triggerLoadFlash]);
+
+  const handleForward = useCallback(() => {
+    setNav((prev) => {
+      if (prev.index >= prev.stack.length - 1) return prev;
+      const nextIdx = prev.index + 1;
+      setAddressInput(prev.stack[nextIdx]);
+      return { ...prev, index: nextIdx };
+    });
+    retroAudio.playClick();
+    triggerLoadFlash();
+  }, [triggerLoadFlash]);
+
+  const openAddFavoriteForm = useCallback(() => {
+    setSidebarPanel('favorites');
+    setAddingFavorite(true);
+    setNewFavTitle(pageTitle);
+    setNewFavUrl(currentUrl);
+  }, [currentUrl, pageTitle]);
+
+  const handleAddFavoriteSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const title = newFavTitle.trim() || resolvePageTitle(newFavUrl);
+    const url = normalizeIe6Url(newFavUrl || currentUrl);
+    const item: FavoriteItem = {
+      id: `fav-${Date.now()}`,
+      title,
+      url,
+    };
+    const next = [item, ...favorites];
+    setFavorites(next);
+    savePersistedFavorites(next);
+    setAddingFavorite(false);
+    retroAudio.playClick();
   };
 
-  const handleForward = () => {
-    if (!canGoForward) return;
-    const nextIdx = historyIndex + 1;
-    setHistoryIndex(nextIdx);
-    setAddressInput(history[nextIdx]);
+  const handleDeleteFavorite = (id: string) => {
+    const next = favorites.filter((fav) => fav.id !== id);
+    setFavorites(next);
+    savePersistedFavorites(next);
+    if (editingFavId === id) setEditingFavId(null);
     retroAudio.playClick();
-    triggerLoadFlash();
+  };
+
+  const handleRenameFavoriteSubmit = (id: string) => {
+    const trimmed = editingFavTitle.trim();
+    if (!trimmed) {
+      setEditingFavId(null);
+      return;
+    }
+    const next = favorites.map((fav) => (fav.id === id ? { ...fav, title: trimmed } : fav));
+    setFavorites(next);
+    savePersistedFavorites(next);
+    setEditingFavId(null);
+    retroAudio.playClick();
+  };
+
+  const handleResetFavorites = () => {
+    const defaults = createDefaultFavorites();
+    setFavorites(defaults);
+    savePersistedFavorites(defaults);
+    setEditingFavId(null);
+    setAddingFavorite(false);
+    retroAudio.playClick();
+  };
+
+  const handleDeleteHistoryEntry = (id: string) => {
+    const next = browsingHistory.filter((item) => item.id !== id);
+    setBrowsingHistory(next);
+    savePersistedHistory(next);
+    retroAudio.playClick();
+  };
+
+  const handleClearHistory = () => {
+    setBrowsingHistory([]);
+    savePersistedHistory([]);
+    retroAudio.playClick();
+  };
+
+  const handleViewportContextMenu = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (event.shiftKey) return;
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.closest('input, textarea'))
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const viewportEl = event.currentTarget;
+
+    const items: ContextMenuEntry[] = [
+      {
+        id: 'ie6-ctx-back',
+        label: 'Back',
+        disabled: !canGoBack,
+        onSelect: handleBack,
+      },
+      {
+        id: 'ie6-ctx-forward',
+        label: 'Forward',
+        disabled: !canGoForward,
+        onSelect: handleForward,
+      },
+      {
+        id: 'ie6-ctx-refresh',
+        label: 'Refresh',
+        shortcut: 'F5',
+        onSelect: triggerLoadFlash,
+      },
+      { type: 'separator', id: 'ie6-ctx-sep-1' },
+      {
+        id: 'ie6-ctx-fav',
+        label: 'Add to Favorites...',
+        onSelect: openAddFavoriteForm,
+      },
+      {
+        id: 'ie6-ctx-copy-url',
+        label: 'Copy Address',
+        onSelect: () => {
+          void navigator.clipboard?.writeText(currentUrl);
+        },
+      },
+      {
+        id: 'ie6-ctx-select-all',
+        label: 'Select All',
+        shortcut: 'Ctrl+A',
+        onSelect: () => {
+          const selection = window.getSelection();
+          if (selection && viewportEl) {
+            const range = document.createRange();
+            range.selectNodeContents(viewportEl);
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }
+        },
+      },
+    ];
+
+    openMenu(event.clientX, event.clientY, items);
   };
 
   const handleAddressSubmit = (e: FormEvent) => {
@@ -271,15 +577,37 @@ export function Ie6App({ window: win }: AppComponentProps) {
           },
           {
             label: 'View',
-            items: [{ label: 'Refresh', shortcut: 'F5', onSelect: triggerLoadFlash }],
+            items: [
+              { label: 'Refresh', shortcut: 'F5', onSelect: triggerLoadFlash },
+              { type: 'separator' },
+              {
+                label: 'Favorites Bar',
+                checked: sidebarPanel === 'favorites',
+                onSelect: () =>
+                  setSidebarPanel((prev) => (prev === 'favorites' ? null : 'favorites')),
+              },
+              {
+                label: 'History Bar',
+                checked: sidebarPanel === 'history',
+                onSelect: () =>
+                  setSidebarPanel((prev) => (prev === 'history' ? null : 'history')),
+              },
+            ],
           },
           {
             label: 'Favorites',
             items: [
-              { label: 'Portfolio Home', onSelect: () => navigate(HOME_URL) },
-              { label: 'All Projects', onSelect: () => navigate('http://portfolio.local/projects') },
-              { label: 'Guestbook', onSelect: () => navigate('http://portfolio.local/guestbook') },
-              { label: 'Contact', onSelect: () => navigate('http://portfolio.local/contact') },
+              { label: 'Add to Favorites...', onSelect: openAddFavoriteForm },
+              {
+                label: 'Organize Favorites...',
+                onSelect: () => setSidebarPanel('favorites'),
+              },
+              { type: 'separator' },
+              ...favorites.map((fav) => ({
+                id: fav.id,
+                label: fav.title,
+                onSelect: () => navigate(fav.url),
+              })),
             ],
           },
           {
@@ -338,11 +666,29 @@ export function Ie6App({ window: win }: AppComponentProps) {
           </button>
           <button
             type="button"
-            aria-expanded={favoritesOpen}
-            onClick={() => setFavoritesOpen((open) => !open)}
-            className={`xp-button px-2 py-0.5 text-[12px] ${favoritesOpen ? 'xp-button--primary' : ''}`}
+            aria-expanded={sidebarPanel === 'favorites'}
+            onClick={() =>
+              setSidebarPanel((prev) => (prev === 'favorites' ? null : 'favorites'))
+            }
+            className={`xp-button px-2 py-0.5 text-[12px] ${
+              sidebarPanel === 'favorites' ? 'xp-button--primary' : ''
+            }`}
           >
-            Favorites
+            <XpIcon name="favorites" size={14} />
+            <span>Favorites</span>
+          </button>
+          <button
+            type="button"
+            aria-expanded={sidebarPanel === 'history'}
+            onClick={() =>
+              setSidebarPanel((prev) => (prev === 'history' ? null : 'history'))
+            }
+            className={`xp-button px-2 py-0.5 text-[12px] ${
+              sidebarPanel === 'history' ? 'xp-button--primary' : ''
+            }`}
+          >
+            <XpIcon name="history" size={14} />
+            <span>History</span>
           </button>
         </div>
 
@@ -371,10 +717,16 @@ export function Ie6App({ window: win }: AppComponentProps) {
           <input
             id={`ie6-addr-${win.id}`}
             type="text"
+            list={historyListId}
             value={addressInput}
             onChange={(e) => setAddressInput(e.target.value)}
             className="w-full border-0 bg-transparent py-0.5 text-[12px] text-[var(--xp-ink)] focus:outline-none"
           />
+          <datalist id={historyListId}>
+            {addressSuggestions.map((url) => (
+              <option key={url} value={url} />
+            ))}
+          </datalist>
         </div>
         <button
           type="submit"
@@ -425,77 +777,229 @@ export function Ie6App({ window: win }: AppComponentProps) {
         </button>
       </div>
 
-      {/* Main Browser Body (Optional Favorites Sidebar + Retro HTML Viewport) */}
+      {/* Main Browser Body (Optional Favorites/History Sidebar + Retro HTML Viewport) */}
       <div className="flex min-h-0 flex-1 overflow-hidden bg-white">
-        {favoritesOpen && (
+        {sidebarPanel === 'favorites' && (
           <aside
             aria-label="Favorites Sidebar"
-            className="xp-scrollbar w-[180px] shrink-0 overflow-y-auto border-r border-[var(--xp-bevel-shadow)] bg-[#F7F6F0] p-2 text-[12px]"
+            className="xp-scrollbar flex w-[212px] shrink-0 flex-col overflow-y-auto border-r border-[var(--xp-bevel-shadow)] bg-[#F7F6F0] p-2 text-[12px]"
           >
             <div className="mb-2 flex items-center justify-between border-b border-[var(--xp-surface-dim)] pb-1 font-bold">
-              <span>Favorites</span>
-              <button
-                type="button"
-                aria-label="Close Favorites"
-                onClick={() => setFavoritesOpen(false)}
-                className="px-1 text-[11px] hover:bg-[var(--xp-surface-dim)]"
-              >
-                X
-              </button>
+              <span className="flex items-center gap-1.5">
+                <XpIcon name="favorites" size={14} />
+                <span>Favorites</span>
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={openAddFavoriteForm}
+                  className="xp-button min-h-[20px] px-1.5 py-0 text-[10px]"
+                >
+                  Add...
+                </button>
+                <button
+                  type="button"
+                  aria-label="Close Favorites"
+                  onClick={() => setSidebarPanel(null)}
+                  className="px-1 text-[11px] hover:bg-[var(--xp-surface-dim)]"
+                >
+                  X
+                </button>
+              </div>
             </div>
-            <ul className="m-0 list-none space-y-1 p-0">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate(HOME_URL)}
-                  className="w-full px-1 py-0.5 text-left text-[#003399] underline hover:bg-[#D9E7FB]"
-                >
-                  Portfolio Home
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('http://portfolio.local/projects')}
-                  className="w-full px-1 py-0.5 text-left text-[#003399] underline hover:bg-[#D9E7FB]"
-                >
-                  Projects Directory
-                </button>
-              </li>
-              {PORTFOLIO.projects.map((p) => (
-                <li key={p.id}>
+
+            {addingFavorite && (
+              <form
+                onSubmit={handleAddFavoriteSubmit}
+                className="mb-2 space-y-1.5 border border-[var(--xp-input-border)] bg-white p-2 text-[11px]"
+              >
+                <div className="font-bold text-[#003399]">Add to Favorites</div>
+                <input
+                  type="text"
+                  value={newFavTitle}
+                  onChange={(e) => setNewFavTitle(e.target.value)}
+                  placeholder="Bookmark title"
+                  aria-label="Favorite title"
+                  className="xp-input w-full text-[11px]"
+                  autoFocus
+                />
+                <input
+                  type="text"
+                  value={newFavUrl}
+                  onChange={(e) => setNewFavUrl(e.target.value)}
+                  placeholder="http://portfolio.local/..."
+                  aria-label="Favorite URL"
+                  className="xp-input w-full text-[11px]"
+                />
+                <div className="flex justify-end gap-1">
+                  <button type="submit" className="xp-button xp-button--primary min-h-[20px] px-2 py-0 text-[10px]">
+                    Save
+                  </button>
                   <button
                     type="button"
-                    onClick={() => navigate(`http://portfolio.local/project/${p.slug}`)}
-                    className="w-full px-1 py-0.5 text-left text-[#003399] underline hover:bg-[#D9E7FB]"
+                    onClick={() => setAddingFavorite(false)}
+                    className="xp-button min-h-[20px] px-2 py-0 text-[10px]"
                   >
-                    {p.name}
+                    Cancel
                   </button>
+                </div>
+              </form>
+            )}
+
+            <ul className="m-0 flex-1 list-none space-y-1 p-0">
+              {favorites.length === 0 ? (
+                <li className="py-2 text-[11px] text-[var(--xp-ink-muted)]">
+                  No bookmarks saved. Click Add... or Reset Defaults below.
                 </li>
-              ))}
-              <li>
+              ) : (
+                favorites.map((fav) => (
+                  <li key={fav.id} className="group border-b border-[#EAE6D8] pb-1">
+                    {editingFavId === fav.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleRenameFavoriteSubmit(fav.id);
+                        }}
+                        className="flex items-center gap-1"
+                      >
+                        <input
+                          type="text"
+                          value={editingFavTitle}
+                          onChange={(e) => setEditingFavTitle(e.target.value)}
+                          aria-label="Rename bookmark"
+                          className="xp-input min-w-0 flex-1 py-0 text-[11px]"
+                          autoFocus
+                        />
+                        <button
+                          type="submit"
+                          className="xp-button min-h-[20px] px-1.5 py-0 text-[10px]"
+                        >
+                          OK
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="flex items-center justify-between gap-1">
+                        <button
+                          type="button"
+                          onClick={() => navigate(fav.url)}
+                          title={fav.url}
+                          className="min-w-0 flex-1 truncate px-1 py-0.5 text-left text-[#003399] underline hover:bg-[#D9E7FB]"
+                        >
+                          {fav.title}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Rename ${fav.title}`}
+                          title="Rename bookmark"
+                          onClick={() => {
+                            setEditingFavId(fav.id);
+                            setEditingFavTitle(fav.title);
+                          }}
+                          className="shrink-0 px-1 text-[10px] text-[var(--xp-ink-muted)] hover:bg-[var(--xp-surface-dim)] hover:text-[var(--xp-ink)]"
+                        >
+                          Ren
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${fav.title}`}
+                          title="Delete bookmark"
+                          onClick={() => handleDeleteFavorite(fav.id)}
+                          className="shrink-0 px-1 text-[10px] text-[#BA1A1A] hover:bg-[#FCE8E6]"
+                        >
+                          X
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))
+              )}
+            </ul>
+
+            <div className="mt-2 border-t border-[var(--xp-surface-dim)] pt-2">
+              <button
+                type="button"
+                onClick={handleResetFavorites}
+                className="xp-button w-full text-[11px]"
+              >
+                Reset Defaults
+              </button>
+            </div>
+          </aside>
+        )}
+
+        {sidebarPanel === 'history' && (
+          <aside
+            aria-label="History Sidebar"
+            className="xp-scrollbar flex w-[212px] shrink-0 flex-col overflow-y-auto border-r border-[var(--xp-bevel-shadow)] bg-[#F7F6F0] p-2 text-[12px]"
+          >
+            <div className="mb-2 flex items-center justify-between border-b border-[var(--xp-surface-dim)] pb-1 font-bold">
+              <span className="flex items-center gap-1.5">
+                <XpIcon name="history" size={14} />
+                <span>History</span>
+              </span>
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => navigate('http://portfolio.local/guestbook')}
-                  className="w-full px-1 py-0.5 text-left text-[#003399] underline hover:bg-[#D9E7FB]"
+                  disabled={browsingHistory.length === 0}
+                  onClick={handleClearHistory}
+                  className="xp-button min-h-[20px] px-1.5 py-0 text-[10px]"
                 >
-                  Visitor Guestbook
+                  Clear
                 </button>
-              </li>
-              <li>
                 <button
                   type="button"
-                  onClick={() => navigate('http://portfolio.local/contact')}
-                  className="w-full px-1 py-0.5 text-left text-[#003399] underline hover:bg-[#D9E7FB]"
+                  aria-label="Close History"
+                  onClick={() => setSidebarPanel(null)}
+                  className="px-1 text-[11px] hover:bg-[var(--xp-surface-dim)]"
                 >
-                  Contact Info
+                  X
                 </button>
-              </li>
+              </div>
+            </div>
+
+            <ul className="m-0 flex-1 list-none space-y-1 p-0">
+              {browsingHistory.length === 0 ? (
+                <li className="py-2 text-[11px] text-[var(--xp-ink-muted)]">
+                  Browsing history is empty.
+                </li>
+              ) : (
+                browsingHistory.map((entry) => (
+                  <li key={entry.id} className="border-b border-[#EAE6D8] pb-1">
+                    <div className="flex items-start justify-between gap-1">
+                      <button
+                        type="button"
+                        onClick={() => navigate(entry.url)}
+                        title={entry.url}
+                        className="min-w-0 flex-1 px-1 py-0.5 text-left hover:bg-[#D9E7FB]"
+                      >
+                        <div className="truncate text-[11px] font-bold text-[#003399] underline">
+                          {entry.title}
+                        </div>
+                        <div className="truncate text-[10px] text-[var(--xp-ink-muted)]">
+                          {entry.url} ({entry.visitedAt})
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${entry.title} from history`}
+                        title="Remove history entry"
+                        onClick={() => handleDeleteHistoryEntry(entry.id)}
+                        className="shrink-0 px-1 py-0.5 text-[10px] text-[#BA1A1A] hover:bg-[#FCE8E6]"
+                      >
+                        X
+                      </button>
+                    </div>
+                  </li>
+                ))
+              )}
             </ul>
           </aside>
         )}
 
-        <div className="xp-scrollbar min-h-0 flex-1 overflow-y-auto bg-white">
+        <div
+          onContextMenu={handleViewportContextMenu}
+          className="xp-scrollbar min-h-0 flex-1 overflow-y-auto bg-white"
+        >
           {/* Classic Early-2000s Intranet Site Header */}
           <div className="border-b-2 border-[#003399] bg-gradient-to-r from-[#003399] via-[#1B57B8] to-[#3B7CE0] px-5 py-3 text-white">
             <div className="flex flex-wrap items-baseline justify-between gap-2">

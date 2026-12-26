@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppComponentProps } from '../registryComponents';
 import { useSystemStore } from '../../stores/useSystemStore';
+import { useWindowStore } from '../../stores/useWindowStore';
+import { useContextMenuStore } from '../../stores/useContextMenuStore';
 
 interface SynthTrack {
   id: string;
@@ -78,15 +80,22 @@ function formatClock(seconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function WinampApp(_props: AppComponentProps): React.ReactElement {
+export function WinampApp({ window: win }: AppComponentProps): React.ReactElement {
   const globalMuted = useSystemStore((s) => s.muted);
   const globalVolume = useSystemStore((s) => s.volume);
+  const winampVolume = useSystemStore((s) => s.winampVolume);
+  const winampMuted = useSystemStore((s) => s.winampMuted);
+  const setWinampVolume = useSystemStore((s) => s.setWinampVolume);
+  const toggleWinampMute = useSystemStore((s) => s.toggleWinampMute);
+
+  const isActiveWindow = useWindowStore((s) => s.activeWindowId === win.id);
+  const openApp = useWindowStore((s) => s.openApp);
+  const openMenu = useContextMenuStore((s) => s.openMenu);
 
   const [trackIndex, setTrackIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [elapsedSec, setElapsedSec] = useState<number>(0);
-  const [localVolume, setLocalVolume] = useState<number>(0.75);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
@@ -100,11 +109,12 @@ export function WinampApp(_props: AppComponentProps): React.ReactElement {
   const peaksRef = useRef<number[]>(Array(16).fill(0));
 
   const currentTrack = TRACKS[trackIndex];
+  const isEffectivelyMuted = globalMuted || winampMuted;
 
   const computeEffectiveGain = useCallback(() => {
-    if (globalMuted) return 0;
-    return Math.max(0, Math.min(1, globalVolume * localVolume)) * 0.24;
-  }, [globalMuted, globalVolume, localVolume]);
+    if (globalMuted || winampMuted) return 0;
+    return Math.max(0, Math.min(1, globalVolume * winampVolume)) * 0.24;
+  }, [globalMuted, globalVolume, winampMuted, winampVolume]);
 
   const ensureAudioGraph = useCallback((): AudioContext | null => {
     if (typeof window === 'undefined') return null;
@@ -343,7 +353,7 @@ export function WinampApp(_props: AppComponentProps): React.ReactElement {
         analyser.getByteFrequencyData(freqData);
         const levels = Array.from({ length: barCount }, (_, i) => {
           const raw = freqData[i] ?? 0;
-          return Math.min(1, (raw / 210) * (globalMuted ? 0.15 : 1.15));
+          return Math.min(1, (raw / 210) * (isEffectivelyMuted ? 0.15 : 1.15));
         });
         drawBars(levels);
         rafRef.current = window.requestAnimationFrame(render);
@@ -364,7 +374,7 @@ export function WinampApp(_props: AppComponentProps): React.ReactElement {
         rafRef.current = null;
       }
     };
-  }, [globalMuted, isPlaying]);
+  }, [isEffectivelyMuted, isPlaying]);
 
   // Strict cleanup on unmount
   useEffect(() => {
@@ -388,13 +398,13 @@ export function WinampApp(_props: AppComponentProps): React.ReactElement {
     };
   }, [clearSequencerTimers]);
 
-  const handlePlay = () => {
+  const handlePlay = useCallback(() => {
     ensureAudioGraph();
     setIsPaused(false);
     setIsPlaying(true);
-  };
+  }, [ensureAudioGraph]);
 
-  const handlePause = () => {
+  const handlePause = useCallback(() => {
     if (isPlaying) {
       setIsPlaying(false);
       setIsPaused(true);
@@ -403,29 +413,107 @@ export function WinampApp(_props: AppComponentProps): React.ReactElement {
       setIsPaused(false);
       setIsPlaying(true);
     }
-  };
+  }, [ensureAudioGraph, isPaused, isPlaying]);
 
-  const handleStop = () => {
-    setIsPlaying(false);
-    setIsPaused(false);
-    setElapsedSec(0);
-    stepIndexRef.current = 0;
-  };
-
-  const selectTrack = (nextIdx: number, autoPlay: boolean) => {
-    const wrapped = (nextIdx + TRACKS.length) % TRACKS.length;
-    setTrackIndex(wrapped);
-    setElapsedSec(0);
-    stepIndexRef.current = 0;
-    if (autoPlay) {
+  const handleTogglePlayPause = useCallback(() => {
+    if (isPlaying) {
+      setIsPlaying(false);
+      setIsPaused(true);
+    } else {
       ensureAudioGraph();
       setIsPaused(false);
       setIsPlaying(true);
     }
+  }, [ensureAudioGraph, isPlaying]);
+
+  const handleStop = useCallback(() => {
+    setIsPlaying(false);
+    setIsPaused(false);
+    setElapsedSec(0);
+    stepIndexRef.current = 0;
+  }, []);
+
+  const selectTrack = useCallback(
+    (nextIdx: number, autoPlay: boolean) => {
+      const wrapped = (nextIdx + TRACKS.length) % TRACKS.length;
+      setTrackIndex(wrapped);
+      setElapsedSec(0);
+      stepIndexRef.current = 0;
+      if (autoPlay) {
+        ensureAudioGraph();
+        setIsPaused(false);
+        setIsPlaying(true);
+      }
+    },
+    [ensureAudioGraph],
+  );
+
+  // Spacebar Play/Pause shortcut when Winamp window is active
+  useEffect(() => {
+    if (!isActiveWindow) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' && event.key !== ' ') return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      handleTogglePlayPause();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleTogglePlayPause, isActiveWindow]);
+
+  const handleContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openMenu(event.clientX, event.clientY, [
+      {
+        id: 'winamp-play-pause',
+        label: isPlaying ? 'Pause' : 'Play',
+        shortcut: 'Space',
+        onSelect: handleTogglePlayPause,
+      },
+      {
+        id: 'winamp-stop',
+        label: 'Stop',
+        onSelect: handleStop,
+      },
+      {
+        id: 'winamp-prev',
+        label: 'Previous Track',
+        onSelect: () => selectTrack(trackIndex - 1, isPlaying),
+      },
+      {
+        id: 'winamp-next',
+        label: 'Next Track',
+        onSelect: () => selectTrack(trackIndex + 1, isPlaying),
+      },
+      { type: 'separator', id: 'winamp-sep-1' },
+      {
+        id: 'winamp-mute',
+        label: 'Mute Winamp',
+        checked: winampMuted,
+        onSelect: toggleWinampMute,
+      },
+      {
+        id: 'winamp-mixer',
+        label: 'Open Volume Mixer...',
+        onSelect: () => openApp('volume-mixer'),
+      },
+    ]);
   };
 
   return (
     <div
+      data-xp-context="app-handled"
+      onContextMenu={handleContextMenu}
       className="flex h-full w-full flex-col bg-[#23252C] text-[#D8DCE6] select-none"
       style={{ fontFamily: 'var(--font-mono)' }}
     >
@@ -504,13 +592,22 @@ export function WinampApp(_props: AppComponentProps): React.ReactElement {
                 type="range"
                 min={0}
                 max={100}
-                value={Math.round(localVolume * 100)}
-                onChange={(e) => setLocalVolume(Number(e.target.value) / 100)}
+                value={Math.round(winampVolume * 100)}
+                onChange={(e) => setWinampVolume(Number(e.target.value) / 100)}
                 aria-label="Winamp volume"
                 className="h-1.5 flex-1 accent-[#00FF41]"
               />
-              {globalMuted && (
-                <span className="font-bold text-[#FF6B57]">MUTE</span>
+              {isEffectivelyMuted && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!globalMuted) toggleWinampMute();
+                  }}
+                  title={globalMuted ? 'Master audio is muted' : 'Click to unmute Winamp'}
+                  className="border-0 bg-transparent p-0 text-[9px] font-bold text-[#FF6B57]"
+                >
+                  MUTE
+                </button>
               )}
             </div>
           </div>

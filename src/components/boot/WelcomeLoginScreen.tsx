@@ -24,9 +24,10 @@ const ACCOUNTS: ReadonlyArray<AccountOption> = [
 ];
 
 export function WelcomeLoginScreen(): React.ReactElement {
+  const bootMode = useSystemStore((s) => s.bootMode);
   const logIn = useSystemStore((s) => s.logIn);
   const skipBoot = useSystemStore((s) => s.skipBoot);
-  const setBootStage = useSystemStore((s) => s.setBootStage);
+  const setActiveModal = useSystemStore((s) => s.setActiveModal);
   const [selectedUser, setSelectedUser] = useState<UserAccount>('Recruiter');
 
   const handleLogin = (account: UserAccount) => {
@@ -35,8 +36,8 @@ export function WelcomeLoginScreen(): React.ReactElement {
   };
 
   const handleTurnOff = () => {
-    retroAudio.playShutdown();
-    setBootStage('bios');
+    retroAudio.playClick();
+    setActiveModal('turn-off');
   };
 
   const handleSkipToDesktop = () => {
@@ -52,11 +53,21 @@ export function WelcomeLoginScreen(): React.ReactElement {
     >
       {/* Top deep royal blue bar */}
       <header
-        className="relative flex h-[84px] shrink-0 items-center justify-end px-8"
+        className="relative flex h-[84px] shrink-0 items-center justify-between px-8"
         style={{
           background: 'linear-gradient(180deg, #002C8F 0%, #0038AD 100%)',
         }}
       >
+        <div>
+          {bootMode !== 'normal' && (
+            <span
+              className="rounded-[3px] border border-white/40 bg-[#001D66] px-2.5 py-1 text-[11px] font-bold tracking-wide text-[#FFE082]"
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              Safe Mode
+            </span>
+          )}
+        </div>
         <div
           aria-hidden="true"
           className="absolute inset-x-0 bottom-0 h-[2px]"
@@ -137,7 +148,7 @@ export function WelcomeLoginScreen(): React.ReactElement {
                   onMouseEnter={() => setSelectedUser(account)}
                   onFocus={() => setSelectedUser(account)}
                   onClick={() => handleLogin(account)}
-                  className="group flex w-full max-w-[360px] items-center gap-4 rounded-[8px] px-3.5 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-[#FFE082]"
+                  className="group flex w-full max-w-[360px] cursor-pointer items-center gap-4 rounded-[8px] px-3.5 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-[#FFE082]"
                   style={
                     isHighlighted
                       ? {
@@ -212,7 +223,7 @@ export function WelcomeLoginScreen(): React.ReactElement {
         <button
           type="button"
           onClick={handleTurnOff}
-          className="inline-flex items-center gap-2.5 rounded-[4px] px-2.5 py-1.5 text-[14px] font-bold text-[#FFFFFF] transition-colors hover:bg-[#1148C2] focus-visible:outline-2 focus-visible:outline-[#FFE082]"
+          className="inline-flex cursor-pointer items-center gap-2.5 rounded-[4px] px-2.5 py-1.5 text-[14px] font-bold text-[#FFFFFF] transition-colors hover:bg-[#1148C2] focus-visible:outline-2 focus-visible:outline-[#FFE082]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           <XpIcon name="turn-off" size={24} />
@@ -226,7 +237,7 @@ export function WelcomeLoginScreen(): React.ReactElement {
           <button
             type="button"
             onClick={handleSkipToDesktop}
-            className="rounded-[3px] border border-[#6EA2FF] bg-[#164EC4] px-3.5 py-1.5 text-[12px] font-bold text-[#FFFFFF] transition-colors hover:bg-[#1F5EDB] focus-visible:outline-2 focus-visible:outline-[#FFE082]"
+            className="cursor-pointer rounded-[3px] border border-[#6EA2FF] bg-[#164EC4] px-3.5 py-1.5 text-[12px] font-bold text-[#FFFFFF] transition-colors hover:bg-[#1F5EDB] focus-visible:outline-2 focus-visible:outline-[#FFE082]"
           >
             Skip to Desktop
           </button>

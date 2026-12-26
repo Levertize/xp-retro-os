@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { retroAudio } from '@/core/audio/retroAudio';
+import { useContextMenuStore } from '@/stores/useContextMenuStore';
 import { useSystemStore } from '@/stores/useSystemStore';
 import {
   useVfsStore,
@@ -11,7 +12,7 @@ import {
   VFS_ROOT_PATH,
 } from '@/stores/useVfsStore';
 import { useWindowStore } from '@/stores/useWindowStore';
-import type { AppId, IconKey, LunaTheme, WindowParams } from '@/types/os';
+import type { AppId, IconKey, LunaTheme, TaskbarEdge, WindowParams } from '@/types/os';
 
 interface StartAppItem {
   id: string;
@@ -186,16 +187,66 @@ function getRightColumnPalette(theme: LunaTheme): {
   };
 }
 
+function getStartMenuAnchorStyle(edge: TaskbarEdge): {
+  style: React.CSSProperties;
+  roundedClass: string;
+  initialY: number;
+} {
+  switch (edge) {
+    case 'top':
+      return {
+        style: {
+          top: '30px',
+          left: '0px',
+          borderTop: 'none',
+        },
+        roundedClass: 'rounded-b-[7px]',
+        initialY: -8,
+      };
+    case 'left':
+      return {
+        style: {
+          top: '4px',
+          left: '112px',
+        },
+        roundedClass: 'rounded-[7px]',
+        initialY: -6,
+      };
+    case 'right':
+      return {
+        style: {
+          top: '4px',
+          right: '112px',
+        },
+        roundedClass: 'rounded-[7px]',
+        initialY: -6,
+      };
+    case 'bottom':
+    default:
+      return {
+        style: {
+          bottom: '30px',
+          left: '0px',
+          borderBottom: 'none',
+        },
+        roundedClass: 'rounded-t-[7px]',
+        initialY: 8,
+      };
+  }
+}
+
 export function StartMenu(): React.ReactElement {
   const startMenuOpen = useSystemStore((s) => s.startMenuOpen);
   const activeUser = useSystemStore((s) => s.activeUser);
   const theme = useSystemStore((s) => s.theme);
+  const taskbarEdge = useSystemStore((s) => s.taskbarEdge);
+  const quickLaunchIds = useSystemStore((s) => s.quickLaunchIds);
   const setStartMenuOpen = useSystemStore((s) => s.setStartMenuOpen);
-  const logOut = useSystemStore((s) => s.logOut);
-  const setBootStage = useSystemStore((s) => s.setBootStage);
+  const setActiveModal = useSystemStore((s) => s.setActiveModal);
+  const pinQuickLaunch = useSystemStore((s) => s.pinQuickLaunch);
+  const unpinQuickLaunch = useSystemStore((s) => s.unpinQuickLaunch);
 
   const openApp = useWindowStore((s) => s.openApp);
-  const endAllProcesses = useWindowStore((s) => s.endAllProcesses);
 
   const shouldReduceMotion = useReducedMotion();
   const menuRef = useRef<HTMLElement | null>(null);
@@ -215,6 +266,7 @@ export function StartMenu(): React.ReactElement {
       if (!target) return;
       if (menuRef.current?.contains(target)) return;
       if (target.closest('[data-start-button="true"]')) return;
+      if (target.closest('.xp-menu-popup')) return;
       setStartMenuOpen(false);
     };
 
@@ -234,6 +286,35 @@ export function StartMenu(): React.ReactElement {
       openApp(appId, params);
     },
     [openApp, setStartMenuOpen],
+  );
+
+  const handlePinnedContextMenu = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>, item: StartAppItem) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const isPinned = quickLaunchIds.includes(item.appId);
+      useContextMenuStore.getState().openMenu(event.clientX, event.clientY, [
+        {
+          id: `sm-open-${item.id}`,
+          label: 'Open',
+          onSelect: () => handleLaunchApp(item.appId, item.params),
+        },
+        { type: 'separator', id: `sm-sep-${item.id}` },
+        {
+          id: `sm-pin-${item.id}`,
+          label: isPinned ? 'Unpin from Quick Launch' : 'Pin to Quick Launch',
+          onSelect: () => {
+            retroAudio.playClick();
+            if (isPinned) {
+              unpinQuickLaunch(item.appId);
+            } else {
+              pinQuickLaunch(item.appId);
+            }
+          },
+        },
+      ]);
+    },
+    [handleLaunchApp, pinQuickLaunch, quickLaunchIds, unpinQuickLaunch],
   );
 
   const handleRightItemClick = useCallback(
@@ -261,19 +342,18 @@ export function StartMenu(): React.ReactElement {
 
   const handleLogOff = useCallback(() => {
     retroAudio.playClick();
-    logOut();
-  }, [logOut]);
+    setActiveModal('log-off');
+  }, [setActiveModal]);
 
   const handleTurnOff = useCallback(() => {
-    retroAudio.playShutdown();
-    setStartMenuOpen(false);
-    endAllProcesses();
-    setBootStage('bios');
-  }, [endAllProcesses, setBootStage, setStartMenuOpen]);
+    retroAudio.playClick();
+    setActiveModal('turn-off');
+  }, [setActiveModal]);
 
   const rightPalette = getRightColumnPalette(theme);
   const avatarIcon: IconKey =
     activeUser === 'Recruiter' ? 'user-recruiter' : 'user-guest';
+  const anchor = getStartMenuAnchorStyle(taskbarEdge);
 
   return (
     <AnimatePresence>
@@ -283,18 +363,17 @@ export function StartMenu(): React.ReactElement {
           id="xp-start-menu"
           role="menu"
           aria-label="Start Menu"
-          initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
+          initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: anchor.initialY }}
           animate={{ opacity: 1, y: 0 }}
-          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: anchor.initialY * 0.75 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.12, ease: 'easeOut' }}
-          className="fixed left-0 w-[392px] overflow-hidden rounded-t-[7px] select-none"
+          className={`fixed w-[392px] overflow-hidden select-none ${anchor.roundedClass}`}
           style={{
-            bottom: 'var(--xp-taskbar-height)',
             zIndex: 'var(--z-start-menu)',
             border: '2px solid var(--xp-frame-active-outer)',
-            borderBottom: 'none',
             boxShadow: '2px -2px 10px rgba(0, 0, 0, 0.38)',
             backgroundColor: 'var(--xp-surface)',
+            ...anchor.style,
           }}
         >
           {/* Glossy Header Bar */}
@@ -352,6 +431,7 @@ export function StartMenu(): React.ReactElement {
                     type="button"
                     role="menuitem"
                     onClick={() => handleLaunchApp(item.appId, item.params)}
+                    onContextMenu={(event) => handlePinnedContextMenu(event, item)}
                     className="group flex w-full cursor-pointer items-center gap-2.5 rounded-[2px] px-2 py-1.5 text-left text-[12px] text-[#191B24] hover:bg-[var(--xp-selection-bg)] hover:text-[var(--xp-selection-text)] focus-visible:bg-[var(--xp-selection-bg)] focus-visible:text-[var(--xp-selection-text)] focus-visible:outline-none"
                   >
                     <XpIcon

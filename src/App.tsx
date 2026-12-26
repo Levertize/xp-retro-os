@@ -1,19 +1,44 @@
 import { useEffect, useRef, useState } from 'react';
 import { BootFlow } from '@/components/boot/BootFlow';
 import { BsodOverlay } from '@/components/boot/BsodOverlay';
+import { GlobalContextMenu } from '@/components/context-menu/GlobalContextMenu';
 import { DesktopCanvas } from '@/components/desktop/DesktopCanvas';
+import { ScreenSaverOverlay } from '@/components/desktop/ScreenSaverOverlay';
 import { XpIcon } from '@/components/icons/XpIcons';
+import { PowerModal } from '@/components/system/PowerModal';
 import { StartMenu } from '@/components/taskbar/StartMenu';
 import { Taskbar } from '@/components/taskbar/Taskbar';
+import { AltTabSwitcher } from '@/components/window/AltTabSwitcher';
 import { AppRenderer } from '@/components/window/AppRenderer';
 import { WindowFrame } from '@/components/window/WindowFrame';
-import { useSystemStore } from '@/stores/useSystemStore';
+import { applyTaskbarInsets, useSystemStore } from '@/stores/useSystemStore';
 import { useVfsStore } from '@/stores/useVfsStore';
 import { useWindowStore } from '@/stores/useWindowStore';
+import type { TaskbarEdge } from '@/types/os';
+
+function getBalloonPositionClass(edge: TaskbarEdge): string {
+  switch (edge) {
+    case 'top':
+      return 'right-3 top-[42px]';
+    case 'left':
+      return 'left-[124px] bottom-3';
+    case 'right':
+      return 'right-[124px] bottom-3';
+    case 'bottom':
+    default:
+      return 'right-3 bottom-[42px]';
+  }
+}
 
 export default function App() {
   const bootStage = useSystemStore((s) => s.bootStage);
+  const bootMode = useSystemStore((s) => s.bootMode);
   const theme = useSystemStore((s) => s.theme);
+  const cursorStyle = useSystemStore((s) => s.cursorStyle);
+  const taskbarEdge = useSystemStore((s) => s.taskbarEdge);
+  const taskbarAutoHide = useSystemStore((s) => s.taskbarAutoHide);
+  const activeModal = useSystemStore((s) => s.activeModal);
+
   const windows = useWindowStore((s) => s.windows);
   const openApp = useWindowStore((s) => s.openApp);
   const moveWindow = useWindowStore((s) => s.moveWindow);
@@ -32,7 +57,24 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-cursor', cursorStyle);
+  }, [cursorStyle]);
+
+  useEffect(() => {
+    applyTaskbarInsets(taskbarEdge, taskbarAutoHide);
+    const handleResize = () => {
+      applyTaskbarInsets(
+        useSystemStore.getState().taskbarEdge,
+        useSystemStore.getState().taskbarAutoHide,
+      );
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [taskbarAutoHide, taskbarEdge]);
+
+  useEffect(() => {
     if (bootStage !== 'desktop') {
+      hasAutoLaunchedRef.current = false;
       return;
     }
 
@@ -40,22 +82,27 @@ export default function App() {
       hasAutoLaunchedRef.current = true;
 
       if (useWindowStore.getState().windows.length === 0) {
-        const notepadId = openApp('notepad', { filePath: 'C:/Desktop/README_CV.txt' });
-        const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1440;
-        const offsetNotepadX = Math.max(360, Math.round(viewportW * 0.44));
-        moveWindow(notepadId, offsetNotepadX, 92);
+        if (bootMode === 'safe-cmd') {
+          const cmdId = openApp('cmd');
+          moveWindow(cmdId, 140, 80);
+        } else {
+          const notepadId = openApp('notepad', { filePath: 'C:/Desktop/README_CV.txt' });
+          const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1440;
+          const offsetNotepadX = Math.max(360, Math.round(viewportW * 0.44));
+          moveWindow(notepadId, offsetNotepadX, 92);
 
-        const aboutId = openApp('about-me');
-        const aboutX = Math.max(128, Math.round(viewportW * 0.16));
-        moveWindow(aboutId, aboutX, 56);
+          const aboutId = openApp('about-me');
+          const aboutX = Math.max(128, Math.round(viewportW * 0.16));
+          moveWindow(aboutId, aboutX, 56);
+        }
       }
     }
 
-    if (!hasShownBalloonRef.current) {
+    if (!hasShownBalloonRef.current && bootMode !== 'safe-cmd') {
       hasShownBalloonRef.current = true;
       setShowWelcomeBalloon(true);
     }
-  }, [bootStage, moveWindow, openApp]);
+  }, [bootMode, bootStage, moveWindow, openApp]);
 
   useEffect(() => {
     if (!showWelcomeBalloon) return;
@@ -69,6 +116,8 @@ export default function App() {
     return (
       <>
         <BootFlow />
+        <PowerModal />
+        <GlobalContextMenu />
         <BsodOverlay />
       </>
     );
@@ -76,65 +125,74 @@ export default function App() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
-      <DesktopCanvas />
+      {/* Desktop Shell Container (desaturates to classic XP grayscale behind Power/Log Off modals) */}
+      <div
+        className={`xp-desktop-shell relative h-full w-full ${
+          activeModal !== null ? 'xp-desktop-shell--grayscale' : ''
+        }`}
+      >
+        <DesktopCanvas />
 
-      <div className="pointer-events-none fixed inset-0 bottom-[var(--xp-taskbar-height)]">
-        {windows.map((win) => (
-          <div key={win.id} className="pointer-events-auto">
-            <WindowFrame windowState={win}>
-              <AppRenderer windowState={win} />
-            </WindowFrame>
-          </div>
-        ))}
-      </div>
-
-      {showWelcomeBalloon && (
-        <aside
-          role="status"
-          aria-live="polite"
-          onClick={() => setShowWelcomeBalloon(false)}
-          className="fixed right-3 bottom-[42px] z-[9200] w-[308px] cursor-pointer rounded-[6px] border border-[#000000] bg-[#FFFFE1] px-3 py-2.5 text-[12px] leading-[16px] text-[#191B24] shadow-[2px_3px_6px_rgba(0,0,0,0.3)]"
-        >
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-bold">
-              <XpIcon name="info" size={16} />
-              <span>Windows XP Portfolio</span>
+        <div className="pointer-events-none fixed inset-0">
+          {windows.map((win) => (
+            <div key={win.id} className="pointer-events-auto">
+              <WindowFrame windowState={win}>
+                <AppRenderer windowState={win} />
+              </WindowFrame>
             </div>
-            <button
-              type="button"
-              aria-label="Close welcome notification"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowWelcomeBalloon(false);
-              }}
-              className="flex h-4 w-4 items-center justify-center rounded-[2px] border border-[#ACA899] bg-[#F5F4EA] text-[10px] font-bold leading-none text-[#191B24] hover:bg-[#ECE9D8]"
-            >
-              X
-            </button>
-          </div>
-          <p className="m-0">
-            Welcome to Windows XP Portfolio. Double-click desktop icons, drag files from your PC, or press Alt+R to Run.
-          </p>
-          {/* Classic XP Balloon Tail pointing toward the System Tray */}
-          <svg
-            width="18"
-            height="12"
-            viewBox="0 0 18 12"
-            aria-hidden="true"
-            className="pointer-events-none absolute right-6 -bottom-[11px]"
+          ))}
+        </div>
+
+        {showWelcomeBalloon && (
+          <aside
+            role="status"
+            aria-live="polite"
+            onClick={() => setShowWelcomeBalloon(false)}
+            className={`fixed z-[9200] w-[308px] cursor-pointer rounded-[6px] border border-[#000000] bg-[#FFFFE1] px-3 py-2.5 text-[12px] leading-[16px] text-[#191B24] shadow-[2px_3px_6px_rgba(0,0,0,0.3)] ${getBalloonPositionClass(taskbarEdge)}`}
           >
-            <path d="M1 0 L15 0 L15 11 Z" fill="#FFFFE1" />
-            <path d="M1 0 L15 11 L15 0" fill="none" stroke="#000000" strokeWidth="1" />
-          </svg>
-        </aside>
-      )}
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-bold">
+                <XpIcon name="info" size={16} />
+                <span>Windows XP Portfolio</span>
+              </div>
+              <button
+                type="button"
+                aria-label="Close welcome notification"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowWelcomeBalloon(false);
+                }}
+                className="flex h-4 w-4 cursor-pointer items-center justify-center rounded-[2px] border border-[#ACA899] bg-[#F5F4EA] text-[10px] font-bold leading-none text-[#191B24] hover:bg-[#ECE9D8]"
+              >
+                X
+              </button>
+            </div>
+            <p className="m-0">
+              Welcome to Windows XP Portfolio. Double-click desktop icons, drag files from your PC, or press Alt+R to Run.
+            </p>
+            {taskbarEdge === 'bottom' && (
+              <svg
+                width="18"
+                height="12"
+                viewBox="0 0 18 12"
+                aria-hidden="true"
+                className="pointer-events-none absolute right-6 -bottom-[11px]"
+              >
+                <path d="M1 0 L15 0 L15 11 Z" fill="#FFFFE1" />
+                <path d="M1 0 L15 11 L15 0" fill="none" stroke="#000000" strokeWidth="1" />
+              </svg>
+            )}
+          </aside>
+        )}
 
-      <StartMenu />
-
-      <div className="fixed inset-x-0 bottom-0 z-[var(--z-taskbar)]">
+        <StartMenu />
         <Taskbar />
       </div>
 
+      <AltTabSwitcher />
+      <ScreenSaverOverlay />
+      <PowerModal />
+      <GlobalContextMenu />
       <BsodOverlay />
     </div>
   );

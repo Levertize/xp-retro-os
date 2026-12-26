@@ -409,9 +409,44 @@ export function PaintApp({ window: win }: AppComponentProps) {
     setStatusMessage('Redid action.');
   }, [syncHistoryFlags]);
 
+  const handleNewCanvas = useCallback(() => {
+    fillCanvasWhite(true);
+    sourceRawDataUrlRef.current = null;
+    setCurrentFileName('untitled.png');
+    updateWindowTitle(win.id, 'untitled - Paint');
+    setStatusMessage('Created blank canvas.');
+  }, [fillCanvasWhite, updateWindowTitle, win.id]);
+
+  const handleSaveToVfs = useCallback(
+    (folder: string, rawName: string) => {
+      const canvas = mainCanvasRef.current;
+      if (!canvas) return;
+      const cleaned = rawName.trim() || 'Drawing.png';
+      const finalName = cleaned.toLowerCase().endsWith('.png') ? cleaned : `${cleaned}.png`;
+      const dataUrl = canvas.toDataURL('image/png');
+      const saved = createFile(folder, finalName, dataUrl, 'image/png');
+      setCurrentFileName(saved.name);
+      setSaveName(saved.name);
+      updateWindowTitle(win.id, `${saved.name} - Paint`);
+      setStatusMessage(`Saved to ${saved.path}`);
+      retroAudio.playClick();
+    },
+    [createFile, updateWindowTitle, win.id],
+  );
+
+  const handleQuickSaveDesktop = useCallback(() => {
+    const baseName = currentFileName === 'untitled.png' ? 'Paint_Sketch.png' : currentFileName;
+    handleSaveToVfs(VFS_DESKTOP_PATH, baseName);
+  }, [currentFileName, handleSaveToVfs]);
+
   useEffect(() => {
     if (activeWindowId !== win.id) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        return;
+      }
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) {
@@ -422,11 +457,17 @@ export function PaintApp({ window: win }: AppComponentProps) {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         handleRedo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        handleNewCanvas();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        handleQuickSaveDesktop();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeWindowId, handleRedo, handleUndo, win.id]);
+  }, [activeWindowId, handleNewCanvas, handleQuickSaveDesktop, handleRedo, handleUndo, win.id]);
 
   const getCanvasPoint = (e: ReactPointerEvent<HTMLCanvasElement>): { x: number; y: number } => {
     const canvas = mainCanvasRef.current;
@@ -581,25 +622,6 @@ export function PaintApp({ window: win }: AppComponentProps) {
     pushSnapshot();
   };
 
-  const handleSaveToVfs = (folder: string, rawName: string) => {
-    const canvas = mainCanvasRef.current;
-    if (!canvas) return;
-    const cleaned = rawName.trim() || 'Drawing.png';
-    const finalName = cleaned.toLowerCase().endsWith('.png') ? cleaned : `${cleaned}.png`;
-    const dataUrl = canvas.toDataURL('image/png');
-    const saved = createFile(folder, finalName, dataUrl, 'image/png');
-    setCurrentFileName(saved.name);
-    setSaveName(saved.name);
-    updateWindowTitle(win.id, `${saved.name} - Paint`);
-    setStatusMessage(`Saved to ${saved.path}`);
-    retroAudio.playClick();
-  };
-
-  const handleQuickSaveDesktop = () => {
-    const baseName = currentFileName === 'untitled.png' ? 'Paint_Sketch.png' : currentFileName;
-    handleSaveToVfs(VFS_DESKTOP_PATH, baseName);
-  };
-
   const handleExportPng = () => {
     const canvas = mainCanvasRef.current;
     if (!canvas) return;
@@ -686,15 +708,11 @@ export function PaintApp({ window: win }: AppComponentProps) {
               {
                 label: 'New',
                 shortcut: 'Ctrl+N',
-                onSelect: () => {
-                  fillCanvasWhite(true);
-                  setCurrentFileName('untitled.png');
-                  updateWindowTitle(win.id, 'untitled - Paint');
-                  setStatusMessage('Created blank canvas.');
-                },
+                onSelect: handleNewCanvas,
               },
               {
                 label: 'Save to Desktop',
+                shortcut: 'Ctrl+S',
                 onSelect: handleQuickSaveDesktop,
               },
               {
@@ -820,11 +838,15 @@ export function PaintApp({ window: win }: AppComponentProps) {
               ref={mainCanvasRef}
               width={CANVAS_WIDTH}
               height={CANVAS_HEIGHT}
+              data-xp-context="app-handled"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerLeave={() => setCursorCoords(null)}
-              onContextMenu={(e) => e.preventDefault()}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
               className="block cursor-crosshair touch-none"
             />
             <canvas
@@ -865,11 +887,13 @@ export function PaintApp({ window: win }: AppComponentProps) {
             <button
               key={hex}
               type="button"
+              data-xp-context="app-handled"
               aria-label={`Color ${hex}`}
               title={`Left click: Primary ${hex} | Right click: Secondary`}
               onClick={() => setPrimaryColor(hex)}
               onContextMenu={(e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 setSecondaryColor(hex);
               }}
               className="xp-bevel-inset h-[15px] w-[16px] p-0"

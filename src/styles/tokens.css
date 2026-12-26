@@ -134,7 +134,12 @@
 
   /* Spacing & Geometry */
   --xp-taskbar-height: 30px;
+  --xp-taskbar-vertical-width: 112px;
   --xp-titlebar-height: 30px;
+  --xp-inset-top: 0px;
+  --xp-inset-right: 0px;
+  --xp-inset-bottom: 30px;
+  --xp-inset-left: 0px;
   --xp-radius-none: 0px;
   --xp-radius-sm: 2px;
   --xp-radius-default: 3px;
@@ -153,7 +158,10 @@
   --z-window-base: 100;
   --z-taskbar: 9000;
   --z-start-menu: 9100;
+  --z-alt-tab: 9400;
   --z-context-menu: 9500;
+  --z-power-modal: 9600;
+  --z-screensaver: 9700;
   --z-boot: 9900;
   --z-bsod: 9999;
 }

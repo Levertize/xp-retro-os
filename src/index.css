@@ -1,3 +1,4 @@
 @import 'tailwindcss';
 @import './styles/tokens.css';
 @import './styles/xp-chrome.css';
+@import './styles/xp-cursors.css';

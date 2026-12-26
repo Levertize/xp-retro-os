@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppComponentProps } from '../registryComponents';
 import { AppMenuBar, type MenuConfig } from '../../components/window/AppMenuBar';
+import { useContextMenuStore } from '../../stores/useContextMenuStore';
 import { useWindowStore } from '../../stores/useWindowStore';
 import { retroAudio } from '../../core/audio/retroAudio';
 
@@ -11,6 +12,18 @@ function formatCalcNumber(num: number): string {
   if (Object.is(num, -0)) return '0';
   const rounded = Number(num.toPrecision(12));
   return String(rounded);
+}
+
+function formatDisplayWithGrouping(raw: string, grouped: boolean): string {
+  if (!grouped) return raw;
+  if (!/^-?\d+(\.\d*)?$/.test(raw)) return raw;
+  const negative = raw.startsWith('-');
+  const unsigned = negative ? raw.slice(1) : raw;
+  const dotIdx = unsigned.indexOf('.');
+  const intPart = dotIdx === -1 ? unsigned : unsigned.slice(0, dotIdx);
+  const fracPart = dotIdx === -1 ? '' : unsigned.slice(dotIdx);
+  const groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${negative ? '-' : ''}${groupedInt}${fracPart}`;
 }
 
 function applyOperator(left: number, right: number, op: Operator): number | 'DIV_ZERO' {
@@ -28,6 +41,7 @@ function applyOperator(left: number, right: number, op: Operator): number | 'DIV
 
 export function CalculatorApp({ window: win }: AppComponentProps): React.ReactElement {
   const isActiveWindow = useWindowStore((s) => s.activeWindowId === win.id);
+  const openMenu = useContextMenuStore((s) => s.openMenu);
 
   const [display, setDisplay] = useState<string>('0');
   const [accumulator, setAccumulator] = useState<number | null>(null);
@@ -37,6 +51,7 @@ export function CalculatorApp({ window: win }: AppComponentProps): React.ReactEl
   const [lastOperand, setLastOperand] = useState<number | null>(null);
   const [memory, setMemory] = useState<number>(0);
   const [hasError, setHasError] = useState<boolean>(false);
+  const [digitGrouping, setDigitGrouping] = useState<boolean>(false);
   const [aboutOpen, setAboutOpen] = useState<boolean>(false);
 
   const clearAll = useCallback(() => {
@@ -337,7 +352,18 @@ export function CalculatorApp({ window: win }: AppComponentProps): React.ReactEl
       },
       {
         label: 'View',
-        items: [{ label: 'Standard', checked: true, onSelect: () => {} }],
+        items: [
+          { label: 'Standard', checked: true, onSelect: () => {} },
+          { type: 'separator' },
+          {
+            label: 'Digit Grouping',
+            checked: digitGrouping,
+            onSelect: () => {
+              retroAudio.playClick();
+              setDigitGrouping((prev) => !prev);
+            },
+          },
+        ],
       },
       {
         label: 'Help',
@@ -352,8 +378,43 @@ export function CalculatorApp({ window: win }: AppComponentProps): React.ReactEl
         ],
       },
     ],
-    [handleCopy, handlePaste],
+    [digitGrouping, handleCopy, handlePaste],
   );
+
+  const formattedDisplay = useMemo(
+    () => formatDisplayWithGrouping(display, digitGrouping),
+    [digitGrouping, display],
+  );
+
+  const handleDisplayContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openMenu(event.clientX, event.clientY, [
+      {
+        id: 'calc-ctx-copy',
+        label: 'Copy',
+        shortcut: 'Ctrl+C',
+        onSelect: () => void handleCopy(),
+      },
+      {
+        id: 'calc-ctx-paste',
+        label: 'Paste',
+        shortcut: 'Ctrl+V',
+        onSelect: () => void handlePaste(),
+      },
+      { type: 'separator', id: 'calc-ctx-sep' },
+      {
+        id: 'calc-ctx-clear',
+        label: 'Clear',
+        shortcut: 'Esc',
+        onSelect: () => {
+          retroAudio.playClick();
+          clearAll();
+        },
+      },
+    ]);
+  };
 
   const clickAction = (fn: () => void) => () => {
     retroAudio.playClick();
@@ -383,13 +444,15 @@ export function CalculatorApp({ window: win }: AppComponentProps): React.ReactEl
       <div className="flex flex-1 flex-col gap-2.5 p-2.5">
         {/* Recessed White Numeric Display */}
         <div
+          data-xp-context="app-handled"
+          onContextMenu={handleDisplayContextMenu}
           className="xp-bevel-inset tabular-nums flex h-[32px] items-center justify-end overflow-hidden bg-[#FFFFFF] px-2.5 text-right text-[16px] font-bold text-[#111318]"
           style={{ fontFamily: 'var(--font-mono)' }}
           role="status"
           aria-live="polite"
           aria-label="Calculator display"
         >
-          <span className="truncate">{display}</span>
+          <span className="truncate">{formattedDisplay}</span>
         </div>
 
         {/* Memory Indicator + Backspace / CE / C Row */}

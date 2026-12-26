@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppComponentProps } from '@/apps/registryComponents';
 import { DesktopWallpaper } from '@/components/desktop/BlissWallpaper';
+import { ScreenSaverCanvas } from '@/components/desktop/ScreenSaverOverlay';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { retroAudio } from '@/core/audio/retroAudio';
 import { probeImageDimensions } from '@/core/vfs/wallpaperDb';
@@ -8,14 +9,16 @@ import { useSystemStore } from '@/stores/useSystemStore';
 import { useVfsStore } from '@/stores/useVfsStore';
 import { useWindowStore } from '@/stores/useWindowStore';
 import type {
+  CursorStyle,
   CustomWallpaperMeta,
   LunaTheme,
   PresetWallpaperId,
+  ScreenSaverId,
   WallpaperId,
   WallpaperPosition,
 } from '@/types/os';
 
-type DisplayTab = 'themes' | 'desktop' | 'appearance' | 'settings';
+type DisplayTab = 'themes' | 'desktop' | 'screen-saver' | 'appearance' | 'settings';
 
 interface ThemeOption {
   id: LunaTheme;
@@ -72,6 +75,13 @@ const POSITION_OPTIONS: ReadonlyArray<{ id: WallpaperPosition; label: string }> 
   { id: 'tile', label: 'Tile' },
 ];
 
+const SCREENSAVER_OPTIONS: ReadonlyArray<{ id: ScreenSaverId; label: string }> = [
+  { id: 'none', label: '(None)' },
+  { id: 'starfield', label: '3D Starfield' },
+  { id: 'mystify', label: 'Mystify' },
+  { id: 'marquee', label: 'Marquee' },
+];
+
 function formatFileSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return '';
   if (bytes < 1024) return `${bytes} B`;
@@ -83,52 +93,69 @@ function MonitorPreview({
   theme,
   wallpaper,
   position,
+  showScreenSaver = false,
+  screenSaverMode = 'none',
+  screenSaverText = 'Windows XP Portfolio',
 }: {
   theme: LunaTheme;
   wallpaper: WallpaperId;
   position: WallpaperPosition;
+  showScreenSaver?: boolean;
+  screenSaverMode?: ScreenSaverId;
+  screenSaverText?: string;
 }) {
   const themeMeta = THEME_OPTIONS.find((t) => t.id === theme) ?? THEME_OPTIONS[0];
   const titleTextColor = theme === 'silver' ? '#191B24' : '#FFFFFF';
+  const showingLiveSaver = showScreenSaver && screenSaverMode !== 'none';
 
   return (
     <div className="flex flex-col items-center py-2">
       {/* Classic Beige CRT Monitor Bezel */}
       <div className="xp-bevel-outset relative rounded-[8px] bg-[#D8D4C8] p-3 pb-4 shadow-[0_2px_4px_rgba(0,0,0,0.2)]">
         <div className="xp-bevel-inset relative h-[126px] w-[196px] overflow-hidden bg-[#1D2430]">
-          <DesktopWallpaper wallpaper={wallpaper} position={position} />
+          {showingLiveSaver ? (
+            <ScreenSaverCanvas
+              mode={screenSaverMode}
+              text={screenSaverText}
+              preview
+            />
+          ) : (
+            <>
+              <DesktopWallpaper wallpaper={wallpaper} position={position} />
 
-          {/* Mini Window Preview inside CRT */}
-          <div
-            className="absolute top-3 left-4 w-[132px] overflow-hidden rounded-t-[4px] border border-[#003399]/60 shadow-[1px_2px_4px_rgba(0,0,0,0.35)]"
-            style={{ backgroundColor: themeMeta.surfaceHex }}
-          >
-            <div
-              className="flex h-[15px] items-center justify-between px-1.5 text-[8px] font-bold"
-              style={{ background: themeMeta.titleBarCss, color: titleTextColor }}
-            >
-              <span>Active Window</span>
-              <span className="inline-block h-[9px] w-[9px] rounded-[1px] bg-[#D94A27]" />
-            </div>
-            <div className="space-y-1 p-1.5">
-              <div className="h-[6px] w-3/4 bg-[#ACA899]/50" />
-              <div className="h-[22px] w-full border border-[#7F9DB9] bg-white" />
-              <div className="flex justify-end">
-                <span className="inline-block h-[10px] w-[26px] border border-[#003C74] bg-[#ECE9D8]" />
+              {/* Mini Window Preview inside CRT */}
+              <div
+                className="absolute top-3 left-4 w-[132px] overflow-hidden rounded-t-[4px] border border-[#003399]/60 shadow-[1px_2px_4px_rgba(0,0,0,0.35)]"
+                style={{ backgroundColor: themeMeta.surfaceHex }}
+              >
+                <div
+                  className="flex h-[15px] items-center justify-between px-1.5 text-[8px] font-bold"
+                  style={{ background: themeMeta.titleBarCss, color: titleTextColor }}
+                >
+                  <span>Active Window</span>
+                  <span className="inline-block h-[9px] w-[9px] rounded-[1px] bg-[#D94A27]" />
+                </div>
+                <div className="space-y-1 p-1.5">
+                  <div className="h-[6px] w-3/4 bg-[#ACA899]/50" />
+                  <div className="h-[22px] w-full border border-[#7F9DB9] bg-white" />
+                  <div className="flex justify-end">
+                    <span className="inline-block h-[10px] w-[26px] border border-[#003C74] bg-[#ECE9D8]" />
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          {/* Mini Taskbar inside CRT */}
-          <div
-            className="absolute inset-x-0 bottom-0 flex h-[13px] items-center justify-between"
-            style={{ background: themeMeta.taskbarCss }}
-          >
-            <span className="inline-flex h-full items-center rounded-r-[6px] bg-[#3C9E28] px-1.5 text-[7px] font-bold italic text-white">
-              start
-            </span>
-            <span className="h-full w-[26px] bg-[#1290E8]/80" />
-          </div>
+              {/* Mini Taskbar inside CRT */}
+              <div
+                className="absolute inset-x-0 bottom-0 flex h-[13px] items-center justify-between"
+                style={{ background: themeMeta.taskbarCss }}
+              >
+                <span className="inline-flex h-full items-center rounded-r-[6px] bg-[#3C9E28] px-1.5 text-[7px] font-bold italic text-white">
+                  start
+                </span>
+                <span className="h-full w-[26px] bg-[#1290E8]/80" />
+              </div>
+            </>
+          )}
         </div>
 
         {/* Power LED */}
@@ -150,10 +177,19 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
   const currentWallpaper = useSystemStore((s) => s.wallpaper);
   const currentPosition = useSystemStore((s) => s.wallpaperPosition);
   const currentMeta = useSystemStore((s) => s.customWallpaperMeta);
+  const currentCursorStyle = useSystemStore((s) => s.cursorStyle);
+  const currentScreenSaver = useSystemStore((s) => s.screenSaverType);
+  const currentScreenSaverWait = useSystemStore((s) => s.screenSaverWaitMinutes);
+  const currentScreenSaverText = useSystemStore((s) => s.screenSaverText);
   const setTheme = useSystemStore((s) => s.setTheme);
   const setWallpaper = useSystemStore((s) => s.setWallpaper);
   const setRawWallpaperFile = useSystemStore((s) => s.setRawWallpaperFile);
   const setWallpaperPosition = useSystemStore((s) => s.setWallpaperPosition);
+  const setCursorStyle = useSystemStore((s) => s.setCursorStyle);
+  const setScreenSaverType = useSystemStore((s) => s.setScreenSaverType);
+  const setScreenSaverWaitMinutes = useSystemStore((s) => s.setScreenSaverWaitMinutes);
+  const setScreenSaverText = useSystemStore((s) => s.setScreenSaverText);
+  const setScreenSaverActive = useSystemStore((s) => s.setScreenSaverActive);
   const restoreDefaults = useSystemStore((s) => s.restoreDefaults);
 
   const vfsNodes = useVfsStore((s) => s.nodes);
@@ -165,10 +201,26 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewBlobUrlRef = useRef<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<DisplayTab>('desktop');
+  const [activeTab, setActiveTab] = useState<DisplayTab>(() => {
+    const requested = win.params?.tab;
+    if (
+      requested === 'themes' ||
+      requested === 'desktop' ||
+      requested === 'screen-saver' ||
+      requested === 'appearance' ||
+      requested === 'settings'
+    ) {
+      return requested;
+    }
+    return 'desktop';
+  });
   const [draftTheme, setDraftTheme] = useState<LunaTheme>(currentTheme);
   const [draftWallpaper, setDraftWallpaper] = useState<WallpaperId>(currentWallpaper);
   const [draftPosition, setDraftPosition] = useState<WallpaperPosition>(currentPosition);
+  const [draftCursorStyle, setDraftCursorStyle] = useState<CursorStyle>(currentCursorStyle);
+  const [draftScreenSaver, setDraftScreenSaver] = useState<ScreenSaverId>(currentScreenSaver);
+  const [draftScreenSaverWait, setDraftScreenSaverWait] = useState<number>(currentScreenSaverWait);
+  const [draftScreenSaverText, setDraftScreenSaverText] = useState<string>(currentScreenSaverText);
   const [draftRawFile, setDraftRawFile] = useState<File | null>(null);
   const [draftMeta, setDraftMeta] = useState<CustomWallpaperMeta | null>(currentMeta);
   const [uploadError, setUploadError] = useState<string>('');
@@ -209,6 +261,10 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
     draftTheme !== currentTheme ||
     draftWallpaper !== currentWallpaper ||
     draftPosition !== currentPosition ||
+    draftCursorStyle !== currentCursorStyle ||
+    draftScreenSaver !== currentScreenSaver ||
+    draftScreenSaverWait !== currentScreenSaverWait ||
+    draftScreenSaverText !== currentScreenSaverText ||
     draftRawFile !== null;
 
   const handleBrowseFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -246,6 +302,10 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
   const applyChanges = async () => {
     setTheme(draftTheme);
     setWallpaperPosition(draftPosition);
+    setCursorStyle(draftCursorStyle);
+    setScreenSaverType(draftScreenSaver);
+    setScreenSaverWaitMinutes(draftScreenSaverWait);
+    setScreenSaverText(draftScreenSaverText.trim() || 'Windows XP Portfolio');
 
     if (draftRawFile) {
       const persistedUrl = await setRawWallpaperFile(draftRawFile, draftRawFile.name);
@@ -260,6 +320,15 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
     }
 
     retroAudio.playClick();
+  };
+
+  const handlePreviewScreenSaver = () => {
+    if (draftScreenSaver === 'none') return;
+    setScreenSaverType(draftScreenSaver);
+    setScreenSaverWaitMinutes(draftScreenSaverWait);
+    setScreenSaverText(draftScreenSaverText.trim() || 'Windows XP Portfolio');
+    retroAudio.playClick();
+    setScreenSaverActive(true);
   };
 
   const handleOk = async () => {
@@ -279,6 +348,10 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
     setDraftTheme('luna-blue');
     setDraftWallpaper('bliss');
     setDraftPosition('fill');
+    setDraftCursorStyle('xp');
+    setDraftScreenSaver('starfield');
+    setDraftScreenSaverWait(5);
+    setDraftScreenSaverText('Windows XP Portfolio');
     setDraftRawFile(null);
     setDraftMeta(null);
     setConfirmReset(false);
@@ -289,6 +362,7 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
   const tabs: Array<{ id: DisplayTab; label: string }> = [
     { id: 'themes', label: 'Themes' },
     { id: 'desktop', label: 'Desktop' },
+    { id: 'screen-saver', label: 'Screen Saver' },
     { id: 'appearance', label: 'Appearance' },
     { id: 'settings', label: 'Settings' },
   ];
@@ -311,7 +385,7 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
               role="tab"
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`xp-tab ${activeTab === tab.id ? 'xp-tab--active' : ''}`}
+              className={`xp-tab whitespace-nowrap px-2.5 ${activeTab === tab.id ? 'xp-tab--active' : ''}`}
             >
               {tab.label}
             </button>
@@ -323,6 +397,9 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
             theme={draftTheme}
             wallpaper={draftWallpaper}
             position={draftPosition}
+            showScreenSaver={activeTab === 'screen-saver'}
+            screenSaverMode={draftScreenSaver}
+            screenSaverText={draftScreenSaverText}
           />
 
           {activeTab === 'themes' && (
@@ -536,11 +613,86 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
             </div>
           )}
 
+          {activeTab === 'screen-saver' && (
+            <div className="mt-2 space-y-3 text-[12px]">
+              <fieldset className="xp-fieldset space-y-3">
+                <legend>Screen saver</legend>
+
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label="Screen saver selection"
+                    value={draftScreenSaver}
+                    onChange={(e) => setDraftScreenSaver(e.target.value as ScreenSaverId)}
+                    className="xp-select flex-1"
+                  >
+                    {SCREENSAVER_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    disabled={draftScreenSaver === 'none'}
+                    onClick={handlePreviewScreenSaver}
+                    className="xp-button min-w-[78px]"
+                  >
+                    Preview
+                  </button>
+                </div>
+
+                {draftScreenSaver === 'marquee' && (
+                  <label className="block space-y-1">
+                    <span className="font-bold">Marquee text:</span>
+                    <input
+                      type="text"
+                      maxLength={64}
+                      value={draftScreenSaverText}
+                      onChange={(e) => setDraftScreenSaverText(e.target.value)}
+                      placeholder="Windows XP Portfolio"
+                      className="xp-input w-full"
+                    />
+                  </label>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label className="flex items-center gap-2">
+                    <span>Wait:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={60}
+                      value={draftScreenSaverWait}
+                      onChange={(e) => {
+                        const parsed = Number(e.target.value);
+                        if (Number.isFinite(parsed)) {
+                          setDraftScreenSaverWait(Math.max(1, Math.min(60, Math.round(parsed))));
+                        }
+                      }}
+                      className="xp-input w-[58px] text-right tabular-nums"
+                    />
+                    <span>minutes</span>
+                  </label>
+
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--xp-ink-muted)]">
+                    <XpIcon name="screen-saver" size={16} />
+                    <span>Live CRT preview</span>
+                  </span>
+                </div>
+              </fieldset>
+
+              <p className="m-0 text-[11px] text-[var(--xp-ink-muted)]">
+                Activates automatically after inactivity on the desktop. Move the mouse or press any key to return.
+              </p>
+            </div>
+          )}
+
           {activeTab === 'appearance' && (
             <div className="mt-2 space-y-3 text-[12px]">
               <fieldset className="xp-fieldset">
                 <legend>Color Scheme</legend>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {THEME_OPTIONS.map((opt) => {
                     const checked = draftTheme === opt.id;
                     return (
@@ -571,6 +723,39 @@ export function DisplayPropertiesApp({ window: win }: AppComponentProps) {
                             />
                           ))}
                         </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset className="xp-fieldset">
+                <legend>Mouse Pointers</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: 'xp', label: 'Windows XP Classic' },
+                      { id: 'system', label: 'System Default' },
+                    ] as const
+                  ).map((opt) => {
+                    const checked = draftCursorStyle === opt.id;
+                    return (
+                      <label
+                        key={opt.id}
+                        className={[
+                          'flex items-center gap-2 border px-2.5 py-1.5',
+                          checked
+                            ? 'border-[var(--xp-primary)] bg-[#EEF4FC]'
+                            : 'border-[var(--xp-surface-dim)] bg-white',
+                        ].join(' ')}
+                      >
+                        <input
+                          type="radio"
+                          name="xp-cursor-style"
+                          checked={checked}
+                          onChange={() => setDraftCursorStyle(opt.id)}
+                        />
+                        <span className="font-bold">{opt.label}</span>
                       </label>
                     );
                   })}

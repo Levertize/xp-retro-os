@@ -4,8 +4,9 @@ import { AppMenuBar, type MenuConfig } from '../../components/window/AppMenuBar'
 import { XpIcon } from '../../components/icons/XpIcons';
 import { useWindowStore } from '../../stores/useWindowStore';
 import { useSystemStore } from '../../stores/useSystemStore';
+import { useContextMenuStore } from '../../stores/useContextMenuStore';
 import { retroAudio } from '../../core/audio/retroAudio';
-import type { AppId } from '../../types/os';
+import type { AppId, ContextMenuEntry } from '../../types/os';
 
 type TaskTabId = 'applications' | 'processes' | 'performance';
 
@@ -22,6 +23,11 @@ const PROCESS_NAMES: Record<AppId, { exe: string; baseMemKb: number }> = {
   'task-manager': { exe: 'taskmgr.exe', baseMemKb: 5840 },
   run: { exe: 'rundll32.exe', baseMemKb: 3120 },
   calculator: { exe: 'calc.exe', baseMemKb: 3480 },
+  'volume-mixer': { exe: 'sndvol32.exe', baseMemKb: 4120 },
+  'network-status': { exe: 'ncpa.cpl', baseMemKb: 4680 },
+  'date-time': { exe: 'timedate.cpl', baseMemKb: 3960 },
+  'file-properties': { exe: 'shell32.dll', baseMemKb: 5240 },
+  'taskbar-properties': { exe: 'taskbar.cpl', baseMemKb: 4410 },
 };
 
 interface ProcessRow {
@@ -56,6 +62,10 @@ export function TaskManagerApp({ window: win }: AppComponentProps): React.ReactE
   const restoreWindow = useWindowStore((s) => s.restoreWindow);
   const openApp = useWindowStore((s) => s.openApp);
   const activeUser = useSystemStore((s) => s.activeUser);
+  const setActiveModal = useSystemStore((s) => s.setActiveModal);
+  const setBootStage = useSystemStore((s) => s.setBootStage);
+  const endAllProcesses = useWindowStore((s) => s.endAllProcesses);
+  const openContextMenu = useContextMenuStore((s) => s.openMenu);
 
   const [activeTab, setActiveTab] = useState<TaskTabId>('applications');
   const [selectedWindowId, setSelectedWindowId] = useState<string | null>(null);
@@ -242,6 +252,34 @@ export function TaskManagerApp({ window: win }: AppComponentProps): React.ReactE
         ],
       },
       {
+        label: 'Shut Down',
+        items: [
+          {
+            label: 'Turn Off...',
+            onSelect: () => {
+              retroAudio.playClick();
+              setActiveModal('turn-off');
+            },
+          },
+          {
+            label: 'Restart',
+            onSelect: () => {
+              retroAudio.playShutdown();
+              endAllProcesses();
+              setBootStage('bios');
+            },
+          },
+          { type: 'separator' },
+          {
+            label: `Log Off ${activeUser}`,
+            onSelect: () => {
+              retroAudio.playClick();
+              setActiveModal('log-off');
+            },
+          },
+        ],
+      },
+      {
         label: 'Help',
         items: [
           {
@@ -254,7 +292,18 @@ export function TaskManagerApp({ window: win }: AppComponentProps): React.ReactE
         ],
       },
     ],
-    [activeTab, closeWindow, handleNewTask, sampleTelemetry, telemetryPaused, win.id],
+    [
+      activeTab,
+      activeUser,
+      closeWindow,
+      endAllProcesses,
+      handleNewTask,
+      sampleTelemetry,
+      setActiveModal,
+      setBootStage,
+      telemetryPaused,
+      win.id,
+    ],
   );
 
   const cpuBarsActive = Math.round((currentCpu / 100) * 14);
@@ -332,7 +381,35 @@ export function TaskManagerApp({ window: win }: AppComponentProps): React.ReactE
                       return (
                         <tr
                           key={item.id}
+                          data-xp-context="app-handled"
                           onClick={() => setSelectedWindowId(item.id)}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedWindowId(item.id);
+                            const entries: ContextMenuEntry[] = [
+                              {
+                                id: 'tm-switch',
+                                label: 'Switch To',
+                                onSelect: () => {
+                                  retroAudio.playClick();
+                                  restoreWindow(item.id);
+                                  focusWindow(item.id);
+                                },
+                              },
+                              { type: 'separator', id: 'tm-sep-1' },
+                              {
+                                id: 'tm-end',
+                                label: 'End Task',
+                                danger: true,
+                                onSelect: () => {
+                                  retroAudio.playClick();
+                                  closeWindow(item.id);
+                                },
+                              },
+                            ];
+                            openContextMenu(e.clientX, e.clientY, entries);
+                          }}
                           onDoubleClick={() => {
                             retroAudio.playClick();
                             restoreWindow(item.id);
@@ -412,9 +489,47 @@ export function TaskManagerApp({ window: win }: AppComponentProps): React.ReactE
                       return (
                         <tr
                           key={row.id}
+                          data-xp-context="app-handled"
                           onClick={() => {
                             setSelectedProcessId(row.id);
                             setProcessError(null);
+                          }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedProcessId(row.id);
+                            setProcessError(null);
+                            const entries: ContextMenuEntry[] = [
+                              {
+                                id: 'tm-proc-switch',
+                                label: 'Switch To Window',
+                                disabled: !row.windowId,
+                                onSelect: () => {
+                                  if (!row.windowId) return;
+                                  retroAudio.playClick();
+                                  restoreWindow(row.windowId);
+                                  focusWindow(row.windowId);
+                                },
+                              },
+                              { type: 'separator', id: 'tm-proc-sep' },
+                              {
+                                id: 'tm-proc-end',
+                                label: 'End Process',
+                                danger: true,
+                                onSelect: () => {
+                                  if (row.protectedSystem || !row.windowId) {
+                                    retroAudio.playError();
+                                    setProcessError(
+                                      `Cannot terminate critical system process '${row.imageName}'.`,
+                                    );
+                                    return;
+                                  }
+                                  retroAudio.playClick();
+                                  closeWindow(row.windowId);
+                                },
+                              },
+                            ];
+                            openContextMenu(e.clientX, e.clientY, entries);
                           }}
                           className={
                             isSelected

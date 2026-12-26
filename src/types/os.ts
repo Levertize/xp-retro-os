@@ -10,7 +10,12 @@ export type AppId =
   | 'display-properties'
   | 'task-manager'
   | 'run'
-  | 'calculator';
+  | 'calculator'
+  | 'volume-mixer'
+  | 'network-status'
+  | 'date-time'
+  | 'file-properties'
+  | 'taskbar-properties';
 
 export type IconKey =
   | 'my-computer'
@@ -46,7 +51,18 @@ export type IconKey =
   | 'search'
   | 'back'
   | 'forward'
-  | 'up';
+  | 'up'
+  | 'network-disconnected'
+  | 'volume-mixer'
+  | 'clock-calendar'
+  | 'show-desktop'
+  | 'screen-saver'
+  | 'properties'
+  | 'bios-chip'
+  | 'standby'
+  | 'restart'
+  | 'history'
+  | 'favorites';
 
 export type LunaTheme = 'luna-blue' | 'olive-green' | 'silver';
 
@@ -66,13 +82,61 @@ export type WallpaperId =
   | `data:image/${string}`
   | `blob:${string}`;
 
-export type BootStage = 'bios' | 'loading' | 'login' | 'desktop';
+export type BootStage =
+  | 'bios'
+  | 'bios-setup'
+  | 'boot-menu'
+  | 'loading'
+  | 'login'
+  | 'desktop';
+
+export type BootMode = 'normal' | 'safe' | 'safe-cmd';
 
 export type UserAccount = 'Recruiter' | 'Guest';
+
+export type TaskbarEdge = 'bottom' | 'top' | 'left' | 'right';
+
+export type CursorStyle = 'xp' | 'system';
+
+export type ScreenSaverId = 'none' | 'starfield' | 'mystify' | 'marquee';
+
+export type SystemModalId = null | 'turn-off' | 'log-off';
+
+export type ClockFormat = '12h' | '24h';
+
+export interface BiosSettings {
+  quickBoot: boolean;
+  bootSound: boolean;
+  defaultTheme: LunaTheme;
+  bootPriority: BootMode;
+}
+
+export type VfsClipboard = {
+  mode: 'cut' | 'copy';
+  paths: string[];
+} | null;
+
+export type ContextMenuEntry =
+  | {
+      type?: 'item';
+      id: string;
+      label: string;
+      shortcut?: string;
+      disabled?: boolean;
+      checked?: boolean;
+      danger?: boolean;
+      onSelect: () => void;
+    }
+  | {
+      type: 'separator';
+      id: string;
+    };
 
 export interface WindowParams {
   filePath?: string;
   folderPath?: string;
+  initialPath?: string;
+  targetPath?: string;
   url?: string;
   projectId?: string;
   tab?: string;
@@ -104,8 +168,14 @@ export type VfsNodeType = 'folder' | 'file';
 export type VfsMimeType =
   | 'text/plain'
   | 'text/markdown'
+  | 'application/json'
   | 'image/png'
   | 'image/jpeg'
+  | 'image/webp'
+  | 'image/gif'
+  | 'image/avif'
+  | 'image/bmp'
+  | 'image/svg+xml'
   | 'application/x-shortcut'
   | 'application/octet-stream';
 
@@ -122,10 +192,12 @@ export interface VfsNode {
   createdAt: number;
   updatedAt: number;
   readOnly?: boolean;
+  hidden?: boolean;
   targetAppId?: AppId;
   targetParams?: WindowParams;
   inRecycleBin?: boolean;
   originalParentPath?: string;
+  originalName?: string;
 }
 
 export interface AppDefinition {
