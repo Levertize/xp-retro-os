@@ -1,0 +1,33 @@
+import type { ComponentType } from 'react';
+import { AboutMeApp } from '@/apps/about-me/AboutMeApp';
+import { CalculatorApp } from '@/apps/calculator/CalculatorApp';
+import { CmdApp } from '@/apps/cmd/CmdApp';
+import { DisplayPropertiesApp } from '@/apps/display-properties/DisplayPropertiesApp';
+import { ExplorerApp } from '@/apps/explorer/ExplorerApp';
+import { Ie6App } from '@/apps/ie6/Ie6App';
+import { MinesweeperApp } from '@/apps/minesweeper/MinesweeperApp';
+import { NotepadApp } from '@/apps/notepad/NotepadApp';
+import { PaintApp } from '@/apps/paint/PaintApp';
+import { RunDialogApp } from '@/apps/run/RunDialogApp';
+import { TaskManagerApp } from '@/apps/task-manager/TaskManagerApp';
+import { WinampApp } from '@/apps/winamp/WinampApp';
+import type { AppId, WindowState } from '@/types/os';
+
+export interface AppComponentProps {
+  window: WindowState;
+}
+
+export const APP_COMPONENTS: Record<AppId, ComponentType<AppComponentProps>> = {
+  'about-me': AboutMeApp,
+  explorer: ExplorerApp,
+  notepad: NotepadApp,
+  cmd: CmdApp,
+  paint: PaintApp,
+  minesweeper: MinesweeperApp,
+  winamp: WinampApp,
+  ie6: Ie6App,
+  'display-properties': DisplayPropertiesApp,
+  'task-manager': TaskManagerApp,
+  run: RunDialogApp,
+  calculator: CalculatorApp,
+};

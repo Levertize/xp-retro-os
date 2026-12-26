@@ -1,0 +1,348 @@
+/* Windows XP Luna Design System Tokens
+ * Authentic 2001-2005 skeuomorphic tokens for Luna Blue, Olive Green, and Silver themes.
+ * Zero glassmorphism, zero backdrop-blur.
+ */
+
+:root,
+[data-theme='luna-blue'] {
+  /* Core Luna Blue Palette */
+  --xp-primary: #0054e3;
+  --xp-primary-dark: #003faf;
+  --xp-primary-deep: #003bb5;
+  --xp-primary-light: #3d95ff;
+  --xp-on-primary: #ffffff;
+
+  /* Start Button Meadow Green */
+  --xp-start-top: #50b63a;
+  --xp-start-mid: #3c9e28;
+  --xp-start-bottom: #2a7b1c;
+  --xp-start-hover-top: #5cc446;
+  --xp-start-hover-mid: #46ad31;
+  --xp-start-hover-bottom: #318a21;
+  --xp-start-active-top: #2b7b1d;
+  --xp-start-active-mid: #246c17;
+  --xp-start-active-bottom: #1d5912;
+  --xp-start-border: #1e5714;
+  --xp-start-text: #ffffff;
+
+  /* Window Title Bar Gradients */
+  --xp-titlebar-active: linear-gradient(
+    180deg,
+    #3d95ff 0%,
+    #1b72f3 10%,
+    #0054e3 50%,
+    #0047cc 88%,
+    #003bb5 100%
+  );
+  --xp-titlebar-inactive: linear-gradient(
+    180deg,
+    #9db5ea 0%,
+    #86a2e2 15%,
+    #7a96df 55%,
+    #6c88d2 100%
+  );
+  --xp-titlebar-text-active: #ffffff;
+  --xp-titlebar-text-inactive: #e4ecff;
+  --xp-titlebar-shadow-active: 1px 1px 1px rgba(0, 20, 80, 0.7);
+  --xp-titlebar-shadow-inactive: none;
+  --xp-frame-active: #0054e3;
+  --xp-frame-active-outer: #003399;
+  --xp-frame-inactive: #7a96df;
+  --xp-frame-inactive-outer: #5c75b8;
+
+  /* Taskbar & System Tray */
+  --xp-taskbar-bg: linear-gradient(
+    180deg,
+    #3f8cf3 0%,
+    #245edc 10%,
+    #2056cf 50%,
+    #1941a5 92%,
+    #16378c 100%
+  );
+  --xp-taskbar-text: #ffffff;
+  --xp-taskbtn-bg: linear-gradient(180deg, #4b8ff7 0%, #3678eb 45%, #2763d4 100%);
+  --xp-taskbtn-hover: linear-gradient(180deg, #5da0ff 0%, #4486f5 45%, #306ee0 100%);
+  --xp-taskbtn-active: linear-gradient(180deg, #1b43a8 0%, #1c4db8 45%, #2259c9 100%);
+  --xp-taskbtn-border: #173c96;
+  --xp-tray-bg: linear-gradient(
+    180deg,
+    #1b9bf0 0%,
+    #1290e8 15%,
+    #0e80d8 55%,
+    #0970c6 100%
+  );
+  --xp-tray-border: #0a5fa8;
+  --xp-tray-highlight: #3ab2ff;
+  --xp-tray-text: #ffffff;
+
+  /* Classic XP Surfaces */
+  --xp-surface: #ece9d8;
+  --xp-surface-dim: #d4d0c8;
+  --xp-surface-bright: #f5f4ea;
+  --xp-surface-lowest: #ffffff;
+  --xp-surface-low: #f7f6f0;
+  --xp-surface-high: #e2dfcd;
+
+  /* Ink & Semantic Accents */
+  --xp-ink: #191b24;
+  --xp-ink-muted: #434655;
+  --xp-ink-disabled: #8c8a7e;
+  --xp-desktop-bg: #3a6ea5;
+  --xp-selection-bg: #316ac5;
+  --xp-selection-text: #ffffff;
+  --xp-orange-accent: #ff7a00;
+  --xp-close-red: #d94a27;
+  --xp-close-red-dark: #a62c12;
+  --xp-error: #ba1a1a;
+  --xp-warning: #c87a00;
+
+  /* 3D Bevels & Input Outlines */
+  --xp-bevel-light: #ffffff;
+  --xp-bevel-mid: #f1efe2;
+  --xp-bevel-shadow: #aca899;
+  --xp-bevel-dark: #716f64;
+  --xp-input-border: #7f9db9;
+  --xp-focus-ring: #0054e3;
+  --xp-btn-border: #003c74;
+
+  /* Elevation Shadows */
+  --xp-shadow-active: 2px 4px 12px rgba(0, 0, 0, 0.35);
+  --xp-shadow-inactive: 1px 2px 6px rgba(0, 0, 0, 0.2);
+  --xp-shadow-menu: 2px 3px 6px rgba(0, 0, 0, 0.32);
+
+  /* Typography */
+  --font-ui: 'PT Sans', Tahoma, Geneva, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'PT Sans', Tahoma, sans-serif;
+  --font-mono: 'Fragment Mono', 'Lucida Console', monospace;
+
+  --text-display-lg: 28px;
+  --leading-display-lg: 34px;
+  --text-headline-md: 16px;
+  --leading-headline-md: 22px;
+  --text-title-bar: 13px;
+  --leading-title-bar: 18px;
+  --text-body-md: 13px;
+  --leading-body-md: 18px;
+  --text-body-sm: 12px;
+  --leading-body-sm: 16px;
+  --text-label-lg: 13px;
+  --leading-label-lg: 18px;
+  --text-label-sm: 12px;
+  --leading-label-sm: 14px;
+  --text-mono-md: 12px;
+  --leading-mono-md: 18px;
+
+  /* Spacing & Geometry */
+  --xp-taskbar-height: 30px;
+  --xp-titlebar-height: 30px;
+  --xp-radius-none: 0px;
+  --xp-radius-sm: 2px;
+  --xp-radius-default: 3px;
+  --xp-radius-md: 6px;
+  --xp-radius-lg: 8px;
+
+  /* Motion */
+  --motion-button-press: 80ms linear;
+  --motion-menu-open: 120ms ease-out;
+  --motion-window-focus: 150ms ease-out;
+
+  /* Z-Index Scale */
+  --z-wallpaper: 0;
+  --z-desktop-icons: 10;
+  --z-marquee: 20;
+  --z-window-base: 100;
+  --z-taskbar: 9000;
+  --z-start-menu: 9100;
+  --z-context-menu: 9500;
+  --z-boot: 9900;
+  --z-bsod: 9999;
+}
+
+/* Olive Green Luna Variant */
+[data-theme='olive-green'] {
+  --xp-primary: #6e8243;
+  --xp-primary-dark: #5b6e32;
+  --xp-primary-deep: #4c5d29;
+  --xp-primary-light: #a5bd68;
+  --xp-on-primary: #ffffff;
+
+  --xp-titlebar-active: linear-gradient(
+    180deg,
+    #b6cc7c 0%,
+    #a5bd68 12%,
+    #6e8243 55%,
+    #5f7238 88%,
+    #566832 100%
+  );
+  --xp-titlebar-inactive: linear-gradient(
+    180deg,
+    #cfd9b6 0%,
+    #bac69b 20%,
+    #a5b384 60%,
+    #95a374 100%
+  );
+  --xp-titlebar-text-active: #ffffff;
+  --xp-titlebar-text-inactive: #f3f6ea;
+  --xp-titlebar-shadow-active: 1px 1px 1px rgba(40, 52, 16, 0.7);
+  --xp-frame-active: #6e8243;
+  --xp-frame-active-outer: #495a27;
+  --xp-frame-inactive: #a5b384;
+  --xp-frame-inactive-outer: #808d62;
+
+  --xp-taskbar-bg: linear-gradient(
+    180deg,
+    #a8bd72 0%,
+    #748b44 12%,
+    #677d3b 52%,
+    #596c32 92%,
+    #4c5c29 100%
+  );
+  --xp-taskbar-text: #ffffff;
+  --xp-taskbtn-bg: linear-gradient(180deg, #98ae62 0%, #7d944b 48%, #687d3b 100%);
+  --xp-taskbtn-hover: linear-gradient(180deg, #a7bd70 0%, #8ba357 48%, #758c44 100%);
+  --xp-taskbtn-active: linear-gradient(180deg, #54662e 0%, #5f7335 50%, #6b803d 100%);
+  --xp-taskbtn-border: #495927;
+  --xp-tray-bg: linear-gradient(
+    180deg,
+    #9db36a 0%,
+    #8ea45b 18%,
+    #7b914c 58%,
+    #6b7e40 100%
+  );
+  --xp-tray-border: #556632;
+  --xp-tray-highlight: #c3d693;
+  --xp-tray-text: #ffffff;
+
+  --xp-surface: #ece9d8;
+  --xp-selection-bg: #6e8243;
+  --xp-input-border: #8b9a67;
+  --xp-focus-ring: #5b6e32;
+  --xp-btn-border: #3d4d1d;
+}
+
+/* Silver (Metallic) Luna Variant */
+[data-theme='silver'] {
+  --xp-primary: #7c7f8d;
+  --xp-primary-dark: #636675;
+  --xp-primary-deep: #4f5260;
+  --xp-primary-light: #e4e5ec;
+  --xp-on-primary: #ffffff;
+
+  --xp-titlebar-active: linear-gradient(
+    180deg,
+    #f2f3f7 0%,
+    #e4e5ec 14%,
+    #b2b5c2 54%,
+    #9497a6 88%,
+    #7c7f8d 100%
+  );
+  --xp-titlebar-inactive: linear-gradient(
+    180deg,
+    #f7f7fa 0%,
+    #e8e9ef 25%,
+    #d2d4de 70%,
+    #bebfc9 100%
+  );
+  --xp-titlebar-text-active: #191b24;
+  --xp-titlebar-text-inactive: #595c6b;
+  --xp-titlebar-shadow-active: 0 1px 0 rgba(255, 255, 255, 0.8);
+  --xp-frame-active: #7c7f8d;
+  --xp-frame-active-outer: #555866;
+  --xp-frame-inactive: #b8bac8;
+  --xp-frame-inactive-outer: #8e909e;
+
+  --xp-taskbar-bg: linear-gradient(
+    180deg,
+    #f0f1f6 0%,
+    #c7c9d3 14%,
+    #b0b3bf 55%,
+    #8f92a0 92%,
+    #7c7f8d 100%
+  );
+  --xp-taskbar-text: #191b24;
+  --xp-taskbtn-bg: linear-gradient(180deg, #eceef3 0%, #cfd1dc 48%, #b4b7c4 100%);
+  --xp-taskbtn-hover: linear-gradient(180deg, #f6f7fa 0%, #dcdee7 48%, #c3c6d2 100%);
+  --xp-taskbtn-active: linear-gradient(180deg, #8b8e9c 0%, #9b9eac 50%, #adafbc 100%);
+  --xp-taskbtn-border: #6c6f7d;
+  --xp-tray-bg: linear-gradient(
+    180deg,
+    #e6e8ef 0%,
+    #d5d7e0 18%,
+    #bfc2ce 58%,
+    #a8abb8 100%
+  );
+  --xp-tray-border: #7d808f;
+  --xp-tray-highlight: #ffffff;
+  --xp-tray-text: #191b24;
+
+  --xp-surface: #f1f1f5;
+  --xp-surface-dim: #dcdce4;
+  --xp-surface-bright: #f9f9fc;
+  --xp-surface-low: #f5f5f9;
+  --xp-surface-high: #e4e4ec;
+
+  --xp-selection-bg: #636675;
+  --xp-input-border: #8d90a0;
+  --xp-focus-ring: #636675;
+  --xp-btn-border: #4e505e;
+}
+
+/* Global base & accessibility */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
+  color: var(--xp-ink);
+  background-color: var(--xp-desktop-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+[role='button'],
+a,
+select,
+summary,
+input[type='checkbox'],
+input[type='radio'],
+label[for] {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--xp-focus-ring);
+  outline-offset: 1px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

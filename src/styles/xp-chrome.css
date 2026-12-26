@@ -1,0 +1,527 @@
+/* Windows XP Luna Chrome & Control Styles
+ * Tactile 3D beveled controls, glossy Luna title bars, Start button, scrollbars, and marquee.
+ */
+
+/* Window Frame */
+.xp-window {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--xp-surface);
+  border: 3px solid var(--xp-frame-active);
+  border-top: none;
+  border-radius: var(--xp-radius-lg) var(--xp-radius-lg) 0 0;
+  outline: 1px solid var(--xp-frame-active-outer);
+  box-shadow: var(--xp-shadow-active);
+  color: var(--xp-ink);
+  overflow: hidden;
+  transition: box-shadow var(--motion-window-focus);
+}
+
+.xp-window--inactive {
+  border-color: var(--xp-frame-inactive);
+  outline-color: var(--xp-frame-inactive-outer);
+  box-shadow: var(--xp-shadow-inactive);
+}
+
+.xp-window--maximized {
+  border-radius: 0;
+  border-width: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+/* Title Bar */
+.xp-titlebar {
+  height: var(--xp-titlebar-height);
+  min-height: var(--xp-titlebar-height);
+  padding: 0 5px 0 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: var(--xp-titlebar-active);
+  border-top: 1px solid rgba(255, 255, 255, 0.45);
+  border-bottom: 1px solid var(--xp-frame-active-outer);
+  color: var(--xp-titlebar-text-active);
+  text-shadow: var(--xp-titlebar-shadow-active);
+  user-select: none;
+}
+
+.xp-titlebar--inactive {
+  background: var(--xp-titlebar-inactive);
+  border-bottom-color: var(--xp-frame-inactive-outer);
+  color: var(--xp-titlebar-text-inactive);
+  text-shadow: var(--xp-titlebar-shadow-inactive);
+}
+
+.xp-titlebar-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title-bar);
+  font-weight: 700;
+  line-height: var(--leading-title-bar);
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Caption Buttons (Minimize, Maximize, Close) */
+.xp-caption-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.xp-caption-btn {
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--xp-radius-default);
+  border: 1px solid #ffffff;
+  background: linear-gradient(180deg, #62a5ff 0%, #2a70eb 48%, #1553cc 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 1px rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  transition: filter var(--motion-button-press);
+}
+
+.xp-caption-btn:hover {
+  filter: brightness(1.12);
+}
+
+.xp-caption-btn:active {
+  filter: brightness(0.9);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.xp-caption-btn--close {
+  background: linear-gradient(180deg, #f08467 0%, #d94a27 48%, #a62c12 100%);
+  border-color: #ffffff;
+}
+
+.xp-titlebar--inactive .xp-caption-btn {
+  opacity: 0.72;
+}
+
+/* Taskbar */
+.xp-taskbar {
+  height: var(--xp-taskbar-height);
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  background: var(--xp-taskbar-bg);
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+  color: var(--xp-taskbar-text);
+  user-select: none;
+  z-index: var(--z-taskbar);
+}
+
+/* Glossy Green Start Button */
+.xp-start-btn {
+  height: 100%;
+  min-width: 96px;
+  padding: 0 16px 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  border-right: 1px solid var(--xp-start-border);
+  border-radius: 0 11px 11px 0 / 0 15px 15px 0;
+  background: linear-gradient(
+    180deg,
+    var(--xp-start-top) 0%,
+    var(--xp-start-mid) 52%,
+    var(--xp-start-bottom) 100%
+  );
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), 1px 0 3px rgba(0, 0, 0, 0.35);
+  color: var(--xp-start-text);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.2px;
+  text-shadow: 1px 1px 2px rgba(0, 40, 0, 0.65);
+  transition: background var(--motion-button-press);
+}
+
+.xp-start-btn:hover {
+  background: linear-gradient(
+    180deg,
+    var(--xp-start-hover-top) 0%,
+    var(--xp-start-hover-mid) 52%,
+    var(--xp-start-hover-bottom) 100%
+  );
+}
+
+.xp-start-btn:active,
+.xp-start-btn--open {
+  background: linear-gradient(
+    180deg,
+    var(--xp-start-active-top) 0%,
+    var(--xp-start-active-mid) 52%,
+    var(--xp-start-active-bottom) 100%
+  );
+  box-shadow: inset 1px 2px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* Taskbar Running App Tabs */
+.xp-task-btn {
+  height: 24px;
+  min-width: 110px;
+  max-width: 176px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--xp-taskbtn-border);
+  border-radius: var(--xp-radius-default);
+  background: var(--xp-taskbtn-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: var(--xp-taskbar-text);
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background var(--motion-button-press);
+}
+
+.xp-task-btn:hover {
+  background: var(--xp-taskbtn-hover);
+}
+
+.xp-task-btn--active {
+  background: var(--xp-taskbtn-active);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.45);
+  font-weight: 700;
+}
+
+/* System Tray */
+.xp-systray {
+  height: 100%;
+  min-width: 112px;
+  padding: 0 10px;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  background: var(--xp-tray-bg);
+  border-left: 1px solid var(--xp-tray-border);
+  box-shadow: inset 1px 0 0 var(--xp-tray-highlight);
+  color: var(--xp-tray-text);
+  font-size: var(--text-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Classic XP Tactile 3D Buttons */
+.xp-button {
+  min-height: 24px;
+  padding: 3px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  font-weight: 400;
+  color: var(--xp-ink);
+  background: linear-gradient(180deg, #ffffff 0%, #f5f4ee 48%, #e2dfd5 92%, #d6d0c5 100%);
+  border: 1px solid var(--xp-btn-border);
+  border-radius: var(--xp-radius-default);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 1px rgba(172, 168, 153, 0.6);
+  transition: box-shadow var(--motion-button-press), background var(--motion-button-press);
+}
+
+.xp-button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px #f7c768, inset 0 -1px 2px rgba(229, 151, 0, 0.55);
+}
+
+.xp-button:active:not(:disabled) {
+  background: linear-gradient(180deg, #d8d4c8 0%, #e6e3d8 100%);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.xp-button:focus-visible {
+  outline: 1px dotted var(--xp-ink);
+  outline-offset: -4px;
+}
+
+.xp-button--primary {
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px #69a7ff, inset 0 -1px 1px rgba(0, 84, 227, 0.35);
+}
+
+.xp-button:disabled {
+  color: var(--xp-ink-disabled);
+  border-color: var(--xp-bevel-shadow);
+  background: var(--xp-surface);
+  box-shadow: none;
+}
+
+/* Classic 3D Bevel Helpers */
+.xp-bevel-outset {
+  border-top: 1px solid var(--xp-bevel-light);
+  border-left: 1px solid var(--xp-bevel-light);
+  border-right: 1px solid var(--xp-bevel-dark);
+  border-bottom: 1px solid var(--xp-bevel-dark);
+  box-shadow: inset -1px -1px 0 var(--xp-bevel-shadow);
+}
+
+.xp-bevel-inset {
+  border-top: 1px solid var(--xp-bevel-dark);
+  border-left: 1px solid var(--xp-bevel-dark);
+  border-right: 1px solid var(--xp-bevel-light);
+  border-bottom: 1px solid var(--xp-bevel-light);
+  box-shadow: inset 1px 1px 0 var(--xp-bevel-shadow);
+}
+
+/* Inputs, Selects, Textareas */
+.xp-input,
+.xp-select,
+.xp-textarea {
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  color: var(--xp-ink);
+  background-color: var(--xp-surface-lowest);
+  border: 1px solid var(--xp-input-border);
+  border-radius: 0;
+  padding: 3px 6px;
+  box-shadow: inset 1px 1px 1px rgba(113, 111, 100, 0.2);
+}
+
+.xp-input:focus,
+.xp-select:focus,
+.xp-textarea:focus {
+  outline: none;
+  border-color: var(--xp-primary);
+}
+
+/* Property Sheet Tabs */
+.xp-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0 4px;
+  position: relative;
+  z-index: 2;
+}
+
+.xp-tab {
+  padding: 4px 10px 5px;
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  color: var(--xp-ink);
+  background: linear-gradient(180deg, #f9f8f4 0%, #eae7dc 100%);
+  border: 1px solid var(--xp-bevel-shadow);
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  position: relative;
+  top: 1px;
+}
+
+.xp-tab:hover:not(.xp-tab--active) {
+  border-top: 2px solid var(--xp-orange-accent);
+  padding-top: 3px;
+}
+
+.xp-tab--active {
+  background: var(--xp-surface-bright);
+  border-top: 2px solid var(--xp-orange-accent);
+  border-color: var(--xp-bevel-shadow);
+  border-bottom: 1px solid var(--xp-surface-bright);
+  padding-top: 3px;
+  padding-bottom: 6px;
+  font-weight: 700;
+  z-index: 3;
+}
+
+.xp-tabpanel {
+  background-color: var(--xp-surface-bright);
+  border: 1px solid var(--xp-bevel-shadow);
+  box-shadow: inset 1px 1px 0 var(--xp-bevel-light), 1px 1px 0 var(--xp-bevel-shadow);
+  padding: 12px;
+}
+
+/* GroupBox Fieldset */
+.xp-fieldset {
+  border: 1px solid #d0d0bf;
+  border-radius: var(--xp-radius-default);
+  padding: 10px 12px 12px;
+  margin: 0;
+}
+
+.xp-fieldset > legend {
+  padding: 0 5px;
+  font-size: var(--text-body-sm);
+  font-weight: 700;
+  color: var(--xp-primary-dark);
+}
+
+/* Menu Bar & Popups */
+.xp-menubar {
+  height: 22px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background-color: var(--xp-surface);
+  border-bottom: 1px solid var(--xp-bevel-shadow);
+  font-size: var(--text-body-sm);
+  user-select: none;
+}
+
+.xp-menu-trigger {
+  padding: 2px 7px;
+  border: none;
+  background: transparent;
+  color: var(--xp-ink);
+  font-size: var(--text-body-sm);
+}
+
+.xp-menu-trigger:hover,
+.xp-menu-trigger[data-state='open'] {
+  background-color: var(--xp-selection-bg);
+  color: var(--xp-selection-text);
+}
+
+.xp-menu-popup {
+  min-width: 170px;
+  padding: 2px;
+  background-color: var(--xp-surface-lowest);
+  border: 1px solid var(--xp-bevel-shadow);
+  box-shadow: var(--xp-shadow-menu);
+  z-index: var(--z-context-menu);
+  font-size: var(--text-body-sm);
+  color: var(--xp-ink);
+}
+
+.xp-menu-item {
+  width: 100%;
+  padding: 4px 14px 4px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: none;
+  background: transparent;
+  color: var(--xp-ink);
+  text-align: left;
+  font-size: var(--text-body-sm);
+  outline: none;
+}
+
+.xp-menu-item:hover,
+.xp-menu-item[data-highlighted] {
+  background-color: var(--xp-selection-bg);
+  color: var(--xp-selection-text);
+}
+
+.xp-menu-item[data-disabled] {
+  color: var(--xp-ink-disabled);
+  cursor: not-allowed;
+}
+
+.xp-menu-separator {
+  height: 1px;
+  margin: 3px 2px;
+  background-color: var(--xp-surface-dim);
+}
+
+/* Status Bar */
+.xp-statusbar {
+  min-height: 22px;
+  padding: 2px 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--xp-surface);
+  border-top: 1px solid var(--xp-bevel-shadow);
+  font-size: var(--text-label-sm);
+  color: var(--xp-ink-muted);
+}
+
+.xp-statusbar-pane {
+  padding: 1px 6px;
+  border-top: 1px solid var(--xp-bevel-shadow);
+  border-left: 1px solid var(--xp-bevel-shadow);
+  border-right: 1px solid var(--xp-bevel-light);
+  border-bottom: 1px solid var(--xp-bevel-light);
+}
+
+/* Desktop Icon & Selection Marquee */
+.xp-desktop-icon {
+  width: 76px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #ffffff;
+  text-align: center;
+  user-select: none;
+}
+
+.xp-desktop-icon-label {
+  font-size: var(--text-body-sm);
+  line-height: 14px;
+  padding: 1px 3px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.75);
+  word-break: break-word;
+}
+
+.xp-desktop-icon--selected .xp-desktop-icon-label {
+  background-color: var(--xp-selection-bg);
+  color: var(--xp-selection-text);
+  text-shadow: none;
+  outline: 1px dotted #ffff80;
+}
+
+.xp-marquee {
+  position: fixed;
+  pointer-events: none;
+  border: 1px dotted #316ac5;
+  background-color: rgba(49, 106, 197, 0.22);
+  z-index: var(--z-marquee);
+}
+
+/* Classic XP Scrollbars */
+.xp-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #c2d5f5 #f1efe2;
+}
+
+.xp-scrollbar::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+
+.xp-scrollbar::-webkit-scrollbar-track {
+  background: linear-gradient(90deg, #eeece1 0%, #f7f6f0 100%);
+  border-left: 1px solid #d8d5c8;
+}
+
+.xp-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #d7e5fb 0%, #b8cff5 50%, #9abbf0 100%);
+  border: 1px solid #7f9db9;
+  border-radius: 2px;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.xp-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(90deg, #e5effd 0%, #c9dbf8 50%, #aac5f2 100%);
+}
+
+.xp-scrollbar::-webkit-scrollbar-corner {
+  background-color: var(--xp-surface);
+}
