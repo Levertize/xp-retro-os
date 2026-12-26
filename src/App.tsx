@@ -6,6 +6,7 @@ import { DesktopCanvas } from '@/components/desktop/DesktopCanvas';
 import { ScreenSaverOverlay } from '@/components/desktop/ScreenSaverOverlay';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { PowerModal } from '@/components/system/PowerModal';
+import { MobileOrientationAlert } from '@/components/system/MobileOrientationAlert';
 import { StartMenu } from '@/components/taskbar/StartMenu';
 import { Taskbar } from '@/components/taskbar/Taskbar';
 import { AltTabSwitcher } from '@/components/window/AltTabSwitcher';
@@ -13,6 +14,7 @@ import { AppRenderer } from '@/components/window/AppRenderer';
 import { WindowFrame } from '@/components/window/WindowFrame';
 import { parseDeepLink } from '@/core/deepLink';
 import { useGithubStatsStore } from '@/core/github/githubSync';
+import { isCompactViewportNow } from '@/core/useMobileViewport';
 import { applyTaskbarInsets, useSystemStore } from '@/stores/useSystemStore';
 import { useVfsStore } from '@/stores/useVfsStore';
 import { useWindowStore } from '@/stores/useWindowStore';
@@ -102,6 +104,8 @@ export default function App() {
         } else if (dl.appId) {
           const targetId = openApp(dl.appId, dl.appParams);
           moveWindow(targetId, 120, 48);
+        } else if (isCompactViewportNow()) {
+          openApp('about-me');
         } else {
           const notepadId = openApp('notepad', { filePath: 'C:/Desktop/README_CV.txt' });
           const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1440;
@@ -115,7 +119,7 @@ export default function App() {
       }
     }
 
-    if (!hasShownBalloonRef.current && bootMode !== 'safe-cmd') {
+    if (!hasShownBalloonRef.current && bootMode !== 'safe-cmd' && !isCompactViewportNow()) {
       hasShownBalloonRef.current = true;
       setShowWelcomeBalloon(true);
     }
@@ -136,12 +140,13 @@ export default function App() {
         <PowerModal />
         <GlobalContextMenu />
         <BsodOverlay />
+        <MobileOrientationAlert />
       </>
     );
   }
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none">
+    <div className="relative h-dvh w-screen overflow-hidden select-none">
       {/* Desktop Shell Container (desaturates to classic XP grayscale behind Power/Log Off modals) */}
       <div
         className={`xp-desktop-shell relative h-full w-full ${
@@ -165,7 +170,7 @@ export default function App() {
             role="status"
             aria-live="polite"
             onClick={() => setShowWelcomeBalloon(false)}
-            className={`fixed z-[9200] w-[308px] cursor-pointer rounded-[6px] border border-[#000000] bg-[#FFFFE1] px-3 py-2.5 text-[12px] leading-[16px] text-[#191B24] shadow-[2px_3px_6px_rgba(0,0,0,0.3)] ${getBalloonPositionClass(taskbarEdge)}`}
+            className={`fixed z-[9200] w-[min(308px,calc(100vw-24px))] cursor-pointer rounded-[6px] border border-[#000000] bg-[#FFFFE1] px-3 py-2.5 text-[12px] leading-[16px] text-[#191B24] shadow-[2px_3px_6px_rgba(0,0,0,0.3)] ${getBalloonPositionClass(taskbarEdge)}`}
           >
             <div className="mb-1 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 font-bold">
@@ -211,6 +216,7 @@ export default function App() {
       <PowerModal />
       <GlobalContextMenu />
       <BsodOverlay />
+      <MobileOrientationAlert />
     </div>
   );
 }

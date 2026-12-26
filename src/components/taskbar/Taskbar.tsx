@@ -439,12 +439,12 @@ export function Taskbar(): React.ReactElement {
           <span>start</span>
         </button>
 
-        {/* Editable Quick Launch Toolbar */}
+        {/* Editable Quick Launch Toolbar (hidden on narrow mobile widths to keep tabs readable) */}
         {showQuickLaunch && (
           <div
             role="toolbar"
             aria-label="Quick Launch"
-            className={`flex shrink-0 items-center gap-0.5 ${
+            className={`hidden sm:flex shrink-0 items-center gap-0.5 ${
               isVertical
                 ? 'flex-wrap justify-center border-b border-white/20 px-1 py-1.5'
                 : 'border-r border-white/20 px-1.5'

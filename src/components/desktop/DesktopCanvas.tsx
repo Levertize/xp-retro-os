@@ -597,6 +597,8 @@ export function DesktopCanvas(): React.ReactElement {
         draggedIds = [item.id];
       }
 
+      const isTouchPointer = event.pointerType === 'touch';
+      const targetButton = event.currentTarget;
       const originX = event.clientX;
       const originY = event.clientY;
       const startPositions = new Map<string, DesktopIconPos>();
@@ -609,9 +611,30 @@ export function DesktopCanvas(): React.ReactElement {
       const hasDraggableVfsFiles = draggedIds.some((id) => Boolean(iconById.get(id)?.vfsPath));
 
       let active = false;
+      let longPressed = false;
       let latestDx = 0;
       let latestDy = 0;
       let latestDropTargetId: string | null = null;
+
+      let longPressTimer: number | null = null;
+      if (isTouchPointer) {
+        longPressTimer = window.setTimeout(() => {
+          if (active) return;
+          longPressed = true;
+          suppressNextClickRef.current = true;
+          window.setTimeout(() => {
+            suppressNextClickRef.current = false;
+          }, 50);
+          targetButton.dispatchEvent(
+            new MouseEvent('contextmenu', {
+              bubbles: true,
+              cancelable: true,
+              clientX: originX,
+              clientY: originY,
+            }),
+          );
+        }, 480);
+      }
 
       const findDropTarget = (clientX: number, clientY: number): string | null => {
         if (!hasDraggableVfsFiles) return null;
@@ -646,6 +669,12 @@ export function DesktopCanvas(): React.ReactElement {
           return;
         }
 
+        if (longPressTimer !== null) {
+          window.clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+        if (longPressed) return;
+
         active = true;
         latestDx = dx;
         latestDy = dy;
@@ -660,12 +689,28 @@ export function DesktopCanvas(): React.ReactElement {
       };
 
       const finishDrag = () => {
+        if (longPressTimer !== null) {
+          window.clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
         window.removeEventListener('pointermove', handlePointerMove);
         window.removeEventListener('pointerup', finishDrag);
         window.removeEventListener('pointercancel', finishDrag);
         setIconDrag(null);
 
-        if (!active) return;
+        if (longPressed) return;
+
+        if (!active) {
+          // Single-tap to open on touchscreens so mobile users don't struggle with double-tap zoom
+          if (isTouchPointer) {
+            suppressNextClickRef.current = true;
+            window.setTimeout(() => {
+              suppressNextClickRef.current = false;
+            }, 50);
+            launchDesktopItem(item);
+          }
+          return;
+        }
 
         suppressNextClickRef.current = true;
         window.setTimeout(() => {

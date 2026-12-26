@@ -224,8 +224,8 @@ export function WindowFrame({ windowState, children }: WindowFrameProps) {
         position: 'fixed' as const,
         left: 'var(--xp-inset-left)',
         top: 'var(--xp-inset-top)',
-        width: 'calc(100vw - var(--xp-inset-left) - var(--xp-inset-right))',
-        height: 'calc(100vh - var(--xp-inset-top) - var(--xp-inset-bottom))',
+        width: 'calc(100% - var(--xp-inset-left) - var(--xp-inset-right))',
+        height: 'calc(100dvh - var(--xp-inset-top) - var(--xp-inset-bottom))',
         zIndex: windowState.zIndex,
       }
     : {
@@ -342,7 +342,7 @@ export function WindowFrame({ windowState, children }: WindowFrameProps) {
         </div>
       </header>
 
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--xp-surface)]">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--xp-surface)] max-md:overflow-x-auto">
         {children}
       </div>
 

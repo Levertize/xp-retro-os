@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { getAppDefinition } from '../core/registry';
+import { isCompactViewportNow } from '../core/useMobileViewport';
 import { useSystemStore } from './useSystemStore';
 import type { AppId, WindowParams, WindowState } from '../types/os';
 
@@ -19,8 +20,8 @@ export interface WorkspaceBounds {
 }
 
 export function getWorkspaceBounds(): WorkspaceBounds {
-  const vw = typeof window === 'undefined' ? 1440 : Math.max(640, window.innerWidth);
-  const vh = typeof window === 'undefined' ? 900 : Math.max(420, window.innerHeight);
+  const vw = typeof window === 'undefined' ? 1440 : Math.max(320, window.innerWidth);
+  const vh = typeof window === 'undefined' ? 900 : Math.max(280, window.innerHeight);
 
   const { taskbarEdge, taskbarAutoHide } = useSystemStore.getState();
 
@@ -34,20 +35,20 @@ export function getWorkspaceBounds(): WorkspaceBounds {
         x: 0,
         y: TASKBAR_HORIZONTAL_HEIGHT,
         width: vw,
-        height: Math.max(360, vh - TASKBAR_HORIZONTAL_HEIGHT),
+        height: Math.max(240, vh - TASKBAR_HORIZONTAL_HEIGHT),
       };
     case 'left':
       return {
         x: TASKBAR_VERTICAL_WIDTH,
         y: 0,
-        width: Math.max(480, vw - TASKBAR_VERTICAL_WIDTH),
+        width: Math.max(240, vw - TASKBAR_VERTICAL_WIDTH),
         height: vh,
       };
     case 'right':
       return {
         x: 0,
         y: 0,
-        width: Math.max(480, vw - TASKBAR_VERTICAL_WIDTH),
+        width: Math.max(240, vw - TASKBAR_VERTICAL_WIDTH),
         height: vh,
       };
     case 'bottom':
@@ -56,7 +57,7 @@ export function getWorkspaceBounds(): WorkspaceBounds {
         x: 0,
         y: 0,
         width: vw,
-        height: Math.max(360, vh - TASKBAR_HORIZONTAL_HEIGHT),
+        height: Math.max(240, vh - TASKBAR_HORIZONTAL_HEIGHT),
       };
   }
 }
@@ -86,11 +87,11 @@ function clampSize(
   minHeight: number,
 ): { width: number; height: number } {
   const bounds = getWorkspaceBounds();
-  const maxWidth = Math.max(minWidth, bounds.width);
-  const maxHeight = Math.max(minHeight, bounds.height);
+  const effectiveMinW = Math.min(minWidth, bounds.width);
+  const effectiveMinH = Math.min(minHeight, bounds.height);
   return {
-    width: Math.round(Math.max(minWidth, Math.min(width, maxWidth))),
-    height: Math.round(Math.max(minHeight, Math.min(height, maxHeight))),
+    width: Math.round(Math.max(effectiveMinW, Math.min(width, bounds.width))),
+    height: Math.round(Math.max(effectiveMinH, Math.min(height, bounds.height))),
   };
 }
 
@@ -240,7 +241,7 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
       minHeight: def.minHeight,
       zIndex: nextZ,
       isMinimized: false,
-      isMaximized: false,
+      isMaximized: isCompactViewportNow(),
       resizable: def.resizable,
       params,
     };

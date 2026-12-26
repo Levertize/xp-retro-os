@@ -375,7 +375,7 @@ export function StartMenu(): React.ReactElement {
           animate={{ opacity: 1, y: 0 }}
           exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: anchor.initialY * 0.75 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.12, ease: 'easeOut' }}
-          className={`fixed w-[392px] overflow-hidden select-none ${anchor.roundedClass}`}
+          className={`fixed w-[min(392px,calc(100vw-8px))] max-h-[calc(100dvh-34px)] flex flex-col overflow-hidden select-none ${anchor.roundedClass}`}
           style={{
             zIndex: 'var(--z-start-menu)',
             border: '2px solid var(--xp-frame-active-outer)',
@@ -427,7 +427,7 @@ export function StartMenu(): React.ReactElement {
           />
 
           {/* Classic Two-Column Body */}
-          <div className="flex min-h-[360px]">
+          <div className="flex min-h-0 flex-1 overflow-y-auto xp-scrollbar sm:min-h-[360px]">
             {/* Left White Pinned Apps Column */}
             <div
               className="flex w-[56%] flex-col bg-white py-2 px-1.5"

@@ -661,3 +661,44 @@
     display: none !important;
   }
 }
+
+
+/* Mobile Landscape Orientation Alert Animation & Touch Ergonomics */
+@keyframes xp-phone-rotate {
+  0%, 18% {
+    transform: rotate(0deg);
+  }
+  45%, 72% {
+    transform: rotate(-90deg);
+  }
+  92%, 100% {
+    transform: rotate(0deg);
+  }
+}
+
+.xp-rotate-phone-anim {
+  transform-origin: center center;
+  animation: xp-phone-rotate 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-rotate-phone-anim {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .xp-caption-btn {
+    width: 28px;
+    height: 24px;
+  }
+
+  .xp-titlebar {
+    min-height: 30px;
+  }
+
+  .xp-taskbar {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}

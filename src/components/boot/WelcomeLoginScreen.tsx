@@ -53,7 +53,7 @@ export function WelcomeLoginScreen(): React.ReactElement {
     >
       {/* Top deep royal blue bar */}
       <header
-        className="relative flex h-[84px] shrink-0 items-center justify-between px-8"
+        className="relative flex h-[48px] shrink-0 items-center justify-between px-5 sm:h-[84px] sm:px-8"
         style={{
           background: 'linear-gradient(180deg, #002C8F 0%, #0038AD 100%)',
         }}
@@ -80,13 +80,13 @@ export function WelcomeLoginScreen(): React.ReactElement {
 
       {/* Center cornflower-blue split panel */}
       <main
-        className="relative flex flex-1 items-center justify-center px-6 py-8"
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 py-4 sm:px-6 sm:py-8"
         style={{
           background:
             'radial-gradient(ellipse at 18% 18%, #8FB8FF 0%, #6389E5 34%, #4B6FCF 74%, #3D60BF 100%)',
         }}
       >
-        <div className="mx-auto grid w-full max-w-[920px] grid-cols-1 items-center gap-8 md:grid-cols-[1fr_2px_1fr] md:gap-10">
+        <div className="mx-auto grid w-full max-w-[920px] grid-cols-1 items-center gap-5 md:grid-cols-[1fr_2px_1fr] md:gap-10">
           {/* Left branding & instruction column */}
           <div className="flex flex-col items-center text-center md:items-end md:text-right">
             <div className="flex items-center gap-3.5">
@@ -206,7 +206,7 @@ export function WelcomeLoginScreen(): React.ReactElement {
 
       {/* Bottom deep royal blue bar */}
       <footer
-        className="relative flex min-h-[78px] shrink-0 flex-wrap items-center justify-between gap-4 px-8 py-4"
+        className="relative flex min-h-[54px] shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:min-h-[78px] sm:px-8 sm:py-4"
         style={{
           background: 'linear-gradient(180deg, #0038AD 0%, #002882 100%)',
         }}

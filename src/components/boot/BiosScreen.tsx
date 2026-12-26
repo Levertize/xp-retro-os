@@ -273,7 +273,7 @@ export function BiosScreen({
                     retroAudio.playClick();
                     choice.action();
                   }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-3 px-2.5 py-1.5 text-left text-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-[#FFE082] ${
+                  className={`flex min-h-[40px] sm:min-h-0 w-full cursor-pointer items-center justify-between gap-3 px-2.5 py-2 sm:py-1.5 text-left text-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-[#FFE082] ${
                     isSelected
                       ? 'bg-[#1D4FA8] text-[#FFFFFF]'
                       : 'bg-transparent text-[#D2DAE8] hover:bg-[#142038]'
