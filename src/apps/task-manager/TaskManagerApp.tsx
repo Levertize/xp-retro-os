@@ -14,6 +14,7 @@ const PROCESS_NAMES: Record<AppId, { exe: string; baseMemKb: number }> = {
   'about-me': { exe: 'sysdm.cpl', baseMemKb: 8420 },
   explorer: { exe: 'explorer.exe', baseMemKb: 18640 },
   notepad: { exe: 'notepad.exe', baseMemKb: 4280 },
+  wordpad: { exe: 'wordpad.exe', baseMemKb: 6840 },
   cmd: { exe: 'cmd.exe', baseMemKb: 5120 },
   paint: { exe: 'mspaint.exe', baseMemKb: 14920 },
   minesweeper: { exe: 'winmine.exe', baseMemKb: 3840 },

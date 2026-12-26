@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppComponentProps } from '@/apps/registryComponents';
 import { retroAudio } from '@/core/audio/retroAudio';
+import { useGithubStatsStore } from '@/core/github/githubSync';
 import { PORTFOLIO } from '@/data/portfolio';
 import { useContextMenuStore } from '@/stores/useContextMenuStore';
 import { useSystemStore } from '@/stores/useSystemStore';
@@ -203,11 +204,15 @@ function buildNeofetchOutput(): string {
   const { activeUser, theme, bootMode } = useSystemStore.getState();
   const openCount = useWindowStore.getState().windows.length;
   const nodeCount = Object.keys(useVfsStore.getState().nodes).length;
+  const gh = useGithubStatsStore.getState();
   const p = PORTFOLIO.profile;
   const topSkills = PORTFOLIO.skills
     .flatMap((group) => group.items.slice(0, 3))
     .slice(0, 6)
     .join(', ');
+  const githubLine = gh.user
+    ? `@${gh.user.login} (${gh.user.publicRepos} repos, ${gh.user.followers} followers, ${gh.status})`
+    : `@Levertize (offline snapshot)`;
 
   return [
     '  +--------+ +--------+   ' +
@@ -219,6 +224,7 @@ function buildNeofetchOutput(): string {
     '  |  BLUE  | | YELLOW |   ' + `Theme:     ${theme} (${bootMode})`,
     '  |        | |        |   ' + `Shell:     cmd.exe (VFS ${nodeCount} nodes)`,
     '  +--------+ +--------+   ' + `Windows:   ${openCount} running`,
+    '                          ' + `GitHub:    ${githubLine}`,
     '                          ' + `Location:  ${p.location}`,
     '                          ' + `Stack:     ${topSkills}`,
   ].join('\n');

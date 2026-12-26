@@ -2,6 +2,7 @@ export type AppId =
   | 'about-me'
   | 'explorer'
   | 'notepad'
+  | 'wordpad'
   | 'cmd'
   | 'paint'
   | 'minesweeper'

@@ -4,6 +4,11 @@ import type { AppComponentProps } from '@/apps/registryComponents';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { AppMenuBar } from '@/components/window/AppMenuBar';
 import { retroAudio } from '@/core/audio/retroAudio';
+import {
+  extractRepoSlugFromUrl,
+  formatRelativeDate,
+  useGithubStatsStore,
+} from '@/core/github/githubSync';
 import { PORTFOLIO } from '@/data/portfolio';
 import type { ProjectItem } from '@/data/portfolio';
 import { useContextMenuStore } from '@/stores/useContextMenuStore';
@@ -275,6 +280,15 @@ export function Ie6App({ window: win }: AppComponentProps) {
   const [gbRole, setGbRole] = useState<string>('');
   const [gbMessage, setGbMessage] = useState<string>('');
   const [copiedEmail, setCopiedEmail] = useState<boolean>(false);
+
+  const ghStatus = useGithubStatsStore((s) => s.status);
+  const ghUser = useGithubStatsStore((s) => s.user);
+  const ghRepos = useGithubStatsStore((s) => s.repos);
+  const syncGithubStats = useGithubStatsStore((s) => s.syncGithubStats);
+
+  useEffect(() => {
+    void syncGithubStats();
+  }, [syncGithubStats]);
 
   const openApp = useWindowStore((s) => s.openApp);
   const closeWindow = useWindowStore((s) => s.closeWindow);
@@ -1071,6 +1085,13 @@ export function Ie6App({ window: win }: AppComponentProps) {
               <div className="flex flex-col gap-1.5">
                 <button
                   type="button"
+                  onClick={() => openApp('wordpad')}
+                  className="xp-button xp-button--primary w-full text-[11px]"
+                >
+                  Formatted CV (PDF)
+                </button>
+                <button
+                  type="button"
                   onClick={() => openApp('explorer', { folderPath: 'C:/Projects' })}
                   className="xp-button w-full text-[11px]"
                 >
@@ -1091,9 +1112,27 @@ export function Ie6App({ window: win }: AppComponentProps) {
               {route.kind === 'home' && (
                 <div className="space-y-5">
                   <section className="border border-[#C4D3E8] bg-[#F7FAFE] p-3.5">
-                    <h2 className="m-0 text-[16px] font-bold text-[#003399]">
-                      Welcome to the Engineering Portfolio
-                    </h2>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="m-0 text-[16px] font-bold text-[#003399]">
+                        Welcome to the Engineering Portfolio
+                      </h2>
+                      <div className="flex items-center gap-2 text-[11px]">
+                        <span className="border border-[#B5C7DE] bg-white px-2 py-0.5 tabular-nums text-[#2A7B1C]">
+                          {ghUser
+                            ? `GitHub Live (@${ghUser.login}): ${ghUser.publicRepos} repos`
+                            : ghStatus === 'loading'
+                              ? 'Syncing GitHub...'
+                              : 'Offline Snapshot'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void syncGithubStats(true)}
+                          className="xp-button px-2 py-0 text-[11px]"
+                        >
+                          Sync
+                        </button>
+                      </div>
+                    </div>
                     <p className="mt-1.5 mb-0">{PORTFOLIO.profile.summary}</p>
                     <p className="mt-2 mb-0 text-[12px] text-[#434655]">
                       Status: <strong>{PORTFOLIO.profile.availability}</strong>
@@ -1112,38 +1151,44 @@ export function Ie6App({ window: win }: AppComponentProps) {
                       </button>
                     </div>
                     <div className="space-y-3">
-                      {PORTFOLIO.projects.map((project) => (
-                        <article
-                          key={project.id}
-                          className="border border-[#D4D0C8] bg-[#FFFFFF] p-3"
-                        >
-                          <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                navigate(`http://portfolio.local/project/${project.slug}`)
-                              }
-                              className="text-left text-[14px] font-bold text-[#003399] underline"
-                            >
-                              {project.name}
-                            </button>
-                            <span className="text-[11px] text-[#434655] tabular-nums">
-                              {project.year}
-                            </span>
-                          </div>
-                          <p className="mt-1 mb-2 text-[12px] text-[#434655]">{project.tagline}</p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {project.stack.map((tech) => (
-                              <span
-                                key={tech}
-                                className="border border-[#B5C7DE] bg-[#EEF4FC] px-1.5 py-0.5 text-[11px] text-[#003399]"
+                      {PORTFOLIO.projects.map((project) => {
+                        const slug = extractRepoSlugFromUrl(project.repoUrl);
+                        const liveRepo = slug ? ghRepos[slug] : null;
+                        return (
+                          <article
+                            key={project.id}
+                            className="border border-[#D4D0C8] bg-[#FFFFFF] p-3"
+                          >
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigate(`http://portfolio.local/project/${project.slug}`)
+                                }
+                                className="text-left text-[14px] font-bold text-[#003399] underline"
                               >
-                                {tech}
+                                {project.name}
+                              </button>
+                              <span className="text-[11px] text-[#434655] tabular-nums">
+                                {liveRepo
+                                  ? `${liveRepo.language ?? project.stack[0]} | ${liveRepo.stars} stars | Updated ${formatRelativeDate(liveRepo.pushedAt)}`
+                                  : project.year}
                               </span>
-                            ))}
-                          </div>
-                        </article>
-                      ))}
+                            </div>
+                            <p className="mt-1 mb-2 text-[12px] text-[#434655]">{project.tagline}</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {project.stack.map((tech) => (
+                                <span
+                                  key={tech}
+                                  className="border border-[#B5C7DE] bg-[#EEF4FC] px-1.5 py-0.5 text-[11px] text-[#003399]"
+                                >
+                                  {tech}
+                                </span>
+                              ))}
+                            </div>
+                          </article>
+                        );
+                      })}
                     </div>
                   </section>
                 </div>

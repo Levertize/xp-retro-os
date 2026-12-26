@@ -14,12 +14,20 @@
 
 <p>
   <strong>A full client-side Windows XP Luna operating system in the browser</strong><br />
-  Interactive Phoenix/Award BIOS &amp; F8 Boot Menu · Global XP Right-Click &amp; Cursors · IndexedDB Virtual File System · 17 Working Applications
+  Interactive Phoenix/Award BIOS &amp; F8 Boot Menu · Global XP Right-Click &amp; Cursors · Live GitHub Sync · IndexedDB VFS · 18 Working Applications
 </p>
 
 <p>
   <a href="https://levertize.github.io/xp-retro-os/">
     <img src="https://img.shields.io/badge/Live_Demo-Launch_Windows_XP_OS-3C9E28?style=for-the-badge" alt="Launch Live Demo" />
+  </a>
+  &nbsp;
+  <a href="https://levertize.github.io/xp-retro-os/?skip=1&app=about-me">
+    <img src="https://img.shields.io/badge/Recruiter_Fast--Link-Skip_to_Profile-0054E3?style=for-the-badge" alt="Recruiter Fast-Link" />
+  </a>
+  &nbsp;
+  <a href="https://levertize.github.io/xp-retro-os/?skip=1&app=wordpad">
+    <img src="https://img.shields.io/badge/Formatted_CV-Print_PDF-20232A?style=for-the-badge" alt="Formatted CV Viewer" />
   </a>
 </p>
 
@@ -36,7 +44,8 @@
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#tech-stack">Tech Stack</a> &nbsp;·&nbsp;
   <a href="#os-capabilities">OS Capabilities</a> &nbsp;·&nbsp;
-  <a href="#included-applications-17">17 Applications</a> &nbsp;·&nbsp;
+  <a href="#included-applications-18">18 Applications</a> &nbsp;·&nbsp;
+  <a href="#recruiter-deep-links">Deep-Links</a> &nbsp;·&nbsp;
   <a href="#getting-started">Getting Started</a> &nbsp;·&nbsp;
   <a href="#keyboard-shortcuts">Shortcuts</a>
 </p>
@@ -47,9 +56,15 @@
 
 ## Overview
 
+<div align="center">
+  <img src="public/og-preview.png" alt="Windows XP Luna Retro OS Portfolio Desktop Preview" width="820" />
+</div>
+
+<br />
+
 **Windows XP Retro OS Portfolio** is a browser-native desktop operating system crafted as an interactive developer portfolio for **Iqbal Dwi Ganjar Saefullah (`@Levertize`)**.
 
-Instead of a static landing page, visitors boot through an interactive hardware POST screen (with a live animated pixel-art K-ON! chibi stage), enter a working **Phoenix - AwardBIOS** or **F8 Safe Mode**, and explore real projects, a persistent **IndexedDB Virtual File System**, lossless custom wallpapers, and **17 classic applications** inside authentic **Luna Blue**, **Olive Green**, and **Silver** chrome.
+Instead of a static landing page, visitors boot through an interactive hardware POST screen (with a live animated pixel-art K-ON! chibi stage), enter a working **Phoenix - AwardBIOS** or **F8 Safe Mode**, and explore real projects (with **Live GitHub API Sync** & offline caching), a persistent **IndexedDB Virtual File System**, lossless custom wallpapers, a print-ready **WordPad CV Viewer**, and **18 classic applications** inside authentic **Luna Blue**, **Olive Green**, and **Silver** chrome.
 
 ---
 
@@ -85,7 +100,7 @@ Instead of a static landing page, visitors boot through an interactive hardware 
 | **State Management** | Zustand (5 isolated stores) | Zero-thrash 60 FPS dragging across `window`, `vfs`, `system`, `desktop`, and `contextMenu` |
 | **Persistence** | IndexedDB + `localStorage` | Persistent `C:\` VFS tree, lossless raw wallpaper `Blob` storage, BIOS/Taskbar/History prefs |
 | **Motion & A11y** | GSAP, Motion, Radix UI, AutoAnimate | POST timelines, Start Menu transitions, keyboard-navigable Menubars, fluid list animations |
-| **Audio & Graphics** | Web Audio API, HTML5 Canvas 2D | Zero-asset 3-channel retro chimes, 4-track Winamp synth + visualizer, MS Paint, Screen Savers |
+| **Audio & Graphics** | Web Audio API, HTML5 Canvas 2D | Zero-asset 3-channel retro chimes, 5-track K-ON! Winamp band synth + 10-band EQ + local MP3/WAV, MS Paint, Screen Savers |
 
 ---
 
@@ -122,8 +137,8 @@ flowchart TD
         Audio["retroAudio.ts (3-Channel Web Audio Synth Engine)"]
     end
 
-    subgraph Apps["17 Self-Contained Applications (src/apps/)"]
-        Core["Core: Explorer · Notepad · CMD · About Me · TaskMgr · Run"]
+    subgraph Apps["18 Self-Contained Applications (src/apps/)"]
+        Core["Core: Explorer · Notepad · WordPad CV · CMD · About Me · TaskMgr · Run"]
         Retro["Nostalgia: MS Paint · Minesweeper · Winamp 2.91 · IE6 · Calculator"]
         SysApps["System: Display Props · Volume Mixer · Network · Date/Time · File Props · Taskbar Props"]
     end
@@ -185,13 +200,14 @@ flowchart TD
 
 ---
 
-## Included Applications (17)
+## Included Applications (18)
 
 ### Core & Portfolio Suite
 
 | Application | Run Alias | Key Features |
 | :--- | :--- | :--- |
-| **About Me (System Properties)** | `about` | Tabbed XP sheet (`General`, `Skills`, `Experience`, `Links`), live GitHub/LinkedIn/Email actions, `.txt` CV download |
+| **About Me (System Properties)** | `about` | Tabbed XP sheet (`General`, `Skills`, `Experience`, `Links`), live GitHub stats, Recruiter Fast-Link copy, `.txt` & WordPad PDF CV |
+| **WordPad (Formatted CV / PDF)** | `wordpad`, `cv` | Recruiter-ready 1-page formatted CV sheet with zoom controls and clean `@media print` 1-page PDF export (`Ctrl+P`) |
 | **Windows Explorer** | `explorer` | Blue XP task pane, persistent editable Address History, multi-select, `Cut/Copy/Paste`, internal drag-to-folder, Recycle Bin restore |
 | **Notepad** | `notepad` | `Ctrl+F` Find & `Ctrl+H` Replace, dirty close guard (`Yes / No / Cancel`), VFS save/export, `Ln/Col` status bar |
 | **Command Prompt** | `cmd` | `help`, `dir`, `cd`, `tree`, `type`, `mkdir`, `copy`, `move`, `ren`, `attrib`, `del`, `neofetch`, `sysinfo`, `color`, `start`, `bios`, `shutdown` |
@@ -204,7 +220,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | **MS Paint** | `mspaint` | `640x400` canvas, 8 tools (BFS flood-fill), 20-step Undo/Redo, 28-color XP palette, VFS save, PNG export, raw-preserving Set Wallpaper |
 | **Minesweeper** | `winmine` | Beginner / Intermediate / Expert, safe first click, flood-fill, right-click flags, classic chording, LED counters, 4-state smiley |
-| **Winamp 2.91** | `winamp` | Dark charcoal skin, 4 procedural Web Audio tracks synced to OS Volume Mixer, live `AnalyserNode` spectrum bars, Spacebar Play/Pause |
+| **Winamp 2.91 (K-ON! HTT)** | `winamp` | 5 K-ON! Ho-Kago Tea Time multi-instrument synth tracks + chibi avatars, 10-band Graphic EQ, Preamp/Balance/Speed tuning, 6 EQ presets, Spectrum/Oscilloscope visualizer, local `.mp3`/`.wav` drag-and-drop |
 | **Internet Explorer 6** | `iexplore` | Early-2000s intranet portal showcasing 8 GitHub projects, persistent editable `History` & `Favorites` sidebars, local Visitor Guestbook |
 | **Calculator** | `calc` | Standard XP calculator with `MC/MR/MS/M+`, `Digit Grouping`, display context menu, and full keyboard input |
 
@@ -218,6 +234,19 @@ flowchart TD
 | **Date and Time Properties** | `timedate.cpl` | Interactive monthly calendar, live ticking SVG analog clock, real time zone readout, `12h`/`24h` toggle |
 | **File & Folder Properties** | `Alt + Enter` | Live VFS metadata inspector, inline rename, recursive folder stats, `Read-only` and `Hidden` attributes |
 | **Taskbar Properties** | `taskbar` | Visual edge preview, `Lock`, `Auto-hide`, `Show Quick Launch`, `Show Clock`, `12h/24h`, and 4-edge docking selector |
+
+---
+
+## Recruiter Deep-Links
+
+Share direct links that skip BIOS and open a specific app or Luna theme automatically:
+
+| URL Query | Result |
+| :--- | :--- |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=about-me` | Skips BIOS directly to **About Me (System Properties)** |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=wordpad` | Skips BIOS directly to the **WordPad Formatted CV / Print PDF** viewer |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=ie6` | Skips BIOS directly to **Internet Explorer 6** with Live GitHub project stats |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=paint&theme=olive-green` | Launches **MS Paint** in the **Olive Green** Luna theme |
 
 ---
 

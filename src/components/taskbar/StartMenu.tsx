@@ -51,6 +51,14 @@ const LEFT_PINNED_APPS: ReadonlyArray<StartAppItem> = [
     appId: 'ie6',
     params: { url: 'http://projects.local/' },
     bold: true,
+  },
+  {
+    id: 'start-wordpad-cv',
+    label: 'WordPad (CV / PDF)',
+    subtitle: 'Formatted Resume & Print PDF',
+    icon: 'cv-doc',
+    appId: 'wordpad',
+    bold: true,
     separatorAfter: true,
   },
   {

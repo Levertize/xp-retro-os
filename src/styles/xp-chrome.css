@@ -632,3 +632,32 @@
   z-index: calc(var(--z-desktop-icons) + 5);
   user-select: none;
 }
+
+/* Print-clean CV output when printing from WordPad CV Viewer */
+@media print {
+  body.xp-printing-cv * {
+    visibility: hidden !important;
+  }
+
+  body.xp-printing-cv .xp-print-cv-sheet,
+  body.xp-printing-cv .xp-print-cv-sheet * {
+    visibility: visible !important;
+  }
+
+  body.xp-printing-cv .xp-print-cv-sheet {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 20px 28px !important;
+    border: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: #ffffff !important;
+  }
+
+  body.xp-printing-cv .xp-no-print {
+    display: none !important;
+  }
+}

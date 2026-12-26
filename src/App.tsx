@@ -11,6 +11,8 @@ import { Taskbar } from '@/components/taskbar/Taskbar';
 import { AltTabSwitcher } from '@/components/window/AltTabSwitcher';
 import { AppRenderer } from '@/components/window/AppRenderer';
 import { WindowFrame } from '@/components/window/WindowFrame';
+import { parseDeepLink } from '@/core/deepLink';
+import { useGithubStatsStore } from '@/core/github/githubSync';
 import { applyTaskbarInsets, useSystemStore } from '@/stores/useSystemStore';
 import { useVfsStore } from '@/stores/useVfsStore';
 import { useWindowStore } from '@/stores/useWindowStore';
@@ -45,11 +47,22 @@ export default function App() {
 
   const hasAutoLaunchedRef = useRef(false);
   const hasShownBalloonRef = useRef(false);
+  const deepLinkRef = useRef(parseDeepLink());
   const [showWelcomeBalloon, setShowWelcomeBalloon] = useState(false);
 
   useEffect(() => {
     void useVfsStore.getState().hydrateVfs();
     void useSystemStore.getState().hydrateWallpaper();
+    void useGithubStatsStore.getState().syncGithubStats();
+
+    const dl = deepLinkRef.current;
+    const sys = useSystemStore.getState();
+    if (dl.theme) {
+      sys.setTheme(dl.theme);
+    }
+    if (dl.skipBoot) {
+      sys.logIn(dl.user ?? 'Recruiter');
+    }
   }, []);
 
   useEffect(() => {
@@ -82,9 +95,13 @@ export default function App() {
       hasAutoLaunchedRef.current = true;
 
       if (useWindowStore.getState().windows.length === 0) {
+        const dl = deepLinkRef.current;
         if (bootMode === 'safe-cmd') {
           const cmdId = openApp('cmd');
           moveWindow(cmdId, 140, 80);
+        } else if (dl.appId) {
+          const targetId = openApp(dl.appId, dl.appParams);
+          moveWindow(targetId, 120, 48);
         } else {
           const notepadId = openApp('notepad', { filePath: 'C:/Desktop/README_CV.txt' });
           const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1440;

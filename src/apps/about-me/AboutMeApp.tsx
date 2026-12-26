@@ -2,8 +2,11 @@ import React, { useMemo, useState } from 'react';
 import type { AppComponentProps } from '../registryComponents';
 import { PORTFOLIO } from '../../data/portfolio';
 import { XpIcon } from '../../components/icons/XpIcons';
+import { TechIcon } from '../../components/icons/TechIcons';
 import { useWindowStore } from '../../stores/useWindowStore';
 import { retroAudio } from '../../core/audio/retroAudio';
+import { buildDeepLinkUrl } from '../../core/deepLink';
+import { useGithubStatsStore } from '../../core/github/githubSync';
 
 type AboutTabId = 'general' | 'skills' | 'experience' | 'links';
 
@@ -49,6 +52,9 @@ export function AboutMeApp({ window: win }: AppComponentProps): React.ReactEleme
     resolveInitialTab(win.params?.tab),
   );
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedFastLink, setCopiedFastLink] = useState(false);
+  const ghUser = useGithubStatsStore((s) => s.user);
+  const ghStatus = useGithubStatsStore((s) => s.status);
 
   const { profile, skills, experience } = PORTFOLIO;
 
@@ -210,11 +216,22 @@ export function AboutMeApp({ window: win }: AppComponentProps): React.ReactEleme
                   type="button"
                   onClick={() => {
                     retroAudio.playClick();
+                    openApp('wordpad');
+                  }}
+                  className="xp-button xp-button--primary"
+                >
+                  <XpIcon name="cv-doc" size={16} />
+                  <span>Formatted CV / Print PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    retroAudio.playClick();
                     openApp('notepad', { filePath: 'C:/Desktop/README_CV.txt' });
                   }}
                   className="xp-button"
                 >
-                  <XpIcon name="cv-doc" size={16} />
+                  <XpIcon name="notepad" size={16} />
                   <span>Open README_CV.txt</span>
                 </button>
               </div>
@@ -238,12 +255,13 @@ export function AboutMeApp({ window: win }: AppComponentProps): React.ReactEleme
                   {group.items.map((skill) => (
                     <span
                       key={skill}
-                      className="inline-flex items-center border border-[#ACA899] bg-[#F5F4EA] px-2.5 py-1 text-[12px] font-bold text-[#191B24]"
+                      className="inline-flex items-center gap-1.5 border border-[#ACA899] bg-[#F5F4EA] px-2.5 py-1 text-[12px] font-bold text-[#191B24]"
                       style={{
                         boxShadow: 'inset 1px 1px 0 #FFFFFF',
                       }}
                     >
-                      {skill}
+                      <TechIcon name={skill} size={15} />
+                      <span>{skill}</span>
                     </span>
                   ))}
                 </div>
@@ -288,7 +306,14 @@ export function AboutMeApp({ window: win }: AppComponentProps): React.ReactEleme
               <div className="space-y-2 text-[12px]">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E2D5] pb-2">
                   <div>
-                    <div className="font-bold text-[var(--xp-ink)]">GitHub</div>
+                    <div className="font-bold text-[var(--xp-ink)]">
+                      GitHub{' '}
+                      {ghUser ? (
+                        <span className="ml-1 font-normal tabular-nums text-[#2A7B1C]">
+                          ({ghUser.publicRepos} public repos | {ghStatus})
+                        </span>
+                      ) : null}
+                    </div>
                     <div className="text-[var(--xp-ink-muted)]">
                       {profile.githubUrl}
                     </div>
@@ -346,26 +371,63 @@ export function AboutMeApp({ window: win }: AppComponentProps): React.ReactEleme
               </div>
             </fieldset>
 
-            <fieldset className="xp-fieldset flex flex-wrap items-center justify-between gap-3 bg-[var(--xp-surface-lowest)]">
-              <legend>Resume Export</legend>
-              <div className="flex items-center gap-2.5">
-                <XpIcon name="cv-doc" size={28} />
-                <div className="text-[12px]">
-                  <div className="font-bold text-[var(--xp-ink)]">
-                    Plain-Text Curriculum Vitae
-                  </div>
-                  <div className="text-[var(--xp-ink-muted)]">
-                    Downloads a clean .txt copy of {profile.fullName}&apos;s CV.
+            <fieldset className="xp-fieldset space-y-2.5 bg-[var(--xp-surface-lowest)]">
+              <legend>Resume &amp; Recruiter Fast-Link</legend>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <XpIcon name="cv-doc" size={28} />
+                  <div className="text-[12px]">
+                    <div className="font-bold text-[var(--xp-ink)]">
+                      Curriculum Vitae (Print PDF or Plain Text)
+                    </div>
+                    <div className="text-[var(--xp-ink-muted)]">
+                      Open WordPad to print a 1-page PDF or download a .txt copy.
+                    </div>
                   </div>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      retroAudio.playClick();
+                      openApp('wordpad');
+                    }}
+                    className="xp-button xp-button--primary"
+                  >
+                    Open CV / Print PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadCv}
+                    className="xp-button"
+                  >
+                    Download .txt
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={handleDownloadCv}
-                className="xp-button xp-button--primary"
-              >
-                Download CV (.txt)
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E2D5] pt-2 text-[11px]">
+                <span className="text-[var(--xp-ink-muted)]">
+                  Direct HR link skips BIOS straight to About Me (<code>?skip=1&amp;app=about-me</code>).
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    retroAudio.playClick();
+                    try {
+                      await navigator.clipboard.writeText(
+                        buildDeepLinkUrl({ skip: true, app: 'about-me' }),
+                      );
+                      setCopiedFastLink(true);
+                      window.setTimeout(() => setCopiedFastLink(false), 2000);
+                    } catch {
+                      setCopiedFastLink(false);
+                    }
+                  }}
+                  className="xp-button px-2 py-0.5 text-[11px]"
+                >
+                  {copiedFastLink ? 'Copied Fast-Link!' : 'Copy Recruiter Fast-Link'}
+                </button>
+              </div>
             </fieldset>
           </div>
         )}

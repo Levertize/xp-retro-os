@@ -11,6 +11,7 @@ const MAX_MRU_ITEMS = 12;
 
 const RUN_COMMANDS: ReadonlyArray<{ command: string; description: string }> = [
   { command: 'notepad', description: 'Notepad text editor' },
+  { command: 'wordpad', description: 'WordPad formatted CV / Print PDF' },
   { command: 'mspaint', description: 'MS Paint bitmap editor' },
   { command: 'cmd', description: 'Command Prompt shell' },
   { command: 'calc', description: 'Calculator' },
@@ -147,6 +148,13 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
       case 'notepad':
       case 'notepad.exe':
         launchAndClose(() => openApp('notepad'));
+        return;
+      case 'wordpad':
+      case 'wordpad.exe':
+      case 'write':
+      case 'cv':
+      case 'resume':
+        launchAndClose(() => openApp('wordpad'));
         return;
       case 'mspaint':
       case 'mspaint.exe':

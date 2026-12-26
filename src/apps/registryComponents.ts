@@ -16,6 +16,7 @@ import { TaskbarPropertiesApp } from '@/apps/system/TaskbarPropertiesApp';
 import { VolumeMixerApp } from '@/apps/system/VolumeMixerApp';
 import { TaskManagerApp } from '@/apps/task-manager/TaskManagerApp';
 import { WinampApp } from '@/apps/winamp/WinampApp';
+import { WordPadApp } from '@/apps/wordpad/WordPadApp';
 import type { AppId, WindowState } from '@/types/os';
 
 export interface AppComponentProps {
@@ -26,6 +27,7 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppComponentProps>> = {
   'about-me': AboutMeApp,
   explorer: ExplorerApp,
   notepad: NotepadApp,
+  wordpad: WordPadApp,
   cmd: CmdApp,
   paint: PaintApp,
   minesweeper: MinesweeperApp,
