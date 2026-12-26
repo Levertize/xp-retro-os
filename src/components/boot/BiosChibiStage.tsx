@@ -18,14 +18,16 @@ interface ChibiSpec {
   quotes: string[];
 }
 
+const SPRITE_BASE = `${import.meta.env.BASE_URL}sprites/kon/`;
+
 const KON_CHIBIS: ReadonlyArray<ChibiSpec> = [
   {
     id: 'yui',
     name: 'Yui',
     role: 'Guitar (Walking)',
     behavior: 'walk',
-    poseA: '/sprites/kon/yui-1.png',
-    poseB: '/sprites/kon/yui-2.png',
+    poseA: `${SPRITE_BASE}yui-1.png`,
+    poseB: `${SPRITE_BASE}yui-2.png`,
     initialXPercent: 14,
     minXPercent: 4,
     maxXPercent: 44,
@@ -40,8 +42,8 @@ const KON_CHIBIS: ReadonlyArray<ChibiSpec> = [
     name: 'Ritsu',
     role: 'Drums (Marching)',
     behavior: 'walk',
-    poseA: '/sprites/kon/ritsu-1.png',
-    poseB: '/sprites/kon/ritsu-2.png',
+    poseA: `${SPRITE_BASE}ritsu-1.png`,
+    poseB: `${SPRITE_BASE}ritsu-2.png`,
     initialXPercent: 48,
     minXPercent: 30,
     maxXPercent: 72,
@@ -56,8 +58,8 @@ const KON_CHIBIS: ReadonlyArray<ChibiSpec> = [
     name: 'Azusa',
     role: 'Guitar (Patrolling)',
     behavior: 'walk',
-    poseA: '/sprites/kon/azusa-1.png',
-    poseB: '/sprites/kon/azusa-2.png',
+    poseA: `${SPRITE_BASE}azusa-1.png`,
+    poseB: `${SPRITE_BASE}azusa-2.png`,
     initialXPercent: 76,
     minXPercent: 56,
     maxXPercent: 93,
@@ -72,8 +74,8 @@ const KON_CHIBIS: ReadonlyArray<ChibiSpec> = [
     name: 'Mio',
     role: 'Bass (Idle Groove)',
     behavior: 'idle',
-    poseA: '/sprites/kon/mio-1.png',
-    poseB: '/sprites/kon/mio-2.png',
+    poseA: `${SPRITE_BASE}mio-1.png`,
+    poseB: `${SPRITE_BASE}mio-2.png`,
     initialXPercent: 28,
     minXPercent: 28,
     maxXPercent: 28,
@@ -88,8 +90,8 @@ const KON_CHIBIS: ReadonlyArray<ChibiSpec> = [
     name: 'Mugi',
     role: 'Tea Time (Idle)',
     behavior: 'idle',
-    poseA: '/sprites/kon/mugi-1.png',
-    poseB: '/sprites/kon/mugi-2.png',
+    poseA: `${SPRITE_BASE}mugi-1.png`,
+    poseB: `${SPRITE_BASE}mugi-2.png`,
     initialXPercent: 64,
     minXPercent: 64,
     maxXPercent: 64,

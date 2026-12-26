@@ -18,6 +18,12 @@
 </p>
 
 <p>
+  <a href="https://levertize.github.io/xp-retro-os/">
+    <img src="https://img.shields.io/badge/Live_Demo-Launch_Windows_XP_OS-3C9E28?style=for-the-badge" alt="Launch Live Demo" />
+  </a>
+</p>
+
+<p>
   <img src="https://img.shields.io/badge/Release-v2.0-0054E3?style=flat-square" alt="Release v2.0" />
   <img src="https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.7" />
