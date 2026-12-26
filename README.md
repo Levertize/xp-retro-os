@@ -1,108 +1,308 @@
-# Windows XP Retro OS Portfolio (v2.0)
+<div align="center">
 
-An interactive, client-side **Windows XP Luna** desktop operating system built in the browser as a developer portfolio for **Iqbal Dwi Ganjar Saefullah (`@Levertize`)**.
+<br />
 
-Built with React 19, TypeScript, Vite, Tailwind CSS, Zustand, GSAP, Motion, Radix UI, IndexedDB, and Web Audio API.
+<p>
+  <img src="public/sprites/kon/yui-1.png" alt="Yui pixel chibi" width="56" height="56" />
+  <img src="public/sprites/kon/mio-1.png" alt="Mio pixel chibi" width="56" height="56" />
+  <img src="public/sprites/kon/ritsu-1.png" alt="Ritsu pixel chibi" width="56" height="56" />
+  <img src="public/sprites/kon/mugi-1.png" alt="Mugi pixel chibi" width="56" height="56" />
+  <img src="public/sprites/kon/azusa-1.png" alt="Azusa pixel chibi" width="56" height="56" />
+</p>
 
-## Highlights
+<h1>Windows XP Retro OS Portfolio</h1>
 
-- **Interactive Pre-Boot BIOS & Advanced Boot Menu**:
-  - Hardware POST sequence with a **manual boot selector** (`Boot Windows XP`, `BIOS Setup`, `F8 Boot Menu`, or `Skip to Desktop`) accompanied by an animated **K-ON! pixel-art chibi stage** (`Yui`, `Mio`, `Ritsu`, `Mugi`, `Azusa` — 10 crisp `64x64` pixel sprites with walking, idle, hop, and click-quote interactions).
-  - Full blue-and-yellow **Phoenix - AwardBIOS CMOS Setup Utility (`DEL` / `F2`)** with live browser/VFS specs (`Standard CMOS`), persisted `Quick Boot`, `Boot Audio Chime`, `Default Theme`, `Boot Priority` (`Advanced BIOS`), live `rAF` FPS monitor (`PC Health`), `F9 Load Defaults`, and `F10 Save & Exit`.
-  - **Windows Advanced Options Menu (`F8`)** supporting `Start Windows Normally`, `Safe Mode` (4-corner watermarks), and `Safe Mode with Command Prompt`.
-- **Global XP Right-Click & Classic Windows XP Cursors**:
-  - Suppresses the native browser right-click menu across the entire OS screen (`Shift + Right-Click` reserved for browser DevTools) and renders context-aware Windows XP menus everywhere: Desktop, Desktop Icons, Taskbar, Window Tabs, Title Bars, Quick Launch, Explorer, Notepad/CMD/IE6, and text inputs (`Undo / Cut / Copy / Paste / Select All`), while preserving right-click painting in MS Paint and flagging in Minesweeper.
-  - Custom 11-state **Windows XP SVG Cursor Pack** (`default`, `pointer`, `text`, `move`, 8-way resize arrows, `wait`, `not-allowed`, `crosshair`) toggleable back to system defaults in Display Properties.
-- **Interactive System Tray & Multi-Edge Dockable Taskbar**:
-  - Collapsible tray chevron (`<`), vertical **Volume** popup slider + 3-channel **Volume Control** mixer (`Master`, `System Sounds`, `Winamp Player`), live **Local Area Connection Status** (online/offline detection, duration timer, packet counters, `Repair`, `Disable/Enable`), and **Date & Time Properties** (interactive monthly calendar, live ticking SVG analog clock, `12h`/`24h` format).
-  - Drag-to-reorder open Window Tabs, editable **Quick Launch** bar (`Show Desktop` + pinned apps), Taskbar context menu (`Cascade`, `Tile Horizontal/Vertical`, `Lock the Taskbar`, `Auto-hide`), unlockable **4-edge docking (`Bottom` / `Top` / `Left` / `Right`)**, and classic **`Alt+Tab` / `Alt+Q` / `Alt+\``** window switcher.
-- **Authentic Luna Chrome, Lossless Raw Wallpapers & Screen Savers**:
-  - Live switching across **Luna Blue**, **Olive Green**, and **Silver** themes, 45 custom inline SVG retro icons, and 4 built-in SVG/CSS wallpapers (*Bliss*, *Autumn*, *Starry*, *Teal*).
-  - **Lossless Raw Wallpaper Upload (`Browse...`)**: stores uploaded `PNG`, `JPG`, `WebP`, `AVIF`, `GIF`, `BMP`, and `SVG` images verbatim as raw `Blob`s in IndexedDB (zero downscaling, zero recompression, no 5 MB `localStorage` limit) with classic XP `Fill`, `Fit`, `Stretch`, `Center`, and `Tile` modes.
-  - **Live Canvas Screen Savers** (`3D Starfield`, `Mystify`, `Marquee`) with CRT preview, fullscreen preview, and desktop idle timer, plus classic **Turn Off Computer** (smooth grayscale desktop fade + `Stand By` / `Turn Off` / `Restart`) and **Log Off** modals.
-- **Persistent Virtual File System (IndexedDB)**:
-  - Unified `C:\` tree shared across Desktop, Explorer, Notepad, MS Paint, and Command Prompt with cross-folder `Cut / Copy / Paste`, internal drag-to-folder, Recycle Bin per-item `Restore` / `Restore All`, host PC Drag-and-Drop file import, and one-click `Restore Default OS`.
+<p>
+  <strong>A full client-side Windows XP Luna operating system in the browser</strong><br />
+  Interactive Phoenix/Award BIOS &amp; F8 Boot Menu · Global XP Right-Click &amp; Cursors · IndexedDB Virtual File System · 17 Working Applications
+</p>
 
-## Included Applications (17)
+<p>
+  <img src="https://img.shields.io/badge/Release-v2.0-0054E3?style=flat-square" alt="Release v2.0" />
+  <img src="https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.7" />
+  <img src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 6" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
+  <img src="https://img.shields.io/badge/License-MIT-2A7B1C?style=flat-square" alt="MIT License" />
+</p>
 
-| Application | Capabilities |
-| :--- | :--- |
-| **System Properties (About Me)** | Tabbed XP dialog (`General`, `Skills`, `Experience`, `Links`), direct GitHub/LinkedIn/email actions, and plain-text CV download. |
-| **Windows Explorer (`My Computer`)** | Classic XP task pane, persistent editable Address History dropdown, multi-select (`Ctrl`/`Shift`), `Cut/Copy/Paste`, internal drag-to-folder, inline rename (`F2`), Recycle Bin restore, and host drag-and-drop. |
-| **Notepad** | Menu bar (`File`, `Edit`, `Format`, `View`, `Help`), `Ctrl+F` Find & `Ctrl+H` Replace dialog, unsaved-changes close guard (`Yes / No / Cancel`), VFS save/export, and `Ln/Col` status bar. |
-| **Command Prompt (`cmd.exe`)** | VFS-backed shell with history (`help`, `dir`, `cd`, `tree`, `type`, `mkdir`, `copy`, `move`, `ren`, `attrib`, `del`, `neofetch`, `sysinfo`, `color`, `start`, `bios`, `shutdown`, `cls`, `exit`). |
-| **MS Paint** | `640x400` HTML5 Canvas with 8 tools (including BFS flood-fill), 20-step Undo/Redo, 28-color XP palette (`Ctrl+N`/`Ctrl+S`), PNG export, VFS save, and **Set as Desktop Wallpaper** (preserves raw original image if unedited). |
-| **Minesweeper** | Beginner (`9x9`), Intermediate (`16x16`), and Expert (`30x16`) modes, safe first click, flood-fill, right-click flags, classic chording, LED counters, and 4-state smiley reset. |
-| **Winamp 2.91** | Dark charcoal skin, green LCD readout, 4 procedural Web Audio tracks synced with the 3-channel OS Volume Mixer, live `AnalyserNode` spectrum bars, Spacebar Play/Pause, and playlist. |
-| **Internet Explorer 6** | Early-2000s retro portfolio browser showcasing 8 real GitHub projects, persistent editable `History` & `Favorites` sidebars (`localStorage`), and a Visitor Guestbook. |
-| **Display Properties** | 5 tabs (`Themes`, `Desktop` raw Browse + Position, `Screen Saver` live Canvas + Preview, `Appearance` + Mouse Pointers toggle, `Settings` + System Recovery). |
-| **Windows Task Manager** | Live window/process tables (`Switch To`, `End Task`, row right-click menu), `Shut Down` menu, and real-time green-on-black CPU & Memory SVG charts. |
-| **Run Dialog (`Alt+R`)** | Quick launcher with persisted MRU history supporting `notepad`, `mspaint`, `cmd`, `calc`, `winmine`, `winamp`, `iexplore`, `explorer`, `taskmgr`, `desk.cpl`, `sndvol32`, `ncpa.cpl`, `timedate.cpl`, `taskbar`, `bios`, `about`, `shutdown`, and `bsod`. |
-| **Calculator** | Standard XP calculator with memory registers (`MC`, `MR`, `MS`, `M+`), `Digit Grouping`, display context menu, and keyboard input. |
-| **Volume Control (Mixer)** | 3-channel vertical audio mixer (`Master Volume`, `System Sounds`, `Winamp Player`) with per-channel Mute and chime test. |
-| **Local Area Connection Status** | Live online/offline network status, ticking duration timer, animated packet counters, `Disable/Enable`, and 3-step `Repair` workflow. |
-| **Date and Time Properties** | Interactive monthly calendar, live ticking SVG analog clock face, real time zone readout, and `12-hour` / `24-hour` taskbar clock toggle. |
-| **File & Folder Properties** | Live VFS inspection (editable name, path, recursive folder stats, timestamps, `Read-only` and `Hidden` attributes). |
-| **Taskbar Properties** | Miniature preview and toggles for `Lock`, `Auto-hide`, `Show Quick Launch`, `Show Clock`, `12h/24h`, and 4-edge screen docking. |
+<p>
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#tech-stack">Tech Stack</a> &nbsp;·&nbsp;
+  <a href="#os-capabilities">OS Capabilities</a> &nbsp;·&nbsp;
+  <a href="#included-applications-17">17 Applications</a> &nbsp;·&nbsp;
+  <a href="#getting-started">Getting Started</a> &nbsp;·&nbsp;
+  <a href="#keyboard-shortcuts">Shortcuts</a>
+</p>
+
+</div>
+
+---
+
+## Overview
+
+**Windows XP Retro OS Portfolio** is a browser-native desktop operating system crafted as an interactive developer portfolio for **Iqbal Dwi Ganjar Saefullah (`@Levertize`)**.
+
+Instead of a static landing page, visitors boot through an interactive hardware POST screen (with a live animated pixel-art K-ON! chibi stage), enter a working **Phoenix - AwardBIOS** or **F8 Safe Mode**, and explore real projects, a persistent **IndexedDB Virtual File System**, lossless custom wallpapers, and **17 classic applications** inside authentic **Luna Blue**, **Olive Green**, and **Silver** chrome.
+
+---
 
 ## Tech Stack
 
-- **Core**: React 19, TypeScript 5.7, Vite 6
-- **Styling**: Tailwind CSS v4 + custom Windows XP Luna CSS tokens (`tokens.css`, `xp-chrome.css`, `xp-cursors.css`)
-- **State & Persistence**: Zustand (`window`, `vfs`, `system`, `desktop`, `contextMenu` stores) + IndexedDB (`vfs` + lossless raw `wallpaper`) + `localStorage`
-- **Motion & Accessibility**: GSAP (POST timeline), Motion (`StartMenu` transitions), `@formkit/auto-animate`, Radix UI (`Menubar`)
-- **Audio & Graphics**: Native Web Audio API (3-channel synth + Winamp sequencer), HTML5 Canvas 2D, 45 inline SVG icons, pixel-art sprites
+<div align="center">
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=react,ts,vite,tailwind,html,css,git&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=react,ts,vite,tailwind,html,css,git&theme=light" />
+    <img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,html,css,git" alt="Core Tech Stack" height="44" />
+  </picture>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Zustand-5_Stores-443E38?style=flat-square" alt="Zustand" />
+  <img src="https://img.shields.io/badge/GSAP-Boot_Timeline-88CE02?style=flat-square&logo=greensock&logoColor=white" alt="GSAP" />
+  <img src="https://img.shields.io/badge/Motion-Start_Menu_%26_UI-0055FF?style=flat-square" alt="Motion" />
+  <img src="https://img.shields.io/badge/Radix_UI-Accessible_Menus-161618?style=flat-square&logo=radixui&logoColor=white" alt="Radix UI" />
+  <img src="https://img.shields.io/badge/AutoAnimate-Taskbar_%26_Explorer-FF7A00?style=flat-square" alt="AutoAnimate" />
+  <img src="https://img.shields.io/badge/IndexedDB-VFS_%26_Raw_Wallpapers-003FAF?style=flat-square" alt="IndexedDB" />
+  <img src="https://img.shields.io/badge/Web_Audio_API-3ch_Synth_%26_Winamp-1F2937?style=flat-square" alt="Web Audio API" />
+  <img src="https://img.shields.io/badge/Canvas_2D-Paint_%26_Screen_Savers-3C9E28?style=flat-square" alt="Canvas 2D" />
+</p>
+
+</div>
+
+| Layer | Technologies | Responsibility |
+| :--- | :--- | :--- |
+| **Runtime & Build** | React 19, TypeScript 5.7, Vite 6 | Fast client-side rendering with strict typed OS contracts |
+| **Design System** | Tailwind CSS v4, `tokens.css`, `xp-chrome.css`, `xp-cursors.css` | Authentic Luna Blue / Olive Green / Silver chrome, 3D bevels, 11 SVG cursors, 45 SVG icons |
+| **State Management** | Zustand (5 isolated stores) | Zero-thrash 60 FPS dragging across `window`, `vfs`, `system`, `desktop`, and `contextMenu` |
+| **Persistence** | IndexedDB + `localStorage` | Persistent `C:\` VFS tree, lossless raw wallpaper `Blob` storage, BIOS/Taskbar/History prefs |
+| **Motion & A11y** | GSAP, Motion, Radix UI, AutoAnimate | POST timelines, Start Menu transitions, keyboard-navigable Menubars, fluid list animations |
+| **Audio & Graphics** | Web Audio API, HTML5 Canvas 2D | Zero-asset 3-channel retro chimes, 4-track Winamp synth + visualizer, MS Paint, Screen Savers |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Config["src/data/portfolio.ts<br/>Single Source of Profile & 8 GitHub Projects"] --> VFS
+    Config --> Apps
+
+    subgraph PreBoot["Pre-Boot & Session Layer"]
+        BIOS["BiosScreen + K-ON! Pixel Chibi Stage"]
+        Setup["Phoenix - AwardBIOS Setup (DEL / F2)"]
+        F8["F8 Boot Menu (Normal / Safe Mode / Safe CMD)"]
+        Login["Welcome Logon (Recruiter / Guest)"]
+        BIOS --> Setup
+        BIOS --> F8
+        BIOS --> Login
+    end
+
+    subgraph Shell["Desktop Shell & Input Layer"]
+        GlobalCtx["GlobalContextMenu (Blocks Browser Menu) + 11 XP Cursors"]
+        Desktop["DesktopCanvas (Free Drag, Grid Snap, Marquee, Host PC Drop)"]
+        Taskbar["Multi-Edge Dockable Taskbar + Quick Launch + Interactive System Tray"]
+        WM["60 FPS WindowFrame (Drag, 8-Way Resize, Close Guards, Alt+Tab)"]
+        Overlays["Canvas ScreenSaver + Grayscale Turn Off / Log Off Modals + BSOD"]
+    end
+
+    subgraph Stores["Zustand State & Browser Persistence"]
+        SysStore["useSystemStore + localStorage (BIOS, Theme, 3-ch Audio, Taskbar, Network)"]
+        WinStore["useWindowStore (zIndex, Reorder, Cascade, Tile, Show Desktop)"]
+        VFS["useVfsStore + IndexedDB (Drive C: Tree, Cut/Copy/Paste, Recycle Bin)"]
+        WpDB["wallpaperDb + IndexedDB (Lossless Raw Blob Storage)"]
+        Audio["retroAudio.ts (3-Channel Web Audio Synth Engine)"]
+    end
+
+    subgraph Apps["17 Self-Contained Applications (src/apps/)"]
+        Core["Core: Explorer · Notepad · CMD · About Me · TaskMgr · Run"]
+        Retro["Nostalgia: MS Paint · Minesweeper · Winamp 2.91 · IE6 · Calculator"]
+        SysApps["System: Display Props · Volume Mixer · Network · Date/Time · File Props · Taskbar Props"]
+    end
+
+    PreBoot --> Shell
+    Shell <--> Stores
+    Stores <--> Apps
+    WpDB --> Desktop
+    Audio --> Taskbar
+    Audio --> Retro
+```
+
+---
+
+## OS Capabilities
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Interactive Pre-Boot &amp; K-ON! Chibi Stage</h3>
+      <ul>
+        <li><strong>Manual Boot Selector</strong>: POST halts for operator input (<code>1-4</code>, Arrows + Enter, <code>DEL/F2</code>, <code>F8</code>, <code>ESC</code>).</li>
+        <li><strong>K-ON! Pixel Stage</strong>: 5 animated <code>64x64</code> pixel-art chibis (<code>Yui</code>, <code>Mio</code>, <code>Ritsu</code>, <code>Mugi</code>, <code>Azusa</code>) with walking/idle poses, hops, pause toggle, and interactive speech bubbles.</li>
+        <li><strong>AwardBIOS Setup</strong>: Live CPU/resolution/VFS readout, persisted <code>Quick Boot</code>, <code>Boot Sound</code>, default theme, and live FPS health monitor.</li>
+        <li><strong>F8 Safe Mode</strong>: Boots into classic high-contrast Safe Mode (4-corner watermarks) or direct <code>Safe Mode with Command Prompt</code>.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Global Right-Click &amp; XP Cursor Pack</h3>
+      <ul>
+        <li><strong>Native Context Takeover</strong>: Replaces browser right-click everywhere with XP menus for Desktop, Icons, Taskbar, Tabs, Title Bars, Explorer, and text inputs.</li>
+        <li><strong>DevTools Escape Hatch</strong>: Hold <code>Shift + Right-Click</code> whenever native browser inspection is needed.</li>
+        <li><strong>App-Safe Guards</strong>: Preserves right-click secondary color in <strong>MS Paint</strong> and mine flagging in <strong>Minesweeper</strong>.</li>
+        <li><strong>11-State XP Cursors</strong>: Crisp inline SVG Windows XP cursors with a live toggle back to system defaults in Display Properties.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Interactive System Tray &amp; Dockable Taskbar</h3>
+      <ul>
+        <li><strong>Live System Tray</strong>: Collapsible <code>&lt;</code> chevron, vertical Volume slider + 3-channel Mixer, live <code>Local Area Connection Status</code> (online detection, packets, <code>Repair</code>), and <code>Date &amp; Time</code> calendar + SVG analog clock.</li>
+        <li><strong>Editable Taskbar</strong>: Drag-to-reorder open Window Tabs, pin/unpin/reorder <strong>Quick Launch</strong> shortcuts, <code>Cascade</code> / <code>Tile</code> / <code>Show Desktop</code>.</li>
+        <li><strong>4-Edge Docking</strong>: Unlock the taskbar and drag it to <code>Bottom</code>, <code>Top</code>, <code>Left</code>, or <code>Right</code> (plus <code>Auto-hide</code>).</li>
+        <li><strong>Window Switcher</strong>: Classic center overlay via <code>Alt+Tab</code>, <code>Alt+Q</code>, or <code>Alt+`</code>.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Persistent VFS &amp; Lossless Raw Wallpapers</h3>
+      <ul>
+        <li><strong>IndexedDB File System</strong>: Shared <code>C:\</code> directory tree with cross-folder <code>Cut / Copy / Paste</code>, drag-to-folder, and per-item Recycle Bin <code>Restore</code>.</li>
+        <li><strong>Host PC Drag-and-Drop</strong>: Drop local <code>.txt</code>, <code>.md</code>, <code>.json</code>, <code>.png</code>, <code>.jpg</code>, <code>.webp</code>, <code>.avif</code>, or <code>.gif</code> files straight onto the XP Desktop or Explorer.</li>
+        <li><strong>Lossless Raw Wallpapers</strong>: <code>Browse...</code> stores original image <code>Blob</code>s verbatim in IndexedDB (no downscaling or 5 MB <code>localStorage</code> cap) with <code>Fill</code>, <code>Fit</code>, <code>Stretch</code>, <code>Center</code>, and <code>Tile</code> modes.</li>
+        <li><strong>Power &amp; Screen Savers</strong>: Grayscale fade <code>Turn Off Computer</code> modal + live Canvas <code>3D Starfield</code>, <code>Mystify</code>, and <code>Marquee</code> screen savers.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Included Applications (17)
+
+### Core & Portfolio Suite
+
+| Application | Run Alias | Key Features |
+| :--- | :--- | :--- |
+| **About Me (System Properties)** | `about` | Tabbed XP sheet (`General`, `Skills`, `Experience`, `Links`), live GitHub/LinkedIn/Email actions, `.txt` CV download |
+| **Windows Explorer** | `explorer` | Blue XP task pane, persistent editable Address History, multi-select, `Cut/Copy/Paste`, internal drag-to-folder, Recycle Bin restore |
+| **Notepad** | `notepad` | `Ctrl+F` Find & `Ctrl+H` Replace, dirty close guard (`Yes / No / Cancel`), VFS save/export, `Ln/Col` status bar |
+| **Command Prompt** | `cmd` | `help`, `dir`, `cd`, `tree`, `type`, `mkdir`, `copy`, `move`, `ren`, `attrib`, `del`, `neofetch`, `sysinfo`, `color`, `start`, `bios`, `shutdown` |
+| **Task Manager** | `taskmgr` | Live window/process lists (`Switch To`, `End Task`, row menu), `Shut Down` menu, real-time CPU & Memory SVG charts |
+| **Run Dialog** | `Alt + R` | Quick command launcher with persisted `localStorage` MRU history and `bsod` easter egg |
+
+### Classic Nostalgia Suite
+
+| Application | Run Alias | Key Features |
+| :--- | :--- | :--- |
+| **MS Paint** | `mspaint` | `640x400` canvas, 8 tools (BFS flood-fill), 20-step Undo/Redo, 28-color XP palette, VFS save, PNG export, raw-preserving Set Wallpaper |
+| **Minesweeper** | `winmine` | Beginner / Intermediate / Expert, safe first click, flood-fill, right-click flags, classic chording, LED counters, 4-state smiley |
+| **Winamp 2.91** | `winamp` | Dark charcoal skin, 4 procedural Web Audio tracks synced to OS Volume Mixer, live `AnalyserNode` spectrum bars, Spacebar Play/Pause |
+| **Internet Explorer 6** | `iexplore` | Early-2000s intranet portal showcasing 8 GitHub projects, persistent editable `History` & `Favorites` sidebars, local Visitor Guestbook |
+| **Calculator** | `calc` | Standard XP calculator with `MC/MR/MS/M+`, `Digit Grouping`, display context menu, and full keyboard input |
+
+### System Control Panel Dialogs
+
+| Application | Run Alias | Key Features |
+| :--- | :--- | :--- |
+| **Display Properties** | `desk.cpl` | 5 tabs: `Themes`, `Desktop` (raw `Browse...` + 5 Position modes), `Screen Saver` (live CRT + fullscreen Preview), `Appearance` (Mouse Pointers), `Settings` (Restore OS) |
+| **Volume Control** | `sndvol32` | 3-channel vertical mixer (`Master`, `System Sounds`, `Winamp Player`) with per-channel Mute and `Test Sound` |
+| **Local Area Connection** | `ncpa.cpl` | Live `navigator.onLine` status, ticking duration timer, animated packet counters, `Disable/Enable`, 3-step `Repair` |
+| **Date and Time Properties** | `timedate.cpl` | Interactive monthly calendar, live ticking SVG analog clock, real time zone readout, `12h`/`24h` toggle |
+| **File & Folder Properties** | `Alt + Enter` | Live VFS metadata inspector, inline rename, recursive folder stats, `Read-only` and `Hidden` attributes |
+| **Taskbar Properties** | `taskbar` | Visual edge preview, `Lock`, `Auto-hide`, `Show Quick Launch`, `Show Clock`, `12h/24h`, and 4-edge docking selector |
+
+---
 
 ## Getting Started
 
-### Prerequisites
-
-- Node.js 20+
-- npm 10+
-
-### Installation & Development
-
 ```bash
+# 1. Clone the repository
 git clone https://github.com/Levertize/xp-retro-os.git
 cd xp-retro-os
+
+# 2. Install dependencies
 npm install
+
+# 3. Start local development server
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
-
-### Production Build
+Build for production:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Customization
+### Personalizing Portfolio Content
 
-All personal details, links, experience entries, featured repositories, and `README_CV.txt` content are centralized in a single typed file:
+All developer details, skills, education/experience, featured GitHub projects, and `README_CV.txt` copy live in a single typed file:
 
-- [`src/data/portfolio.ts`](src/data/portfolio.ts)
+```text
+src/data/portfolio.ts
+```
 
-Editing that file updates **About Me**, **Notepad (`README_CV.txt`)**, **Windows Explorer (`C:\Projects`)**, **Command Prompt (`neofetch`)**, and **Internet Explorer 6** simultaneously.
+Updating that file propagates automatically across **About Me**, **Notepad**, **Windows Explorer (`C:\Projects`)**, **Command Prompt (`neofetch`)**, and **Internet Explorer 6**.
 
-## Keyboard Shortcuts
+---
+
+<details>
+<summary><strong>Project Structure</strong></summary>
+
+```text
+xp-retro-os/
+├── DESIGN.md                         # Windows XP Luna design tokens & component spec
+├── public/
+│   └── sprites/kon/                  # 10 Sprite-AI 64x64 pixel-art K-ON! chibi PNGs
+└── src/
+    ├── data/portfolio.ts             # Centralized portfolio profile & 8 real GitHub projects
+    ├── styles/                       # tokens.css, xp-chrome.css, xp-cursors.css
+    ├── core/
+    │   ├── audio/retroAudio.ts       # 3-channel procedural Web Audio synth
+    │   ├── vfs/                      # indexedDbAdapter.ts (VFS) & wallpaperDb.ts (raw Blobs)
+    │   └── registry.ts               # 17-app registry metadata
+    ├── stores/                       # window, vfs, system, desktop, contextMenu Zustand stores
+    ├── components/
+    │   ├── boot/                     # BiosScreen, BiosChibiStage, BiosSetupScreen, BootMenuScreen, WelcomeLogin, BSOD
+    │   ├── context-menu/             # GlobalContextMenu (global XP right-click engine)
+    │   ├── desktop/                  # DesktopCanvas, BlissWallpaper, ScreenSaverOverlay
+    │   ├── system/                   # PowerModal (grayscale Turn Off / Log Off)
+    │   ├── taskbar/                  # Multi-edge Taskbar, TrayVolumePopover, StartMenu
+    │   ├── window/                   # 60 FPS WindowFrame, Radix AppMenuBar, AltTabSwitcher
+    │   └── icons/XpIcons.tsx         # 45 custom inline SVG Windows XP icons
+    └── apps/                         # 12 core/nostalgia apps + 5 system dialogs under apps/system/
+```
+
+</details>
+
+<details>
+<summary><strong>Keyboard Shortcuts</strong></summary>
 
 | Shortcut | Action |
 | :--- | :--- |
-| `1-4` / `Arrows + Enter` | Select boot option on the BIOS POST screen |
+| `1-4` / `Arrows + Enter` | Select boot target on BIOS POST screen |
 | `DEL` / `F2` | Enter Phoenix - AwardBIOS Setup Utility (`F9` defaults, `F10` save & exit) |
 | `F8` | Open Windows Advanced Boot Menu (`Safe Mode` / `Safe Mode with CMD`) |
-| `ESC` | Skip boot/loading, dismiss BSOD or Screen Saver, or close active menus/modals |
+| `ESC` | Skip boot/loading, dismiss BSOD or Screen Saver, close open menus/modals |
 | `Shift + Right-Click` | Open native browser context menu (DevTools escape hatch) |
-| `Alt + R` | Open the Windows XP Run dialog |
+| `Alt + R` | Launch Windows XP Run dialog |
 | `Alt + Tab` / `Alt + Q` / `Alt + \`` | Open classic Windows XP Window Switcher |
-| `Ctrl + C / X / V / A` | Multi-item file Copy, Cut, Paste, Select All in Explorer (and Desktop shortcuts) |
-| `Ctrl + F` / `Ctrl + H` | Open Find / Replace dialog inside Notepad |
-| `Ctrl + S` / `Ctrl + N` | Save or create file inside Notepad and MS Paint |
-| `Ctrl + Z` / `Ctrl + Y` | Undo / Redo canvas stroke inside MS Paint |
-| `F2` / `Del` / `Alt + Enter` | Rename, delete, or open Properties for selected Desktop/Explorer item |
+| `Ctrl + C / X / V / A` | Copy, Cut, Paste, Select All in Explorer (and Desktop shortcuts) |
+| `Ctrl + F` / `Ctrl + H` | Find / Replace dialog in Notepad |
+| `Ctrl + S` / `Ctrl + N` | Save or create file in Notepad and MS Paint |
+| `Ctrl + Z` / `Ctrl + Y` | Undo / Redo canvas strokes in MS Paint |
+| `F2` / `Del` / `Alt + Enter` | Rename, delete, or inspect Properties for selected Desktop/Explorer item |
 
-## License
+</details>
 
-MIT License. Built by [Iqbal Dwi Ganjar Saefullah (@Levertize)](https://github.com/Levertize).
+---
+
+<div align="center">
+
+Built by **[Iqbal Dwi Ganjar Saefullah (@Levertize)](https://github.com/Levertize)** · [LinkedIn](https://www.linkedin.com/in/iqballdwi/) · [Email](mailto:iqbaldwi163@gmail.com)
+
+MIT License
+
+</div>
