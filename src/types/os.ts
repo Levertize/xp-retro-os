@@ -18,7 +18,8 @@ export type AppId =
   | 'date-time'
   | 'file-properties'
   | 'taskbar-properties'
-  | 'settings';
+  | 'settings'
+  | 'recap';
 
 export type IconKey =
   | 'my-computer'
@@ -67,7 +68,8 @@ export type IconKey =
   | 'restart'
   | 'history'
   | 'favorites'
-  | 'settings';
+  | 'settings'
+  | 'recap';
 
 export type LunaTheme = 'luna-blue' | 'olive-green' | 'silver';
 

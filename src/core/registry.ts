@@ -321,6 +321,22 @@ export const APP_REGISTRY: Record<AppId, AppDefinition> = {
     category: 'system',
     description: 'Configure taskbar locking, auto-hide, edge docking, Quick Launch, and clock.',
   },
+  recap: {
+    id: 'recap',
+    title: 'Iqbal Wrapped 2026 - Interactive Recap',
+    shortTitle: 'My Recap',
+    icon: 'recap',
+    defaultWidth: 940,
+    defaultHeight: 620,
+    minWidth: 560,
+    minHeight: 440,
+    resizable: true,
+    singleton: true,
+    showOnDesktop: true,
+    pinnedInStart: true,
+    category: 'portfolio',
+    description: 'Animated 6-chapter 2026 portfolio wrapped story with K-ON! chibi hosts and PNG export.',
+  },
 };
 
 export const APP_LIST: AppDefinition[] = Object.values(APP_REGISTRY);

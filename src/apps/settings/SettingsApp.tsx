@@ -160,6 +160,9 @@ export function SettingsApp({ window: win }: AppComponentProps): React.ReactElem
   const computerName = useSystemStore((s) => s.computerName);
   const setComputerName = useSystemStore((s) => s.setComputerName);
   const activeUser = useSystemStore((s) => s.activeUser);
+  const switchUser = useSystemStore((s) => s.switchUser);
+  const openAdminGuard = useSystemStore((s) => s.openAdminGuard);
+  const isGuest = activeUser === 'Guest';
   const theme = useSystemStore((s) => s.theme);
   const setTheme = useSystemStore((s) => s.setTheme);
   const wallpaper = useSystemStore((s) => s.wallpaper);
@@ -344,14 +347,28 @@ export function SettingsApp({ window: win }: AppComponentProps): React.ReactElem
     }
   };
 
+  const guardAdminAction = useCallback(
+    (actionLabel: string, onAllowed: () => void) => {
+      if (isGuest) {
+        retroAudio.playError();
+        openAdminGuard(actionLabel);
+        return;
+      }
+      onAllowed();
+    },
+    [isGuest, openAdminGuard],
+  );
+
   const handleClearStorageKey = (key: string, label: string) => {
-    try {
-      window.localStorage.removeItem(key);
-      retroAudio.playClick();
-      showToast(`Cleared ${label}`);
-    } catch {
-      retroAudio.playError();
-    }
+    guardAdminAction(`Clear ${label}`, () => {
+      try {
+        window.localStorage.removeItem(key);
+        retroAudio.playClick();
+        showToast(`Cleared ${label}`);
+      } catch {
+        retroAudio.playError();
+      }
+    });
   };
 
   const handleSavePcName = (e: React.FormEvent) => {
@@ -738,13 +755,15 @@ export function SettingsApp({ window: win }: AppComponentProps): React.ReactElem
                 <div className="mt-3 flex flex-wrap gap-2 border-t border-[#ECE9D8] pt-3">
                   <button
                     type="button"
-                    onClick={() => {
-                      retroAudio.playBeep();
-                      setBootStage('bios-setup');
-                    }}
+                    onClick={() =>
+                      guardAdminAction('Reboot to BIOS Setup', () => {
+                        retroAudio.playBeep();
+                        setBootStage('bios-setup');
+                      })
+                    }
                     className="xp-button"
                   >
-                    Reboot to BIOS Setup
+                    Reboot to BIOS Setup {isGuest ? '(Admin)' : ''}
                   </button>
                   <button
                     type="button"
@@ -919,9 +938,11 @@ export function SettingsApp({ window: win }: AppComponentProps): React.ReactElem
                       value={defaultImageApp}
                       onChange={(e) => {
                         const next = e.target.value as 'photo-viewer' | 'paint';
-                        setDefaultImageApp(next);
-                        retroAudio.playClick();
-                        showToast(`Images now open with ${APP_REGISTRY[next].shortTitle}`);
+                        guardAdminAction('Change Default Image App', () => {
+                          setDefaultImageApp(next);
+                          retroAudio.playClick();
+                          showToast(`Images now open with ${APP_REGISTRY[next].shortTitle}`);
+                        });
                       }}
                       className="xp-select min-w-[190px]"
                     >
@@ -942,9 +963,11 @@ export function SettingsApp({ window: win }: AppComponentProps): React.ReactElem
                       value={defaultTextApp}
                       onChange={(e) => {
                         const next = e.target.value as 'notepad' | 'wordpad';
-                        setDefaultTextApp(next);
-                        retroAudio.playClick();
-                        showToast(`Text files now open with ${APP_REGISTRY[next].shortTitle}`);
+                        guardAdminAction('Change Default Text App', () => {
+                          setDefaultTextApp(next);
+                          retroAudio.playClick();
+                          showToast(`Text files now open with ${APP_REGISTRY[next].shortTitle}`);
+                        });
                       }}
                       className="xp-select min-w-[190px]"
                     >
@@ -1196,28 +1219,100 @@ export function SettingsApp({ window: win }: AppComponentProps): React.ReactElem
           {activeCategory === 'accounts' && (
             <div className="space-y-4 text-[12px]">
               <section className="rounded-[3px] border border-[#D4D0C8] bg-white p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <XpIcon
                       name={activeUser === 'Recruiter' ? 'user-recruiter' : 'user-guest'}
                       size={44}
                     />
                     <div>
-                      <h2 className="m-0 text-[16px] font-bold text-[#003399]">{activeUser}</h2>
+                      <div className="flex items-center gap-2">
+                        <h2 className="m-0 text-[16px] font-bold text-[#003399]">{activeUser}</h2>
+                        <span
+                          className={`rounded-[2px] px-1.5 py-0 text-[10px] font-bold uppercase ${
+                            isGuest
+                              ? 'border border-[#95B976] bg-[#E8F4DE] text-[#2F5B15]'
+                              : 'border border-[#B5C7DE] bg-[#E8F1FD] text-[#003399]'
+                          }`}
+                        >
+                          {isGuest ? 'Limited Sandbox' : 'Administrator'}
+                        </span>
+                      </div>
                       <p className="m-0 text-[11px] text-[#5B6070]">
-                        {activeUser === 'Recruiter'
-                          ? 'Administrator Session | Full Portfolio & Interactive OS Access'
-                          : 'Guest Sandbox Session | Full Client-Side Desktop Access'}
+                        {isGuest
+                          ? 'Olive Green Sandbox | Free access to Winamp, Games, Paint, Photo Viewer & custom Guest theme'
+                          : 'Luna Blue Administrator | Full Portfolio, CV/PDF & Unrestricted System Controls'}
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveModal('log-off')}
-                    className="xp-button xp-button--primary"
+                    className="xp-button"
                   >
-                    Switch User / Log Off...
+                    Log Off...
                   </button>
+                </div>
+
+                {/* Side-by-side Fast User Switcher */}
+                <div className="grid grid-cols-1 gap-2.5 border-t border-[#ECE9D8] pt-3 sm:grid-cols-2">
+                  {(
+                    [
+                      {
+                        account: 'Recruiter' as const,
+                        icon: 'user-recruiter' as const,
+                        badge: 'Administrator',
+                        desc: 'Luna Blue · Career desktop (About Me, WordPad CV, Projects) & full system admin rights.',
+                      },
+                      {
+                        account: 'Guest' as const,
+                        icon: 'user-guest' as const,
+                        badge: 'Limited Sandbox',
+                        desc: 'Olive Green · Fun desktop (Winamp K-ON!, Minesweeper, Paint, YouTube) with XP Admin guards.',
+                      },
+                    ]
+                  ).map((item) => {
+                    const isCurrent = activeUser === item.account;
+                    return (
+                      <div
+                        key={item.account}
+                        className={`flex flex-col justify-between gap-2 rounded-[3px] border p-3 ${
+                          isCurrent
+                            ? 'border-[#0054E3] bg-[#EEF4FC]'
+                            : 'border-[#D4D0C8] bg-[#FAF9F5]'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <XpIcon name={item.icon} size={30} className="shrink-0" />
+                          <div className="min-w-0">
+                            <div className="font-bold text-[#191B24]">
+                              {item.account}{' '}
+                              <span className="text-[10px] font-normal text-[#5B6070]">
+                                ({item.badge})
+                              </span>
+                            </div>
+                            <p className="mt-0.5 mb-0 text-[11px] leading-snug text-[#5B6070]">
+                              {item.desc}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isCurrent}
+                          onClick={() => {
+                            retroAudio.playStartup();
+                            useWindowStore.getState().endAllProcesses();
+                            switchUser(item.account);
+                          }}
+                          className={`xp-button w-full ${
+                            !isCurrent ? 'xp-button--primary font-bold' : ''
+                          }`}
+                        >
+                          {isCurrent ? 'Current Active Session' : `Switch to ${item.account}`}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
 
@@ -1406,10 +1501,14 @@ export function SettingsApp({ window: win }: AppComponentProps): React.ReactElem
                   {!confirmFactoryReset ? (
                     <button
                       type="button"
-                      onClick={() => setConfirmFactoryReset(true)}
+                      onClick={() =>
+                        guardAdminAction('Restore OS Factory Defaults', () =>
+                          setConfirmFactoryReset(true),
+                        )
+                      }
                       className="xp-button text-[#BA1A1A]"
                     >
-                      Restore OS Factory Defaults...
+                      Restore OS Factory Defaults... {isGuest ? '(Admin)' : ''}
                     </button>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2 border border-[#BA1A1A] bg-[#FFF2F0] p-2.5 text-[11px]">
@@ -1477,13 +1576,15 @@ export function SettingsApp({ window: win }: AppComponentProps): React.ReactElem
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
-                      onClick={() => {
-                        setPcNameDraft(computerName);
-                        setEditingPcName(true);
-                      }}
+                      onClick={() =>
+                        guardAdminAction('Rename this PC', () => {
+                          setPcNameDraft(computerName);
+                          setEditingPcName(true);
+                        })
+                      }
                       className="xp-button"
                     >
-                      Rename this PC
+                      Rename this PC {isGuest ? '(Admin)' : ''}
                     </button>
                     <button
                       type="button"

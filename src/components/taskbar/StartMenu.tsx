@@ -36,6 +36,14 @@ const LEFT_PINNED_APPS: ReadonlyArray<StartAppItem> = [
     bold: true,
   },
   {
+    id: 'start-recap',
+    label: 'My Recap',
+    subtitle: 'Animated 2026 Wrapped Story',
+    icon: 'recap',
+    appId: 'recap',
+    bold: true,
+  },
+  {
     id: 'start-my-projects',
     label: 'My Projects',
     subtitle: 'Portfolio Case Studies',
@@ -109,6 +117,83 @@ const LEFT_PINNED_APPS: ReadonlyArray<StartAppItem> = [
     label: 'Task Manager',
     icon: 'task-manager',
     appId: 'task-manager',
+  },
+];
+
+const LEFT_PINNED_GUEST_APPS: ReadonlyArray<StartAppItem> = [
+  {
+    id: 'start-guest-recap',
+    label: 'My Recap',
+    subtitle: 'Animated 2026 Wrapped Story',
+    icon: 'recap',
+    appId: 'recap',
+    bold: true,
+  },
+  {
+    id: 'start-guest-winamp',
+    label: 'Winamp (K-ON! HTT)',
+    subtitle: '10-Band EQ & Chibi Band Player',
+    icon: 'winamp',
+    appId: 'winamp',
+    bold: true,
+  },
+  {
+    id: 'start-guest-minesweeper',
+    label: 'Minesweeper',
+    subtitle: 'Classic XP Logic Puzzle',
+    icon: 'minesweeper',
+    appId: 'minesweeper',
+    bold: true,
+  },
+  {
+    id: 'start-guest-paint',
+    label: 'MS Paint Studio',
+    subtitle: '12 Tools, Airbrush & Pixel Grid',
+    icon: 'paint',
+    appId: 'paint',
+    bold: true,
+  },
+  {
+    id: 'start-guest-photo',
+    label: 'Photo Viewer',
+    subtitle: 'K-ON! Gallery, Filters & Slideshow',
+    icon: 'photo-viewer',
+    appId: 'photo-viewer',
+    bold: true,
+  },
+  {
+    id: 'start-guest-youtube',
+    label: 'YouTube Retro (IE6)',
+    subtitle: 'Watch Streams & Paste Any YT Link',
+    icon: 'ie6',
+    appId: 'ie6',
+    params: { url: 'http://youtube.local/' },
+    bold: true,
+    separatorAfter: true,
+  },
+  {
+    id: 'start-guest-notepad',
+    label: 'Notepad',
+    icon: 'notepad',
+    appId: 'notepad',
+  },
+  {
+    id: 'start-guest-calc',
+    label: 'Calculator',
+    icon: 'calculator',
+    appId: 'calculator',
+  },
+  {
+    id: 'start-guest-about',
+    label: 'About Me',
+    icon: 'about-me',
+    appId: 'about-me',
+  },
+  {
+    id: 'start-guest-cmd',
+    label: 'Command Prompt',
+    icon: 'cmd',
+    appId: 'cmd',
   },
 ];
 
@@ -294,6 +379,8 @@ export function StartMenu(): React.ReactElement {
   const quickLaunchIds = useSystemStore((s) => s.quickLaunchIds);
   const setStartMenuOpen = useSystemStore((s) => s.setStartMenuOpen);
   const setActiveModal = useSystemStore((s) => s.setActiveModal);
+  const switchUser = useSystemStore((s) => s.switchUser);
+  const openAdminGuard = useSystemStore((s) => s.openAdminGuard);
   const pinQuickLaunch = useSystemStore((s) => s.pinQuickLaunch);
   const unpinQuickLaunch = useSystemStore((s) => s.unpinQuickLaunch);
 
@@ -513,12 +600,25 @@ export function StartMenu(): React.ReactElement {
       }
 
       if (item.action === 'restore-os') {
+        if (activeUser === 'Guest') {
+          retroAudio.playError();
+          openAdminGuard('Restore Default OS');
+          return;
+        }
         useVfsStore.getState().resetVfs();
         useSystemStore.getState().restoreDefaults();
       }
     },
-    [openApp, setStartMenuOpen],
+    [activeUser, openAdminGuard, openApp, setStartMenuOpen],
   );
+
+  const handleFastSwitchUser = useCallback(() => {
+    const targetUser = activeUser === 'Recruiter' ? 'Guest' : 'Recruiter';
+    retroAudio.playStartup();
+    setStartMenuOpen(false);
+    useWindowStore.getState().endAllProcesses();
+    switchUser(targetUser);
+  }, [activeUser, setStartMenuOpen, switchUser]);
 
   const handleLogOff = useCallback(() => {
     retroAudio.playClick();
@@ -583,7 +683,9 @@ export function StartMenu(): React.ReactElement {
                 {activeUser}
               </div>
               <div className="truncate text-[11px] opacity-90">
-                Windows XP Portfolio Session
+                {activeUser === 'Guest'
+                  ? 'Limited Sandbox · Retro Fun Mode'
+                  : 'Administrator · Portfolio Session'}
               </div>
             </div>
           </div>
@@ -648,7 +750,7 @@ export function StartMenu(): React.ReactElement {
                     })}
                   </div>
                 ) : (
-                  LEFT_PINNED_APPS.map((item) => (
+                  (activeUser === 'Guest' ? LEFT_PINNED_GUEST_APPS : LEFT_PINNED_APPS).map((item) => (
                     <React.Fragment key={item.id}>
                       <button
                         type="button"
@@ -767,7 +869,7 @@ export function StartMenu(): React.ReactElement {
 
           {/* Bottom Glossy Footer Bar */}
           <div
-            className="flex items-center justify-end gap-2 px-3 py-1.5"
+            className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5"
             style={{
               background: 'var(--xp-titlebar-active)',
               color: 'var(--xp-titlebar-text-active)',
@@ -778,22 +880,38 @@ export function StartMenu(): React.ReactElement {
             <button
               type="button"
               role="menuitem"
-              onClick={handleLogOff}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] px-2 py-1 text-[12px] font-normal hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-0"
+              onClick={handleFastSwitchUser}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] border border-white/30 bg-white/10 px-2 py-1 text-[11px] font-bold hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-0"
             >
-              <XpIcon name="log-off" size={20} className="shrink-0" />
-              <span>Log Off</span>
+              <XpIcon
+                name={activeUser === 'Recruiter' ? 'user-guest' : 'user-recruiter'}
+                size={16}
+                className="shrink-0"
+              />
+              <span>Switch to {activeUser === 'Recruiter' ? 'Guest' : 'Recruiter'}</span>
             </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleTurnOff}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] px-2 py-1 text-[12px] font-normal hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-0"
-            >
-              <XpIcon name="turn-off" size={20} className="shrink-0" />
-              <span>Turn Off Computer</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleLogOff}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-[3px] px-1.5 py-1 text-[11px] font-normal hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-0"
+              >
+                <XpIcon name="log-off" size={18} className="shrink-0" />
+                <span>Log Off</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleTurnOff}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-[3px] px-1.5 py-1 text-[11px] font-normal hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-0"
+              >
+                <XpIcon name="turn-off" size={18} className="shrink-0" />
+                <span>Turn Off</span>
+              </button>
+            </div>
           </div>
         </motion.nav>
       )}

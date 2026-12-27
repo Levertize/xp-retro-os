@@ -16,6 +16,7 @@ import type {
   DefaultImageApp,
   DefaultTextApp,
   LunaTheme,
+  PresetWallpaperId,
   ScreenSaverId,
   SystemModalId,
   TaskbarEdge,
@@ -35,9 +36,57 @@ const STORAGE_AUDIO_KEY = 'xp-retro-os:audio';
 const STORAGE_CLOCK_KEY = 'xp-retro-os:clock';
 const STORAGE_TASKBAR_KEY = 'xp-retro-os:taskbar';
 const STORAGE_EXT_SETTINGS_KEY = 'xp-retro-os:settings-ext';
+const STORAGE_USER_PROFILES_KEY = 'xp-retro-os:user-profiles';
 const IDB_WALLPAPER_SENTINEL = '__idb_raw_wallpaper__';
 
 const DEFAULT_COMPUTER_NAME = 'XP-LUNA-IQBAL';
+
+export interface UserVisualProfile {
+  theme: LunaTheme;
+  wallpaper: PresetWallpaperId;
+  wallpaperPosition: WallpaperPosition;
+}
+
+const DEFAULT_USER_PROFILES: Record<UserAccount, UserVisualProfile> = {
+  Recruiter: {
+    theme: 'luna-blue',
+    wallpaper: 'bliss',
+    wallpaperPosition: 'fill',
+  },
+  Guest: {
+    theme: 'olive-green',
+    wallpaper: 'autumn',
+    wallpaperPosition: 'fill',
+  },
+};
+
+function readPersistedUserProfiles(): Record<UserAccount, UserVisualProfile> {
+  const parsed = readJsonStorage<Partial<Record<UserAccount, Partial<UserVisualProfile>>>>(
+    STORAGE_USER_PROFILES_KEY,
+  );
+  const normalize = (account: UserAccount): UserVisualProfile => {
+    const fallback = DEFAULT_USER_PROFILES[account];
+    const src = parsed?.[account];
+    return {
+      theme:
+        typeof src?.theme === 'string' && VALID_THEMES.has(src.theme)
+          ? (src.theme as LunaTheme)
+          : fallback.theme,
+      wallpaper:
+        typeof src?.wallpaper === 'string' && PRESET_WALLPAPERS.has(src.wallpaper)
+          ? (src.wallpaper as PresetWallpaperId)
+          : fallback.wallpaper,
+      wallpaperPosition:
+        typeof src?.wallpaperPosition === 'string' && VALID_POSITIONS.has(src.wallpaperPosition)
+          ? (src.wallpaperPosition as WallpaperPosition)
+          : fallback.wallpaperPosition,
+    };
+  };
+  return {
+    Recruiter: normalize('Recruiter'),
+    Guest: normalize('Guest'),
+  };
+}
 
 const VALID_THEMES: ReadonlySet<string> = new Set(['luna-blue', 'olive-green', 'silver']);
 const PRESET_WALLPAPERS: ReadonlySet<string> = new Set(['bliss', 'autumn', 'starry', 'teal']);
@@ -339,6 +388,8 @@ export interface SystemState {
   bootMode: BootMode;
   biosSettings: BiosSettings;
   activeUser: UserAccount;
+  userProfiles: Record<UserAccount, UserVisualProfile>;
+  adminGuardPrompt: { actionLabel: string } | null;
   theme: LunaTheme;
   wallpaper: WallpaperId;
   wallpaperPosition: WallpaperPosition;
@@ -397,8 +448,11 @@ export interface SystemState {
   setBiosSettings: (patch: Partial<BiosSettings>) => void;
   resetBiosDefaults: () => void;
   skipBoot: () => void;
-  logIn: (user?: UserAccount) => void;
+  logIn: (user?: UserAccount, options?: { preserveTheme?: boolean }) => void;
+  switchUser: (user: UserAccount) => void;
   logOut: () => void;
+  openAdminGuard: (actionLabel: string) => void;
+  dismissAdminGuard: () => void;
 
   // Power & Modal actions
   setActiveModal: (modal: SystemModalId) => void;
@@ -469,6 +523,7 @@ const initialAudio = readPersistedAudio();
 const initialClockFormat = readPersistedClockFormat();
 const initialTaskbar = readPersistedTaskbar();
 const initialExt = readPersistedExtSettings();
+const initialUserProfiles = readPersistedUserProfiles();
 
 applyThemeAttribute(initialTheme);
 applyCursorAttribute(initialCursor);
@@ -529,6 +584,8 @@ export const useSystemStore = create<SystemState>((set, get) => ({
   bootMode: initialBootMode,
   biosSettings: initialBios,
   activeUser: 'Recruiter',
+  userProfiles: initialUserProfiles,
+  adminGuardPrompt: null,
   theme: initialTheme,
   wallpaper: initialWallpaper,
   wallpaperPosition: initialWallpaperPosition,
@@ -603,23 +660,67 @@ export const useSystemStore = create<SystemState>((set, get) => ({
       isPoweredOff: false,
     }),
 
-  logIn: (user = 'Recruiter') =>
+  logIn: (user = 'Recruiter', options) => {
+    const state = get();
+    const targetProfile = state.userProfiles[user] ?? DEFAULT_USER_PROFILES[user];
+    const nextTheme = options?.preserveTheme ? state.theme : targetProfile.theme;
+    const isCustomWallpaper = !PRESET_WALLPAPERS.has(state.wallpaper);
+    const nextWallpaper: WallpaperId =
+      user === 'Recruiter' && isCustomWallpaper ? state.wallpaper : targetProfile.wallpaper;
+
+    applyThemeAttribute(nextTheme);
     set({
       activeUser: user,
+      theme: nextTheme,
+      wallpaper: nextWallpaper,
+      wallpaperPosition: targetProfile.wallpaperPosition,
       bootStage: 'desktop',
       startMenuOpen: false,
       activeModal: null,
+      adminGuardPrompt: null,
       isStandingBy: false,
       isPoweredOff: false,
-    }),
+    });
+  },
+
+  switchUser: (user) => {
+    const state = get();
+    if (state.activeUser === user && state.bootStage === 'desktop') {
+      set({ startMenuOpen: false, adminGuardPrompt: null });
+      return;
+    }
+    const targetProfile = state.userProfiles[user] ?? DEFAULT_USER_PROFILES[user];
+    applyThemeAttribute(targetProfile.theme);
+    set({
+      activeUser: user,
+      theme: targetProfile.theme,
+      wallpaper: targetProfile.wallpaper,
+      wallpaperPosition: targetProfile.wallpaperPosition,
+      customWallpaperMeta: null,
+      bootStage: 'desktop',
+      startMenuOpen: false,
+      activeModal: null,
+      adminGuardPrompt: null,
+      screenSaverActive: false,
+    });
+  },
 
   logOut: () =>
     set({
       bootStage: 'login',
       startMenuOpen: false,
       activeModal: null,
+      adminGuardPrompt: null,
       screenSaverActive: false,
     }),
+
+  openAdminGuard: (actionLabel) =>
+    set({
+      adminGuardPrompt: { actionLabel },
+      startMenuOpen: false,
+    }),
+
+  dismissAdminGuard: () => set({ adminGuardPrompt: null }),
 
   setActiveModal: (activeModal) =>
     set({
@@ -645,24 +746,42 @@ export const useSystemStore = create<SystemState>((set, get) => ({
 
   setTheme: (theme) => {
     applyThemeAttribute(theme);
+    const state = get();
+    const updatedProfiles: Record<UserAccount, UserVisualProfile> = {
+      ...state.userProfiles,
+      [state.activeUser]: {
+        ...state.userProfiles[state.activeUser],
+        theme,
+      },
+    };
+    writeJsonStorage(STORAGE_USER_PROFILES_KEY, updatedProfiles);
     try {
       window.localStorage.setItem(STORAGE_THEME_KEY, theme);
     } catch {
       // Ignore storage quota or access errors.
     }
-    set({ theme });
+    set({ theme, userProfiles: updatedProfiles });
   },
 
   setWallpaper: (wallpaper, meta = null) => {
     if (PRESET_WALLPAPERS.has(wallpaper)) {
       revokeActiveBlobUrl();
       void clearRawWallpaper();
+      const state = get();
+      const updatedProfiles: Record<UserAccount, UserVisualProfile> = {
+        ...state.userProfiles,
+        [state.activeUser]: {
+          ...state.userProfiles[state.activeUser],
+          wallpaper: wallpaper as PresetWallpaperId,
+        },
+      };
+      writeJsonStorage(STORAGE_USER_PROFILES_KEY, updatedProfiles);
       try {
         window.localStorage.setItem(STORAGE_WALLPAPER_KEY, wallpaper);
       } catch {
         // Ignore storage errors.
       }
-      set({ wallpaper, customWallpaperMeta: null });
+      set({ wallpaper, customWallpaperMeta: null, userProfiles: updatedProfiles });
       return;
     }
 
@@ -1010,12 +1129,15 @@ export const useSystemStore = create<SystemState>((set, get) => ({
       window.localStorage.removeItem(STORAGE_CLOCK_KEY);
       window.localStorage.removeItem(STORAGE_TASKBAR_KEY);
       window.localStorage.removeItem(STORAGE_EXT_SETTINGS_KEY);
+      window.localStorage.removeItem(STORAGE_USER_PROFILES_KEY);
     } catch {
       // Ignore storage errors.
     }
     set({
       bootMode: 'normal',
       biosSettings: { ...DEFAULT_BIOS_SETTINGS },
+      userProfiles: { ...DEFAULT_USER_PROFILES },
+      adminGuardPrompt: null,
       theme: 'luna-blue',
       wallpaper: 'bliss',
       wallpaperPosition: 'fill',

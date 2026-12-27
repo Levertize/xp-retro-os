@@ -435,14 +435,27 @@ export function AboutMeApp({ window: win }: AppComponentProps): React.ReactEleme
 
       {/* Classic XP Dialog Footer */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={handleDownloadCv}
-          className="xp-button"
-        >
-          <XpIcon name="cv-doc" size={16} />
-          <span>Download CV</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadCv}
+            className="xp-button"
+          >
+            <XpIcon name="cv-doc" size={16} />
+            <span>Download CV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              retroAudio.playClick();
+              openApp('recap');
+            }}
+            className="xp-button"
+          >
+            <XpIcon name="recap" size={16} />
+            <span>Watch My Recap</span>
+          </button>
+        </div>
 
         <div className="flex items-center gap-2">
           <button

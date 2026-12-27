@@ -14,7 +14,7 @@
 
 <p>
   <strong>A full client-side Windows XP Luna operating system in the browser</strong><br />
-  Interactive Phoenix/Award BIOS &amp; F8 Boot Menu · Global XP Right-Click &amp; Cursors · Live GitHub Sync · IndexedDB VFS · 20 Working Applications
+  Interactive Phoenix/Award BIOS &amp; F8 Boot Menu · Global XP Right-Click &amp; Cursors · Live GitHub Sync · IndexedDB VFS · 21 Working Applications
 </p>
 
 <p>
@@ -44,7 +44,7 @@
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#tech-stack">Tech Stack</a> &nbsp;·&nbsp;
   <a href="#os-capabilities">OS Capabilities</a> &nbsp;·&nbsp;
-  <a href="#included-applications-20">20 Applications</a> &nbsp;·&nbsp;
+  <a href="#included-applications-21">21 Applications</a> &nbsp;·&nbsp;
   <a href="#recruiter-deep-links">Deep-Links</a> &nbsp;·&nbsp;
   <a href="#getting-started">Getting Started</a> &nbsp;·&nbsp;
   <a href="#keyboard-shortcuts">Shortcuts</a>
@@ -64,7 +64,7 @@
 
 **Windows XP Retro OS Portfolio** is a browser-native desktop operating system crafted as an interactive developer portfolio for **Iqbal Dwi Ganjar Saefullah (`@Levertize`)**.
 
-Instead of a static landing page, visitors boot through an interactive hardware POST screen (with a live animated pixel-art K-ON! chibi stage), enter a working **Phoenix - AwardBIOS** or **F8 Safe Mode**, and explore real projects (with **Live GitHub API Sync** & offline caching), a persistent **IndexedDB Virtual File System**, lossless custom wallpapers, a print-ready **WordPad CV Viewer**, and **18 classic applications** inside authentic **Luna Blue**, **Olive Green**, and **Silver** chrome.
+Instead of a static landing page, visitors boot through an interactive hardware POST screen (with a live animated pixel-art K-ON! chibi stage), enter a working **Phoenix - AwardBIOS** or **F8 Safe Mode**, and explore real projects (with **Live GitHub API Sync** & offline caching), a persistent **IndexedDB Virtual File System**, lossless custom wallpapers, a print-ready **WordPad CV Viewer**, an animated **Iqbal Wrapped 2026** interactive story, and **21 classic applications** inside authentic **Luna Blue**, **Olive Green**, and **Silver** chrome.
 
 ---
 
@@ -137,8 +137,8 @@ flowchart TD
         Audio["retroAudio.ts (3-Channel Web Audio Synth Engine)"]
     end
 
-    subgraph Apps["20 Self-Contained Applications (src/apps/)"]
-        Core["Core: Explorer · Notepad · WordPad CV · CMD · About Me · TaskMgr · Run"]
+    subgraph Apps["21 Self-Contained Applications (src/apps/)"]
+        Core["Core: Iqbal Wrapped 2026 · Explorer · Notepad · WordPad CV · CMD · About Me · TaskMgr · Run"]
         Retro["Nostalgia: Photo Viewer · MS Paint · Minesweeper · Winamp 2.91 · IE6 · Calculator"]
         SysApps["System: Windows Settings · Display Props · Volume Mixer · Network · Date/Time · File Props · Taskbar Props"]
     end
@@ -163,6 +163,7 @@ flowchart TD
         <li><strong>Manual Boot Selector</strong>: POST halts for operator input (<code>1-4</code>, Arrows + Enter, <code>DEL/F2</code>, <code>F8</code>, <code>ESC</code>).</li>
         <li><strong>K-ON! Pixel Stage</strong>: 5 animated <code>64x64</code> pixel-art chibis (<code>Yui</code>, <code>Mio</code>, <code>Ritsu</code>, <code>Mugi</code>, <code>Azusa</code>) with walking/idle poses, hops, pause toggle, and interactive speech bubbles.</li>
         <li><strong>AwardBIOS Setup</strong>: Live CPU/resolution/VFS readout, persisted <code>Quick Boot</code>, <code>Boot Sound</code>, default theme, and live FPS health monitor.</li>
+        <li><strong>Dual-Persona User Profiles</strong>: <code>Recruiter</code> (Administrator, Luna Blue + Bliss, career desktop &amp; WordPad CV) vs <code>Guest</code> (Limited Sandbox, Olive Green + Autumn Hills, Winamp K-ON! &amp; Minesweeper, curated fun desktop, XP Admin security guards, and 1-click Fast User Switch).</li>
         <li><strong>F8 Safe Mode</strong>: Boots into classic high-contrast Safe Mode (4-corner watermarks) or direct <code>Safe Mode with Command Prompt</code>.</li>
       </ul>
     </td>
@@ -183,7 +184,7 @@ flowchart TD
         <li><strong>Live System Tray</strong>: Collapsible <code>&lt;</code> chevron, vertical Volume slider + 3-channel Mixer, live <code>Local Area Connection Status</code> (online detection, packets, <code>Repair</code>), and <code>Date &amp; Time</code> calendar + SVG analog clock.</li>
         <li><strong>Editable Taskbar</strong>: Drag-to-reorder open Window Tabs, pin/unpin/reorder <strong>Quick Launch</strong> shortcuts, <code>Cascade</code> / <code>Tile</code> / <code>Show Desktop</code>.</li>
         <li><strong>4-Edge Docking</strong>: Unlock the taskbar and drag it to <code>Bottom</code>, <code>Top</code>, <code>Left</code>, or <code>Right</code> (plus <code>Auto-hide</code>).</li>
-        <li><strong>Start Menu Live Search</strong>: Instant search box at the bottom of the Start Menu across all 20 apps, Settings categories, live <code>C:\</code> VFS files, and IE6 web search with full keyboard navigation.</li>
+        <li><strong>Start Menu Live Search</strong>: Instant search box at the bottom of the Start Menu across all 21 apps, Settings categories, live <code>C:\</code> VFS files, and IE6 web search with full keyboard navigation.</li>
         <li><strong>Mobile &amp; Touch Ready</strong>: Dynamic <code>100dvh</code> shell, auto-maximized mobile windows, single-tap open + long-press XP menu on touchscreens, and an authentic XP Landscape orientation notice.</li>
         <li><strong>Window Switcher</strong>: Classic center overlay via <code>Alt+Tab</code>, <code>Alt+Q</code>, or <code>Alt+`</code>.</li>
       </ul>
@@ -202,12 +203,13 @@ flowchart TD
 
 ---
 
-## Included Applications (20)
+## Included Applications (21)
 
 ### Core & Portfolio Suite
 
 | Application | Run Alias | Key Features |
 | :--- | :--- | :--- |
+| **Iqbal Wrapped 2026 (My Recap)** | `recap`, `wrapped` | 6-chapter animated Spotify-Wrapped x Y2K portfolio story hosted by K-ON! pixel chibis, live GitHub telemetry counters, interactive tech stack & project launches, Web Audio BGM, and `1200x675` PNG Recap Card export |
 | **About Me (System Properties)** | `about` | Tabbed XP sheet (`General`, `Skills`, `Experience`, `Links`), live GitHub stats, Recruiter Fast-Link copy, `.txt` & WordPad PDF CV |
 | **WordPad (Formatted CV / PDF)** | `wordpad`, `cv` | Recruiter-ready 1-page formatted CV sheet with zoom controls and clean `@media print` 1-page PDF export (`Ctrl+P`) |
 | **Windows Explorer** | `explorer` | Blue XP task pane, persistent editable Address History, multi-select, `Cut/Copy/Paste`, internal drag-to-folder, Recycle Bin restore |
@@ -247,6 +249,7 @@ Share direct links that skip BIOS and open a specific app or Luna theme automati
 
 | URL Query | Result |
 | :--- | :--- |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=recap` | Skips BIOS directly to **Iqbal Wrapped 2026 (My Recap)** animated 6-chapter story |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=about-me` | Skips BIOS directly to **About Me (System Properties)** |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=wordpad` | Skips BIOS directly to the **WordPad Formatted CV / Print PDF** viewer |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=settings&tab=about` | Skips BIOS directly to **Windows Settings -> About This PC** (live CPU/GPU specs) |

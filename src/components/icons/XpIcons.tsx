@@ -47,7 +47,8 @@ export type XpIconName =
   | 'restart'
   | 'history'
   | 'favorites'
-  | 'settings';
+  | 'settings'
+  | 'recap';
 
 export interface XpIconProps {
   name: XpIconName;
@@ -1297,6 +1298,69 @@ function renderIconGraphic(name: XpIconName, idPrefix: string): React.ReactNode 
             d="M16 5.6l2.4 5 5.4.8-3.8 3.6c-2.5-.6-5.5-.6-8 0l-3.8-3.6 5.4-.8z"
             fill="#FFFFFF"
             opacity="0.34"
+          />
+        </>
+      );
+
+    case 'recap':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('rec-body')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3B7DF5" />
+              <stop offset="52%" stopColor="#1B52C6" />
+              <stop offset="100%" stopColor="#0E2E85" />
+            </linearGradient>
+            <linearGradient id={g('rec-clap')} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#263B6B" />
+              <stop offset="100%" stopColor="#13224A" />
+            </linearGradient>
+            <linearGradient id={g('rec-star')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFF59D" />
+              <stop offset="50%" stopColor="#FFCA28" />
+              <stop offset="100%" stopColor="#E68A00" />
+            </linearGradient>
+          </defs>
+          {/* Tilted clapperboard top arm */}
+          <path
+            d="M3.5 9.2L25.2 4.4c.8-.2 1.6.3 1.8 1.1l.8 3.2-23.2 5.1-.8-3.2c-.2-.8.3-1.6 1.1-1.8z"
+            fill={`url(#${g('rec-clap')})`}
+            stroke="#0A1A42"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          {/* Crisp angled white clap stripes */}
+          <path d="M7.6 8.3l3.1-.7 1.4 3.5-3.1.7z" fill="#FFFFFF" />
+          <path d="M14.2 6.8l3.1-.7 1.4 3.5-3.1.7z" fill="#FFFFFF" />
+          <path d="M20.8 5.4l3.1-.7 1.4 3.5-3.1.7z" fill="#FFFFFF" />
+          {/* Glossy Luna blue clapperboard slate */}
+          <rect
+            x="3.5"
+            y="12.5"
+            width="23"
+            height="15.5"
+            rx="2"
+            fill={`url(#${g('rec-body')})`}
+            stroke="#0A2364"
+            strokeWidth="1.3"
+          />
+          {/* Top glossy bevel highlight */}
+          <path d="M4.8 13.8h20.4v4.5c-6.5 1.4-13.9 1.4-20.4 0z" fill="#FFFFFF" opacity="0.22" />
+          {/* Play triangle + film reel detail inside slate */}
+          <path
+            d="M11.8 16.6l7.8 4.2-7.8 4.2z"
+            fill="#FFFFFF"
+            stroke="#0E348C"
+            strokeWidth="0.9"
+            strokeLinejoin="round"
+          />
+          {/* Sparkle star badge at bottom-right */}
+          <path
+            d="M25.5 17.5l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z"
+            fill={`url(#${g('rec-star')})`}
+            stroke="#8F5304"
+            strokeWidth="1.1"
+            strokeLinejoin="round"
           />
         </>
       );

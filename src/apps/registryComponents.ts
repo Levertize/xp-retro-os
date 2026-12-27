@@ -9,6 +9,7 @@ import { MinesweeperApp } from '@/apps/minesweeper/MinesweeperApp';
 import { NotepadApp } from '@/apps/notepad/NotepadApp';
 import { PaintApp } from '@/apps/paint/PaintApp';
 import { PhotoViewerApp } from '@/apps/photo-viewer/PhotoViewerApp';
+import { RecapApp } from '@/apps/recap/RecapApp';
 import { RunDialogApp } from '@/apps/run/RunDialogApp';
 import { SettingsApp } from '@/apps/settings/SettingsApp';
 import { DateTimeApp } from '@/apps/system/DateTimeApp';
@@ -46,4 +47,5 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppComponentProps>> = {
   'file-properties': FilePropertiesApp,
   'taskbar-properties': TaskbarPropertiesApp,
   settings: SettingsApp,
+  recap: RecapApp,
 };

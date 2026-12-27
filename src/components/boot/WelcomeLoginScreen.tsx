@@ -7,19 +7,25 @@ import type { UserAccount } from '../../types/os';
 interface AccountOption {
   account: UserAccount;
   icon: 'user-recruiter' | 'user-guest';
+  roleBadge: string;
   subtitle: string;
+  highlights: string;
 }
 
 const ACCOUNTS: ReadonlyArray<AccountOption> = [
   {
     account: 'Recruiter',
     icon: 'user-recruiter',
-    subtitle: 'Full Portfolio & Interactive Apps',
+    roleBadge: 'Administrator',
+    subtitle: 'Career & Portfolio Focus (Luna Blue)',
+    highlights: 'About Me, WordPad CV/PDF, Live GitHub Projects & Full System Controls',
   },
   {
     account: 'Guest',
     icon: 'user-guest',
-    subtitle: 'Explore Retro OS Sandbox',
+    roleBadge: 'Limited Sandbox',
+    subtitle: 'Retro Fun & Music Mode (Olive Green)',
+    highlights: 'Winamp K-ON! Player, Minesweeper, Paint Studio, Photo Viewer & YouTube Retro',
   },
 ];
 
@@ -138,7 +144,7 @@ export function WelcomeLoginScreen(): React.ReactElement {
 
           {/* Right user account cards */}
           <div className="flex flex-col gap-4" role="list" aria-label="User accounts">
-            {ACCOUNTS.map(({ account, icon, subtitle }) => {
+            {ACCOUNTS.map(({ account, icon, roleBadge, subtitle, highlights }) => {
               const isHighlighted = selectedUser === account;
 
               return (
@@ -148,7 +154,7 @@ export function WelcomeLoginScreen(): React.ReactElement {
                   onMouseEnter={() => setSelectedUser(account)}
                   onFocus={() => setSelectedUser(account)}
                   onClick={() => handleLogin(account)}
-                  className="group flex w-full max-w-[360px] cursor-pointer items-center gap-4 rounded-[8px] px-3.5 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-[#FFE082]"
+                  className="group flex w-full max-w-[400px] cursor-pointer items-center gap-4 rounded-[8px] px-3.5 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-[#FFE082]"
                   style={
                     isHighlighted
                       ? {
@@ -179,14 +185,25 @@ export function WelcomeLoginScreen(): React.ReactElement {
                   </span>
 
                   <span className="min-w-0 flex-1">
-                    <span
-                      className="block text-[20px] font-bold leading-6 text-[#FFFFFF]"
-                      style={{
-                        fontFamily: 'var(--font-display)',
-                        textShadow: '0 1px 2px rgba(0, 20, 75, 0.55)',
-                      }}
-                    >
-                      {account}
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="text-[20px] font-bold leading-6 text-[#FFFFFF]"
+                        style={{
+                          fontFamily: 'var(--font-display)',
+                          textShadow: '0 1px 2px rgba(0, 20, 75, 0.55)',
+                        }}
+                      >
+                        {account}
+                      </span>
+                      <span
+                        className={`rounded-[3px] px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                          account === 'Recruiter'
+                            ? 'bg-[#FFE082] text-[#0B225C]'
+                            : 'bg-[#C4E8B0] text-[#1A430D]'
+                        }`}
+                      >
+                        {roleBadge}
+                      </span>
                     </span>
                     <span
                       className="mt-0.5 block text-[12px] font-semibold"
@@ -195,6 +212,9 @@ export function WelcomeLoginScreen(): React.ReactElement {
                       }}
                     >
                       {subtitle}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-[#D3E3FF]/90">
+                      {highlights}
                     </span>
                   </span>
                 </button>

@@ -28,6 +28,8 @@ const RUN_COMMANDS: ReadonlyArray<{ command: string; description: string }> = [
   { command: 'timedate.cpl', description: 'Date and Time Properties' },
   { command: 'taskbar', description: 'Taskbar and Start Menu Properties' },
   { command: 'about', description: 'System Properties - About Me' },
+  { command: 'recap', description: 'Iqbal Wrapped 2026 - Interactive Recap' },
+  { command: 'wrapped', description: 'Iqbal Wrapped 2026 - Interactive Recap' },
   { command: 'bios', description: 'Reboot into Award/Phoenix BIOS Setup' },
   { command: 'shutdown', description: 'Open Turn Off Computer dialog' },
   { command: 'bsod', description: 'Trigger Blue Screen easter egg' },
@@ -230,6 +232,12 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
       case 'about':
       case 'sysdm.cpl':
         launchAndClose(() => openApp('about-me'));
+        return;
+      case 'recap':
+      case 'wrapped':
+      case 'story':
+      case 'recap2026.exe':
+        launchAndClose(() => openApp('recap'));
         return;
       default:
         break;

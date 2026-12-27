@@ -56,6 +56,7 @@ export interface PortfolioConfig {
   projects: ProjectItem[];
   readmeCvText: string;
   defaultDesktopIcons: DesktopIconItem[];
+  guestDesktopIcons: DesktopIconItem[];
 }
 
 export const PORTFOLIO: PortfolioConfig = {
@@ -510,6 +511,115 @@ in Command Prompt.
       appId: 'settings',
       gridCol: 1,
       gridRow: 5,
+    },
+    {
+      id: 'icon-recap',
+      label: 'My Recap',
+      icon: 'recap',
+      appId: 'recap',
+      gridCol: 2,
+      gridRow: 0,
+    },
+  ],
+  guestDesktopIcons: [
+    {
+      id: 'icon-guest-winamp',
+      label: 'Winamp',
+      icon: 'winamp',
+      appId: 'winamp',
+      gridCol: 0,
+      gridRow: 0,
+    },
+    {
+      id: 'icon-guest-minesweeper',
+      label: 'Minesweeper',
+      icon: 'minesweeper',
+      appId: 'minesweeper',
+      gridCol: 0,
+      gridRow: 1,
+    },
+    {
+      id: 'icon-guest-paint',
+      label: 'Paint Studio',
+      icon: 'paint',
+      appId: 'paint',
+      gridCol: 0,
+      gridRow: 2,
+    },
+    {
+      id: 'icon-guest-photo-viewer',
+      label: 'Photo Viewer',
+      icon: 'photo-viewer',
+      appId: 'photo-viewer',
+      gridCol: 0,
+      gridRow: 3,
+    },
+    {
+      id: 'icon-guest-youtube',
+      label: 'YouTube Retro',
+      icon: 'ie6',
+      appId: 'ie6',
+      params: { url: 'http://youtube.local/' },
+      gridCol: 0,
+      gridRow: 4,
+    },
+    {
+      id: 'icon-guest-calc',
+      label: 'Calculator',
+      icon: 'calculator',
+      appId: 'calculator',
+      gridCol: 0,
+      gridRow: 5,
+    },
+    {
+      id: 'icon-my-computer',
+      label: 'My Computer',
+      icon: 'my-computer',
+      appId: 'explorer',
+      params: { folderPath: 'C:' },
+      gridCol: 1,
+      gridRow: 0,
+    },
+    {
+      id: 'icon-about-me',
+      label: 'About Me',
+      icon: 'about-me',
+      appId: 'about-me',
+      gridCol: 1,
+      gridRow: 1,
+    },
+    {
+      id: 'icon-guest-notepad',
+      label: 'Notepad',
+      icon: 'notepad',
+      appId: 'notepad',
+      gridCol: 1,
+      gridRow: 2,
+    },
+    {
+      id: 'icon-settings',
+      label: 'Settings',
+      icon: 'settings',
+      appId: 'settings',
+      gridCol: 1,
+      gridRow: 3,
+    },
+    {
+      id: 'icon-recycle-bin',
+      label: 'Recycle Bin',
+      icon: 'recycle-bin',
+      appId: 'explorer',
+      params: { folderPath: 'C:/Recycle Bin' },
+      gridCol: 1,
+      gridRow: 4,
+    },
+    {
+      id: 'icon-recap',
+      label: 'My Recap',
+      icon: 'recap',
+      appId: 'recap',
+      gridCol: 2,
+      gridRow: 0,
     },
   ],
 };

@@ -45,6 +45,9 @@ const APP_ALIASES: Record<string, { appId: AppId; params?: WindowParams }> = {
   'network-status': { appId: 'network-status' },
   'date-time': { appId: 'date-time' },
   'taskbar-properties': { appId: 'taskbar-properties' },
+  recap: { appId: 'recap' },
+  wrapped: { appId: 'recap' },
+  story: { appId: 'recap' },
 };
 
 export function parseDeepLink(search?: string): ParsedDeepLink {

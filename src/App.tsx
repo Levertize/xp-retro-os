@@ -6,6 +6,7 @@ import { DesktopCanvas } from '@/components/desktop/DesktopCanvas';
 import { ScreenSaverOverlay } from '@/components/desktop/ScreenSaverOverlay';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { PowerModal } from '@/components/system/PowerModal';
+import { AdminGuardModal } from '@/components/system/AdminGuardModal';
 import { MobileOrientationAlert } from '@/components/system/MobileOrientationAlert';
 import { StartMenu } from '@/components/taskbar/StartMenu';
 import { Taskbar } from '@/components/taskbar/Taskbar';
@@ -37,6 +38,7 @@ function getBalloonPositionClass(edge: TaskbarEdge): string {
 export default function App() {
   const bootStage = useSystemStore((s) => s.bootStage);
   const bootMode = useSystemStore((s) => s.bootMode);
+  const activeUser = useSystemStore((s) => s.activeUser);
   const theme = useSystemStore((s) => s.theme);
   const cursorStyle = useSystemStore((s) => s.cursorStyle);
   const taskbarEdge = useSystemStore((s) => s.taskbarEdge);
@@ -47,9 +49,10 @@ export default function App() {
   const openApp = useWindowStore((s) => s.openApp);
   const moveWindow = useWindowStore((s) => s.moveWindow);
 
-  const hasAutoLaunchedRef = useRef(false);
-  const hasShownBalloonRef = useRef(false);
+  const lastLaunchedSessionRef = useRef<string | null>(null);
+  const hasShownBalloonForUserRef = useRef<string | null>(null);
   const deepLinkRef = useRef(parseDeepLink());
+  const deepLinkConsumedRef = useRef(false);
   const [showWelcomeBalloon, setShowWelcomeBalloon] = useState(false);
 
   useEffect(() => {
@@ -63,7 +66,7 @@ export default function App() {
       sys.setTheme(dl.theme);
     }
     if (dl.skipBoot) {
-      sys.logIn(dl.user ?? 'Recruiter');
+      sys.logIn(dl.user ?? 'Recruiter', { preserveTheme: Boolean(dl.theme) });
     }
   }, []);
 
@@ -89,41 +92,57 @@ export default function App() {
 
   useEffect(() => {
     if (bootStage !== 'desktop') {
-      hasAutoLaunchedRef.current = false;
+      lastLaunchedSessionRef.current = null;
       return;
     }
 
-    if (!hasAutoLaunchedRef.current) {
-      hasAutoLaunchedRef.current = true;
+    const sessionKey = `${activeUser}:${bootMode}`;
+    if (lastLaunchedSessionRef.current !== sessionKey) {
+      lastLaunchedSessionRef.current = sessionKey;
 
       if (useWindowStore.getState().windows.length === 0) {
         const dl = deepLinkRef.current;
+        const shouldUseDeepLink = Boolean(dl.appId) && !deepLinkConsumedRef.current;
         if (bootMode === 'safe-cmd') {
           const cmdId = openApp('cmd');
           moveWindow(cmdId, 140, 80);
-        } else if (dl.appId) {
+        } else if (shouldUseDeepLink && dl.appId) {
+          deepLinkConsumedRef.current = true;
           const targetId = openApp(dl.appId, dl.appParams);
           moveWindow(targetId, 120, 48);
+        } else if (activeUser === 'Guest') {
+          if (isCompactViewportNow()) {
+            openApp('winamp');
+          } else {
+            const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1440;
+            const mineId = openApp('minesweeper');
+            moveWindow(mineId, Math.max(660, Math.round(viewportW * 0.54)), 76);
+
+            const winampId = openApp('winamp');
+            moveWindow(winampId, Math.max(150, Math.round(viewportW * 0.17)), 54);
+          }
         } else if (isCompactViewportNow()) {
           openApp('about-me');
         } else {
-          const notepadId = openApp('notepad', { filePath: 'C:/Desktop/README_CV.txt' });
           const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1440;
-          const offsetNotepadX = Math.max(360, Math.round(viewportW * 0.44));
-          moveWindow(notepadId, offsetNotepadX, 92);
+          const wordpadId = openApp('wordpad');
+          moveWindow(wordpadId, Math.max(460, Math.round(viewportW * 0.43)), 72);
 
           const aboutId = openApp('about-me');
-          const aboutX = Math.max(128, Math.round(viewportW * 0.16));
-          moveWindow(aboutId, aboutX, 56);
+          moveWindow(aboutId, Math.max(132, Math.round(viewportW * 0.14)), 52);
         }
       }
     }
 
-    if (!hasShownBalloonRef.current && bootMode !== 'safe-cmd' && !isCompactViewportNow()) {
-      hasShownBalloonRef.current = true;
+    if (
+      hasShownBalloonForUserRef.current !== activeUser &&
+      bootMode !== 'safe-cmd' &&
+      !isCompactViewportNow()
+    ) {
+      hasShownBalloonForUserRef.current = activeUser;
       setShowWelcomeBalloon(true);
     }
-  }, [bootMode, bootStage, moveWindow, openApp]);
+  }, [activeUser, bootMode, bootStage, moveWindow, openApp]);
 
   useEffect(() => {
     if (!showWelcomeBalloon) return;
@@ -175,7 +194,11 @@ export default function App() {
             <div className="mb-1 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 font-bold">
                 <XpIcon name="info" size={16} />
-                <span>Windows XP Portfolio</span>
+                <span>
+                  {activeUser === 'Guest'
+                    ? 'Guest Sandbox Session'
+                    : 'Recruiter Administrator Session'}
+                </span>
               </div>
               <button
                 type="button"
@@ -190,7 +213,9 @@ export default function App() {
               </button>
             </div>
             <p className="m-0">
-              Welcome to Windows XP Portfolio. Double-click desktop icons, drag files from your PC, or press Alt+R to Run.
+              {activeUser === 'Guest'
+                ? 'Welcome Guest! Explore Winamp K-ON! HTT Player, Minesweeper, MS Paint Studio, Photo Viewer, and YouTube Retro. Switch to Recruiter anytime from Start Menu.'
+                : 'Welcome Recruiter! Review About Me, WordPad CV (PDF), live GitHub projects, and full Administrator settings.'}
             </p>
             {taskbarEdge === 'bottom' && (
               <svg
@@ -214,6 +239,7 @@ export default function App() {
       <AltTabSwitcher />
       <ScreenSaverOverlay />
       <PowerModal />
+      <AdminGuardModal />
       <GlobalContextMenu />
       <BsodOverlay />
       <MobileOrientationAlert />

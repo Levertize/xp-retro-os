@@ -161,6 +161,7 @@ function clampIconPos(x: number, y: number, containerW: number, containerH: numb
 }
 
 export function DesktopCanvas(): React.ReactElement {
+  const activeUser = useSystemStore((s) => s.activeUser);
   const wallpaper = useSystemStore((s) => s.wallpaper);
   const wallpaperPosition = useSystemStore((s) => s.wallpaperPosition);
   const bootMode = useSystemStore((s) => s.bootMode);
@@ -240,8 +241,10 @@ export function DesktopCanvas(): React.ReactElement {
   const desktopIcons = useMemo<DesktopIconItem[]>(() => {
     const representedVfsPaths = new Set<string>();
     const combined: DesktopIconItem[] = [];
+    const baseIcons =
+      activeUser === 'Guest' ? PORTFOLIO.guestDesktopIcons : PORTFOLIO.defaultDesktopIcons;
 
-    for (const item of PORTFOLIO.defaultDesktopIcons) {
+    for (const item of baseIcons) {
       if (item.vfsPath) {
         const normalized = normalizeVfsPath(item.vfsPath);
         representedVfsPaths.add(normalized);
@@ -267,7 +270,7 @@ export function DesktopCanvas(): React.ReactElement {
     }
 
     return combined;
-  }, [nodes]);
+  }, [activeUser, nodes]);
 
   // Compute deterministic resolved positions for all icons (persisted overrides + auto-assigned grid defaults)
   const resolvedPositions = useMemo<Record<string, DesktopIconPos>>(() => {
