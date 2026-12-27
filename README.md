@@ -64,7 +64,7 @@
 
 **Windows XP Retro OS Portfolio** is a browser-native desktop operating system crafted as an interactive developer portfolio for **Iqbal Dwi Ganjar Saefullah (`@Levertize`)**.
 
-Instead of a static landing page, visitors boot through an interactive hardware POST screen (with a live animated pixel-art K-ON! chibi stage), enter a working **Phoenix - AwardBIOS** or **F8 Safe Mode**, and explore real projects (with **Live GitHub API Sync** & offline caching), a persistent **IndexedDB Virtual File System**, lossless custom wallpapers, a print-ready **WordPad CV Viewer**, an animated **Iqbal Wrapped 2026** interactive story, and **21 classic applications** inside authentic **Luna Blue**, **Olive Green**, and **Silver** chrome.
+Instead of a static landing page, visitors boot through an interactive hardware POST screen (with a live animated pixel-art K-ON! chibi stage), enter a working **Phoenix - AwardBIOS** or **F8 Safe Mode**, and explore real projects (with **Live GitHub API Sync** & offline caching), a persistent **IndexedDB Virtual File System**, lossless custom wallpapers, a print-ready **WordPad CV Viewer**, an interactive **Who Am I** Editorial Light developer profile, and **21 classic applications** inside authentic **Luna Blue**, **Olive Green**, and **Silver** chrome.
 
 ---
 
@@ -138,7 +138,7 @@ flowchart TD
     end
 
     subgraph Apps["21 Self-Contained Applications (src/apps/)"]
-        Core["Core: Iqbal Wrapped 2026 · Explorer · Notepad · WordPad CV · CMD · About Me · TaskMgr · Run"]
+        Core["Core: Who Am I · Explorer · Notepad · WordPad CV · CMD · About Me · TaskMgr · Run"]
         Retro["Nostalgia: Photo Viewer · MS Paint · Minesweeper · Winamp 2.91 · IE6 · Calculator"]
         SysApps["System: Windows Settings · Display Props · Volume Mixer · Network · Date/Time · File Props · Taskbar Props"]
     end
@@ -209,7 +209,7 @@ flowchart TD
 
 | Application | Run Alias | Key Features |
 | :--- | :--- | :--- |
-| **Iqbal Wrapped 2026 (My Recap)** | `recap`, `wrapped` | 6-chapter animated Spotify-Wrapped x Y2K portfolio story hosted by K-ON! pixel chibis, live GitHub telemetry counters, interactive tech stack & project launches, Web Audio BGM, and `1200x675` PNG Recap Card export |
+| **Who Am I (Interactive Profile)** | `whoami`, `profile` | 6-chapter Editorial Light minimalist developer profile with custom interactive cursor and spark bursts, clickable and pettable K-ON! pixel chibi hosts, live GitHub telemetry counters, interactive tech stack & project launches, Web Audio BGM, and `1200x675` PNG Profile Card export |
 | **About Me (System Properties)** | `about` | Tabbed XP sheet (`General`, `Skills`, `Experience`, `Links`), live GitHub stats, Recruiter Fast-Link copy, `.txt` & WordPad PDF CV |
 | **WordPad (Formatted CV / PDF)** | `wordpad`, `cv` | Recruiter-ready 1-page formatted CV sheet with zoom controls and clean `@media print` 1-page PDF export (`Ctrl+P`) |
 | **Windows Explorer** | `explorer` | Blue XP task pane, persistent editable Address History, multi-select, `Cut/Copy/Paste`, internal drag-to-folder, Recycle Bin restore |
@@ -249,7 +249,7 @@ Share direct links that skip BIOS and open a specific app or Luna theme automati
 
 | URL Query | Result |
 | :--- | :--- |
-| `https://levertize.github.io/xp-retro-os/?skip=1&app=recap` | Skips BIOS directly to **Iqbal Wrapped 2026 (My Recap)** animated 6-chapter story |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=whoami` | Skips BIOS directly to **Who Am I (Interactive Profile)** 6-chapter Editorial Light showcase |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=about-me` | Skips BIOS directly to **About Me (System Properties)** |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=wordpad` | Skips BIOS directly to the **WordPad Formatted CV / Print PDF** viewer |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=settings&tab=about` | Skips BIOS directly to **Windows Settings -> About This PC** (live CPU/GPU specs) |

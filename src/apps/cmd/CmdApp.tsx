@@ -59,6 +59,11 @@ const START_APP_ALIASES: Record<string, { appId: AppId; params?: WindowParams }>
   clock: { appId: 'date-time' },
   taskbar: { appId: 'taskbar-properties' },
   run: { appId: 'run' },
+  whoami: { appId: 'recap' },
+  'who-am-i': { appId: 'recap' },
+  profile: { appId: 'recap' },
+  recap: { appId: 'recap' },
+  wrapped: { appId: 'recap' },
 };
 
 const COMMAND_HELP: Record<string, string> = {

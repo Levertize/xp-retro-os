@@ -15,7 +15,7 @@ export interface RecapCardExportParams {
 
 const CARD_WIDTH = 1200;
 const CARD_HEIGHT = 675;
-const OUTPUT_FILENAME = 'Iqbal_Wrapped_2026_Recap.png';
+const OUTPUT_FILENAME = 'Iqbal_Who_Am_I_2026.png';
 
 const FONT_DISPLAY = '"Plus Jakarta Sans", "PT Sans", Tahoma, sans-serif';
 const FONT_BODY = '"PT Sans", Tahoma, sans-serif';
@@ -125,9 +125,9 @@ export async function downloadRecapCardPng(params: RecapCardExportParams): Promi
   // 2. Quiet Top Editorial Masthead
   ctx.fillStyle = T.accent;
   ctx.font = `700 13px ${FONT_MONO}`;
-  ctx.fillText('IQBAL WRAPPED 2026', 56, 58);
+  ctx.fillText('WHO AM I / 2026', 56, 58);
 
-  const brandWidth = ctx.measureText('IQBAL WRAPPED 2026').width;
+  const brandWidth = ctx.measureText('WHO AM I / 2026').width;
   ctx.fillStyle = T.muted;
   ctx.font = `400 13px ${FONT_MONO}`;
   ctx.fillText(`  /  ${RECAP_PROFILE_SUMMARY.handle}`, 56 + brandWidth, 58);
@@ -144,7 +144,7 @@ export async function downloadRecapCardPng(params: RecapCardExportParams): Promi
   // 3. Open Editorial Identity Block
   ctx.fillStyle = T.accent;
   ctx.font = `700 12px ${FONT_MONO}`;
-  ctx.fillText('2026 ANNUAL RECAP  /  UNIVERSITAS MUHAMMADIYAH PURWOKERTO', 56, 114);
+  ctx.fillText('INTERACTIVE PROFILE  /  UNIVERSITAS MUHAMMADIYAH PURWOKERTO', 56, 114);
 
   ctx.fillStyle = T.ink;
   ctx.font = `800 44px ${FONT_DISPLAY}`;
@@ -304,7 +304,7 @@ export async function downloadRecapCardPng(params: RecapCardExportParams): Promi
   ctx.textAlign = 'right';
   ctx.fillStyle = T.muted;
   ctx.font = `400 12px ${FONT_BODY}`;
-  ctx.fillText('Generated live in Windows XP Portfolio OS', CARD_WIDTH - 56, 628);
+  ctx.fillText('Who Am I Interactive Profile  /  Windows XP Portfolio OS', CARD_WIDTH - 56, 628);
   ctx.textAlign = 'left';
 
   // 8. Trigger Real PNG File Download

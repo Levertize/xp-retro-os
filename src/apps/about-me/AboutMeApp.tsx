@@ -453,7 +453,7 @@ export function AboutMeApp({ window: win }: AppComponentProps): React.ReactEleme
             className="xp-button"
           >
             <XpIcon name="recap" size={16} />
-            <span>Watch My Recap</span>
+            <span>Open Who Am I</span>
           </button>
         </div>
 

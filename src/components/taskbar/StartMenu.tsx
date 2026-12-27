@@ -37,8 +37,8 @@ const LEFT_PINNED_APPS: ReadonlyArray<StartAppItem> = [
   },
   {
     id: 'start-recap',
-    label: 'My Recap',
-    subtitle: 'Animated 2026 Wrapped Story',
+    label: 'Who Am I',
+    subtitle: 'Interactive Profile & K-ON! Stage',
     icon: 'recap',
     appId: 'recap',
     bold: true,
@@ -123,8 +123,8 @@ const LEFT_PINNED_APPS: ReadonlyArray<StartAppItem> = [
 const LEFT_PINNED_GUEST_APPS: ReadonlyArray<StartAppItem> = [
   {
     id: 'start-guest-recap',
-    label: 'My Recap',
-    subtitle: 'Animated 2026 Wrapped Story',
+    label: 'Who Am I',
+    subtitle: 'Interactive Profile & K-ON! Stage',
     icon: 'recap',
     appId: 'recap',
     bold: true,

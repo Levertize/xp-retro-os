@@ -835,8 +835,8 @@ export const RecapChapters: React.FC<RecapChaptersProps> = ({
                   {exportStatus === 'saving'
                     ? 'Rendering PNG...'
                     : exportStatus === 'saved'
-                      ? 'Saved Recap PNG'
-                      : 'Export Card (1200x675 PNG)'}
+                      ? 'Saved Profile PNG'
+                      : 'Export Profile Card (1200x675 PNG)'}
                 </button>
                 <button
                   type="button"

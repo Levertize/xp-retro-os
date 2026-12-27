@@ -323,8 +323,8 @@ export const APP_REGISTRY: Record<AppId, AppDefinition> = {
   },
   recap: {
     id: 'recap',
-    title: 'Iqbal Wrapped 2026 - Interactive Recap',
-    shortTitle: 'My Recap',
+    title: 'Who Am I - Interactive Profile',
+    shortTitle: 'Who Am I',
     icon: 'recap',
     defaultWidth: 940,
     defaultHeight: 620,
@@ -335,7 +335,7 @@ export const APP_REGISTRY: Record<AppId, AppDefinition> = {
     showOnDesktop: true,
     pinnedInStart: true,
     category: 'portfolio',
-    description: 'Animated 6-chapter 2026 portfolio wrapped story with K-ON! chibi hosts and PNG export.',
+    description: 'Interactive 6-chapter developer profile in Editorial Light with live GitHub telemetry, K-ON! chibi hosts, and 1200x675 PNG Profile Card export.',
   },
 };
 

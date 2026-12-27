@@ -514,7 +514,7 @@ in Command Prompt.
     },
     {
       id: 'icon-recap',
-      label: 'My Recap',
+      label: 'Who Am I',
       icon: 'recap',
       appId: 'recap',
       gridCol: 2,
@@ -615,7 +615,7 @@ in Command Prompt.
     },
     {
       id: 'icon-recap',
-      label: 'My Recap',
+      label: 'Who Am I',
       icon: 'recap',
       appId: 'recap',
       gridCol: 2,

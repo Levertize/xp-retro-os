@@ -148,9 +148,9 @@ export const CHIBI_PROFILES: Record<ChibiId, ChibiProfile> = {
     'Intro & Opening Host',
     '#B45309',
     [
-      "Welcome to Iqbal's 2026 Recap. Click anywhere on the stage or scrub chapters along the top.",
+      "Welcome to Iqbal's Who Am I profile. Click anywhere on the stage or scrub chapters along the top.",
       'Press Space to pause, or click and hold on the open stage whenever something catches your eye.',
-      'This entire recap runs live inside Windows XP Luna with real browser state and zero external video.',
+      'This interactive profile runs live inside Windows XP Luna with real browser state and zero external video.',
     ],
   ),
   mio: createChibiProfile(
@@ -299,10 +299,10 @@ export const RECAP_CHAPTERS: ReadonlyArray<RecapChapter> = [
     index: 5,
     title: 'Finale & Encore',
     shortLabel: 'Encore',
-    eyebrow: 'CHAPTER 06 / 2026 ENCORE',
-    headline: 'Iqbal Wrapped 2026',
+    eyebrow: 'CHAPTER 06 / PROFILE ENCORE',
+    headline: 'Who Am I / 2026',
     subtitle:
-      'Export a crisp 1200x675 recap card PNG, open the full CV in WordPad, inspect GitHub, or replay the story.',
+      'Export a crisp 1200x675 Profile Card PNG, open the full CV in WordPad, inspect GitHub, or replay the tour.',
     host: 'encore',
     chibiId: 'yui',
     durationMs: 6000,
@@ -403,7 +403,7 @@ export const RECAP_TECH_ARSENAL: ReadonlyArray<RecapTechItem> = [
   {
     name: 'Web Audio API',
     category: 'Web & Interactive UI',
-    note: 'Real-time FFT analysis in AETHER and ZENSPACE, plus Winamp and Recap synthesizers here.',
+    note: 'Real-time FFT analysis in AETHER and ZENSPACE, plus Winamp and Who Am I synthesizers here.',
     projectSlug: 'zenspace',
   },
   {

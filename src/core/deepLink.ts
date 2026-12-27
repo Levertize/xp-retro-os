@@ -13,7 +13,6 @@ const VALID_THEMES: ReadonlySet<string> = new Set(['luna-blue', 'olive-green', '
 const APP_ALIASES: Record<string, { appId: AppId; params?: WindowParams }> = {
   'about-me': { appId: 'about-me' },
   about: { appId: 'about-me' },
-  profile: { appId: 'about-me' },
   explorer: { appId: 'explorer' },
   projects: { appId: 'explorer', params: { folderPath: 'C:/Projects' } },
   notepad: { appId: 'notepad', params: { filePath: 'C:/Desktop/README_CV.txt' } },
@@ -45,6 +44,9 @@ const APP_ALIASES: Record<string, { appId: AppId; params?: WindowParams }> = {
   'network-status': { appId: 'network-status' },
   'date-time': { appId: 'date-time' },
   'taskbar-properties': { appId: 'taskbar-properties' },
+  whoami: { appId: 'recap' },
+  'who-am-i': { appId: 'recap' },
+  profile: { appId: 'recap' },
   recap: { appId: 'recap' },
   wrapped: { appId: 'recap' },
   story: { appId: 'recap' },

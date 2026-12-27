@@ -283,7 +283,7 @@ export function RecapApp({ window: win }: AppComponentProps): React.ReactElement
         <div
           className="flex w-full shrink-0 gap-1 px-4 pt-2 @[640px]/recap:px-6"
           role="navigation"
-          aria-label="Recap story progress"
+          aria-label="Who Am I profile progress"
         >
           {RECAP_CHAPTERS.map((item, idx) => {
             const isCompleted = idx < chapterIndex;
@@ -335,7 +335,7 @@ export function RecapApp({ window: win }: AppComponentProps): React.ReactElement
                 color: T.accent,
               }}
             >
-              Iqbal Wrapped 2026
+              WHO AM I / 2026
             </span>
             <nav
               className="hidden items-center gap-1 @[620px]/recap:flex"
@@ -371,7 +371,7 @@ export function RecapApp({ window: win }: AppComponentProps): React.ReactElement
               type="button"
               data-magnetic="true"
               onClick={handleTogglePlayPause}
-              aria-label={autoPlay && !isPaused ? 'Pause recap' : 'Play recap'}
+              aria-label={autoPlay && !isPaused ? 'Pause profile tour' : 'Play profile tour'}
               className="rounded-md border px-2.5 py-1 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[#003FAF]"
               style={{
                 backgroundColor: T.ghost,

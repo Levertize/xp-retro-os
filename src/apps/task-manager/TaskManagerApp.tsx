@@ -31,7 +31,7 @@ const PROCESS_NAMES: Record<AppId, { exe: string; baseMemKb: number }> = {
   'file-properties': { exe: 'shell32.dll', baseMemKb: 5240 },
   'taskbar-properties': { exe: 'taskbar.cpl', baseMemKb: 4410 },
   settings: { exe: 'control.exe', baseMemKb: 9120 },
-  recap: { exe: 'recap2026.exe', baseMemKb: 14280 },
+  recap: { exe: 'whoami.exe', baseMemKb: 14280 },
 };
 
 interface ProcessRow {
