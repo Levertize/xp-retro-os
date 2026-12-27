@@ -48,7 +48,8 @@ export type XpIconName =
   | 'history'
   | 'favorites'
   | 'settings'
-  | 'recap';
+  | 'recap'
+  | 'vlc';
 
 export interface XpIconProps {
   name: XpIconName;
@@ -1361,6 +1362,42 @@ function renderIconGraphic(name: XpIconName, idPrefix: string): React.ReactNode 
             stroke="#8F5304"
             strokeWidth="1.1"
             strokeLinejoin="round"
+          />
+        </>
+      );
+
+    case 'vlc':
+      return (
+        <>
+          {/* Geometric VLC traffic cone matching Stitch Opsi 2 */}
+          <path
+            d="M16 3.5L23.5 25H8.5L16 3.5Z"
+            fill="#FF7A1A"
+            stroke="#7A2E00"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          {/* Reflective white bands */}
+          <path d="M13.3 11.5H18.7L19.9 15H12.1L13.3 11.5Z" fill="#FFFFFF" />
+          <path d="M10.8 18.5H21.2L22.4 22H9.6L10.8 18.5Z" fill="#FFFFFF" />
+          {/* Crisp cone border over stripes */}
+          <path
+            d="M16 3.5L23.5 25H8.5L16 3.5Z"
+            fill="none"
+            stroke="#7A2E00"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          {/* Clean geometric base */}
+          <rect
+            x="5.5"
+            y="25"
+            width="21"
+            height="3.5"
+            rx="1"
+            fill="#FF7A1A"
+            stroke="#7A2E00"
+            strokeWidth="1.4"
           />
         </>
       );

@@ -64,6 +64,8 @@ const START_APP_ALIASES: Record<string, { appId: AppId; params?: WindowParams }>
   profile: { appId: 'recap' },
   recap: { appId: 'recap' },
   wrapped: { appId: 'recap' },
+  vlc: { appId: 'vlc' },
+  video: { appId: 'vlc' },
 };
 
 const COMMAND_HELP: Record<string, string> = {
@@ -795,6 +797,12 @@ export function CmdApp({ window: win }: AppComponentProps): React.ReactElement {
             retroAudio.playClick();
             if (vfsTarget.type === 'folder') {
               openApp('explorer', { folderPath: vfsTarget.path });
+            } else if (
+              vfsTarget.targetAppId === 'vlc' ||
+              vfsTarget.mimeType?.startsWith('video/') ||
+              /\.(mp4|webm|mov|mkv)$/i.test(vfsTarget.name)
+            ) {
+              openApp('vlc', vfsTarget.targetParams ?? { filePath: vfsTarget.path });
             } else if (
               vfsTarget.mimeType?.startsWith('image/') ||
               /\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i.test(vfsTarget.name)

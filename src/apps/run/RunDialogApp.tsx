@@ -18,6 +18,7 @@ const RUN_COMMANDS: ReadonlyArray<{ command: string; description: string }> = [
   { command: 'calc', description: 'Calculator' },
   { command: 'winmine', description: 'Minesweeper' },
   { command: 'winamp', description: 'Winamp audio player' },
+  { command: 'vlc', description: 'VLC Media Player' },
   { command: 'iexplore', description: 'Internet Explorer 6' },
   { command: 'explorer', description: 'My Computer / File Explorer' },
   { command: 'taskmgr', description: 'Windows Task Manager' },
@@ -189,6 +190,11 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
       case 'winamp.exe':
         launchAndClose(() => openApp('winamp'));
         return;
+      case 'vlc':
+      case 'vlc.exe':
+      case 'video':
+        launchAndClose(() => openApp('vlc'));
+        return;
       case 'iexplore':
       case 'iexplore.exe':
       case 'ie6':
@@ -257,6 +263,16 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
     if (vfsNode) {
       if (vfsNode.type === 'folder') {
         launchAndClose(() => openApp('explorer', { folderPath: vfsNode.path }));
+        return;
+      }
+      if (
+        vfsNode.targetAppId === 'vlc' ||
+        vfsNode.mimeType?.startsWith('video/') ||
+        /\.(mp4|webm|mov|mkv)$/i.test(vfsNode.name)
+      ) {
+        launchAndClose(() =>
+          openApp('vlc', vfsNode.targetParams ?? { filePath: vfsNode.path }),
+        );
         return;
       }
       if (

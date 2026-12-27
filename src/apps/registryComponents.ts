@@ -18,6 +18,7 @@ import { NetworkStatusApp } from '@/apps/system/NetworkStatusApp';
 import { TaskbarPropertiesApp } from '@/apps/system/TaskbarPropertiesApp';
 import { VolumeMixerApp } from '@/apps/system/VolumeMixerApp';
 import { TaskManagerApp } from '@/apps/task-manager/TaskManagerApp';
+import { VlcPlayerApp } from '@/apps/vlc/VlcPlayerApp';
 import { WinampApp } from '@/apps/winamp/WinampApp';
 import { WordPadApp } from '@/apps/wordpad/WordPadApp';
 import type { AppId, WindowState } from '@/types/os';
@@ -48,4 +49,5 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppComponentProps>> = {
   'taskbar-properties': TaskbarPropertiesApp,
   settings: SettingsApp,
   recap: RecapApp,
+  vlc: VlcPlayerApp,
 };

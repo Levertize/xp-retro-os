@@ -337,6 +337,22 @@ export const APP_REGISTRY: Record<AppId, AppDefinition> = {
     category: 'portfolio',
     description: 'Interactive 6-chapter developer profile in Editorial Light with live GitHub telemetry, K-ON! chibi hosts, and 1200x675 PNG Profile Card export.',
   },
+  vlc: {
+    id: 'vlc',
+    title: 'VLC Media Player',
+    shortTitle: 'VLC Media Player',
+    icon: 'vlc',
+    defaultWidth: 1020,
+    defaultHeight: 650,
+    minWidth: 560,
+    minHeight: 440,
+    resizable: true,
+    singleton: true,
+    showOnDesktop: true,
+    pinnedInStart: true,
+    category: 'entertainment',
+    description: 'Split-studio VLC media player with K-ON! video library, 10-band EQ, 200% overdrive, A-B loop, subtitles, and local IndexedDB uploads.',
+  },
 };
 
 export const APP_LIST: AppDefinition[] = Object.values(APP_REGISTRY);

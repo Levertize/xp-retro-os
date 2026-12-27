@@ -520,6 +520,14 @@ in Command Prompt.
       gridCol: 2,
       gridRow: 0,
     },
+    {
+      id: 'icon-vlc',
+      label: 'VLC Media Player',
+      icon: 'vlc',
+      appId: 'vlc',
+      gridCol: 2,
+      gridRow: 1,
+    },
   ],
   guestDesktopIcons: [
     {
@@ -620,6 +628,14 @@ in Command Prompt.
       appId: 'recap',
       gridCol: 2,
       gridRow: 0,
+    },
+    {
+      id: 'icon-guest-vlc',
+      label: 'VLC Media Player',
+      icon: 'vlc',
+      appId: 'vlc',
+      gridCol: 2,
+      gridRow: 1,
     },
   ],
 };

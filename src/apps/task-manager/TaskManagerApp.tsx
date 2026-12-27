@@ -32,6 +32,7 @@ const PROCESS_NAMES: Record<AppId, { exe: string; baseMemKb: number }> = {
   'taskbar-properties': { exe: 'taskbar.cpl', baseMemKb: 4410 },
   settings: { exe: 'control.exe', baseMemKb: 9120 },
   recap: { exe: 'whoami.exe', baseMemKb: 14280 },
+  vlc: { exe: 'vlc.exe', baseMemKb: 28640 },
 };
 
 interface ProcessRow {

@@ -19,7 +19,8 @@ export type AppId =
   | 'file-properties'
   | 'taskbar-properties'
   | 'settings'
-  | 'recap';
+  | 'recap'
+  | 'vlc';
 
 export type IconKey =
   | 'my-computer'
@@ -69,7 +70,8 @@ export type IconKey =
   | 'history'
   | 'favorites'
   | 'settings'
-  | 'recap';
+  | 'recap'
+  | 'vlc';
 
 export type LunaTheme = 'luna-blue' | 'olive-green' | 'silver';
 
@@ -189,6 +191,8 @@ export type VfsMimeType =
   | 'image/avif'
   | 'image/bmp'
   | 'image/svg+xml'
+  | 'video/mp4'
+  | 'video/webm'
   | 'application/x-shortcut'
   | 'application/octet-stream';
 

@@ -95,6 +95,12 @@ const LEFT_PINNED_APPS: ReadonlyArray<StartAppItem> = [
     appId: 'winamp',
   },
   {
+    id: 'start-vlc',
+    label: 'VLC Media Player',
+    icon: 'vlc',
+    appId: 'vlc',
+  },
+  {
     id: 'start-cmd',
     label: 'Command Prompt',
     icon: 'cmd',
@@ -135,6 +141,14 @@ const LEFT_PINNED_GUEST_APPS: ReadonlyArray<StartAppItem> = [
     subtitle: '10-Band EQ & Chibi Band Player',
     icon: 'winamp',
     appId: 'winamp',
+    bold: true,
+  },
+  {
+    id: 'start-guest-vlc',
+    label: 'VLC Media Player',
+    subtitle: 'K-ON! Video Studio, 10-Band EQ & Uploads',
+    icon: 'vlc',
+    appId: 'vlc',
     bold: true,
   },
   {
@@ -446,7 +460,7 @@ export function StartMenu(): React.ReactElement {
 
     const results: SearchResultItem[] = [];
 
-    // 1. Installed Applications (all 20 apps)
+    // 1. Installed Applications (all 22 apps)
     for (const app of Object.values(APP_REGISTRY)) {
       const hay = `${app.title} ${app.shortTitle} ${app.id} ${app.description}`.toLowerCase();
       if (hay.includes(q)) {
@@ -494,13 +508,21 @@ export function StartMenu(): React.ReactElement {
       } else {
         const isImg =
           Boolean(node.mimeType?.startsWith('image/')) || IMAGE_EXT_REGEX.test(node.name);
+        const isVideo =
+          node.targetAppId === 'vlc' ||
+          Boolean(node.mimeType?.startsWith('video/')) ||
+          /\.(mp4|webm|mov|mkv)$/i.test(node.name);
         results.push({
           id: `sr-vfs-${node.id}`,
           group: 'Files & Folders',
           label: node.name,
           subtitle: node.path.replace(/\//g, '\\'),
-          icon: node.icon ?? (isImg ? 'image-file' : 'txt-file'),
+          icon: node.icon ?? (isVideo ? 'vlc' : isImg ? 'image-file' : 'txt-file'),
           onSelect: () => {
+            if (isVideo) {
+              handleLaunchApp('vlc', node.targetParams ?? { filePath: node.path });
+              return;
+            }
             const sys = useSystemStore.getState();
             const targetApp = isImg ? sys.defaultImageApp : sys.defaultTextApp;
             handleLaunchApp(targetApp, { filePath: node.path });

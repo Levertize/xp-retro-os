@@ -50,6 +50,10 @@ const APP_ALIASES: Record<string, { appId: AppId; params?: WindowParams }> = {
   recap: { appId: 'recap' },
   wrapped: { appId: 'recap' },
   story: { appId: 'recap' },
+  vlc: { appId: 'vlc' },
+  video: { appId: 'vlc' },
+  player: { appId: 'vlc' },
+  media: { appId: 'vlc' },
 };
 
 export function parseDeepLink(search?: string): ParsedDeepLink {

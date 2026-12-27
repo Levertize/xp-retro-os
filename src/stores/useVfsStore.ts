@@ -8,10 +8,13 @@ export const VFS_DESKTOP_PATH = 'C:/Desktop';
 export const VFS_DOCUMENTS_PATH = 'C:/My Documents';
 export const VFS_PROJECTS_PATH = 'C:/Projects';
 export const VFS_PICTURES_PATH = 'C:/Pictures';
+export const VFS_VIDEOS_PATH = 'C:/Videos';
+export const VFS_KON_VIDEOS_PATH = 'C:/Videos/K-ON!';
 export const VFS_RECYCLE_PATH = 'C:/Recycle Bin';
 
 const SUPPORTED_TEXT_EXT = /\.(txt|md|json)$/i;
 const SUPPORTED_IMAGE_EXT = /\.(png|jpg|jpeg|webp|gif|avif|bmp|svg)$/i;
+const SUPPORTED_VIDEO_EXT = /\.(mp4|webm|mov|mkv)$/i;
 const PERSIST_DEBOUNCE_MS = 220;
 
 let persistTimer: number | null = null;
@@ -66,6 +69,9 @@ function isDescendantOrSelf(ancestorPath: string, candidatePath: string): boolea
 function inferIcon(name: string, type: 'folder' | 'file', mimeType?: VfsMimeType): IconKey {
   if (type === 'folder') {
     return name === 'Recycle Bin' ? 'recycle-bin' : 'folder';
+  }
+  if (mimeType?.startsWith('video/') || SUPPORTED_VIDEO_EXT.test(name)) {
+    return 'vlc';
   }
   if (mimeType?.startsWith('image/') || SUPPORTED_IMAGE_EXT.test(name)) {
     return 'image-file';
@@ -197,6 +203,8 @@ export function createSeedVfsNodes(): Record<string, VfsNode> {
   addFolder(VFS_DOCUMENTS_PATH, 'My Documents', VFS_ROOT_PATH, 'folder');
   addFolder(VFS_PROJECTS_PATH, 'Projects', VFS_ROOT_PATH, 'folder');
   addFolder(VFS_PICTURES_PATH, 'Pictures', VFS_ROOT_PATH, 'folder');
+  addFolder(VFS_VIDEOS_PATH, 'Videos', VFS_ROOT_PATH, 'folder');
+  addFolder(VFS_KON_VIDEOS_PATH, 'K-ON!', VFS_VIDEOS_PATH, 'folder');
   addFolder(VFS_RECYCLE_PATH, 'Recycle Bin', VFS_ROOT_PATH, 'recycle-bin');
 
   addFile(VFS_DESKTOP_PATH, 'README_CV.txt', PORTFOLIO.readmeCvText, 'text/plain', 'cv-doc');
@@ -253,6 +261,57 @@ export function createSeedVfsNodes(): Record<string, VfsNode> {
       `Demo: ${project.demoUrl}`,
     ].join('\n');
     addFile(VFS_PROJECTS_PATH, fileName, body);
+  }
+
+  const konBuiltInVideos: ReadonlyArray<{
+    id: string;
+    fileName: string;
+    title: string;
+    size: number;
+  }> = [
+    {
+      id: 'ill-sing-miracle',
+      fileName: 'ill-sing-miracle.mp4',
+      title: "I'll Sing! MIRACLE",
+      size: 62745922,
+    },
+    {
+      id: 'rainbow-jakkajan',
+      fileName: 'rainbow-jakkajan.mp4',
+      title: 'Rainbow JakkaJan',
+      size: 20841654,
+    },
+    {
+      id: 'yui-perfect-pitch',
+      fileName: 'yui-perfect-pitch.mp4',
+      title: 'Yui Has Perfect Pitch',
+      size: 3216072,
+    },
+    {
+      id: 'yui-sandwiches',
+      fileName: 'yui-sandwiches.mp4',
+      title: 'Yui Tries to Eat Sandwiches',
+      size: 2964600,
+    },
+  ];
+
+  for (const video of konBuiltInVideos) {
+    const fullPath = joinVfsPath(VFS_KON_VIDEOS_PATH, video.fileName);
+    nodes[fullPath] = {
+      id: `file:${fullPath}`,
+      name: video.fileName,
+      path: fullPath,
+      parentPath: VFS_KON_VIDEOS_PATH,
+      type: 'file',
+      content: `VLC Media File: ${video.title}\nSource: public/videos/kon/${video.fileName}\nLaunch VLC Media Player to watch this clip.`,
+      mimeType: 'video/mp4',
+      icon: 'vlc',
+      size: video.size,
+      createdAt: now,
+      updatedAt: now,
+      targetAppId: 'vlc',
+      targetParams: { videoId: video.id },
+    };
   }
 
   return nodes;
@@ -441,11 +500,21 @@ export const useVfsStore = create<VfsStoreState>((set, get) => ({
             VFS_DOCUMENTS_PATH,
             VFS_PROJECTS_PATH,
             VFS_PICTURES_PATH,
+            VFS_VIDEOS_PATH,
+            VFS_KON_VIDEOS_PATH,
             VFS_RECYCLE_PATH,
           ];
+          const hadVideosFolder = Boolean(hydratedMap[VFS_KON_VIDEOS_PATH]);
           for (const folderPath of requiredFolders) {
             if (!hydratedMap[folderPath] && seedDefaults[folderPath]) {
               hydratedMap[folderPath] = seedDefaults[folderPath];
+            }
+          }
+          if (!hadVideosFolder) {
+            for (const [nodePath, seedNode] of Object.entries(seedDefaults)) {
+              if (seedNode.parentPath === VFS_KON_VIDEOS_PATH && !hydratedMap[nodePath]) {
+                hydratedMap[nodePath] = seedNode;
+              }
             }
           }
 
