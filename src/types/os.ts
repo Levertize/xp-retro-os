@@ -20,7 +20,8 @@ export type AppId =
   | 'taskbar-properties'
   | 'settings'
   | 'recap'
-  | 'vlc';
+  | 'vlc'
+  | 'vscode';
 
 export type IconKey =
   | 'my-computer'
@@ -71,7 +72,17 @@ export type IconKey =
   | 'favorites'
   | 'settings'
   | 'recap'
-  | 'vlc';
+  | 'vlc'
+  | 'vscode'
+  | 'home'
+  | 'gallery'
+  | 'downloads'
+  | 'music'
+  | 'videos'
+  | 'hard-drive'
+  | 'desktop-folder'
+  | 'documents-folder'
+  | 'pictures-folder';
 
 export type LunaTheme = 'luna-blue' | 'olive-green' | 'silver';
 
@@ -154,9 +165,11 @@ export interface WindowParams {
   targetPath?: string;
   url?: string;
   projectId?: string;
+  project?: string;
   tab?: string;
   initialContent?: string;
   titleOverride?: string;
+  _openSeq?: number;
   [key: string]: unknown;
 }
 
@@ -183,16 +196,31 @@ export type VfsNodeType = 'folder' | 'file';
 export type VfsMimeType =
   | 'text/plain'
   | 'text/markdown'
+  | 'text/html'
+  | 'text/css'
+  | 'text/csv'
+  | 'application/javascript'
   | 'application/json'
+  | 'application/rtf'
+  | 'application/msword'
   | 'image/png'
   | 'image/jpeg'
   | 'image/webp'
   | 'image/gif'
   | 'image/avif'
   | 'image/bmp'
+  | 'image/x-icon'
   | 'image/svg+xml'
   | 'video/mp4'
   | 'video/webm'
+  | 'video/quicktime'
+  | 'video/x-matroska'
+  | 'video/x-msvideo'
+  | 'audio/mpeg'
+  | 'audio/wav'
+  | 'audio/ogg'
+  | 'audio/flac'
+  | 'audio/mp4'
   | 'application/x-shortcut'
   | 'application/octet-stream';
 

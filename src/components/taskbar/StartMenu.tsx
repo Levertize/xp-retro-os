@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { retroAudio } from '@/core/audio/retroAudio';
 import { APP_REGISTRY } from '@/core/registry';
+import { inferFileIcon, resolveAppForFile } from '@/core/vfs/fileAssociations';
 import { useContextMenuStore } from '@/stores/useContextMenuStore';
 import { useSystemStore } from '@/stores/useSystemStore';
 import {
@@ -101,6 +102,12 @@ const LEFT_PINNED_APPS: ReadonlyArray<StartAppItem> = [
     appId: 'vlc',
   },
   {
+    id: 'start-vscode',
+    label: 'VS Code',
+    icon: 'vscode',
+    appId: 'vscode',
+  },
+  {
     id: 'start-cmd',
     label: 'Command Prompt',
     icon: 'cmd',
@@ -190,6 +197,12 @@ const LEFT_PINNED_GUEST_APPS: ReadonlyArray<StartAppItem> = [
     label: 'Notepad',
     icon: 'notepad',
     appId: 'notepad',
+  },
+  {
+    id: 'start-guest-vscode',
+    label: 'VS Code',
+    icon: 'vscode',
+    appId: 'vscode',
   },
   {
     id: 'start-guest-calc',
@@ -383,8 +396,6 @@ const SETTINGS_SEARCH_TARGETS: ReadonlyArray<{
   { tab: 'about', label: 'About This PC (Specs)', keywords: 'about device cpu ram gpu hardware rename specs windows', icon: 'about-me' },
 ];
 
-const IMAGE_EXT_REGEX = /\.(png|jpe?g|bmp|gif|webp|avif|svg)$/i;
-
 export function StartMenu(): React.ReactElement {
   const startMenuOpen = useSystemStore((s) => s.startMenuOpen);
   const activeUser = useSystemStore((s) => s.activeUser);
@@ -460,7 +471,7 @@ export function StartMenu(): React.ReactElement {
 
     const results: SearchResultItem[] = [];
 
-    // 1. Installed Applications (all 22 apps)
+    // 1. Installed Applications (all 23 apps)
     for (const app of Object.values(APP_REGISTRY)) {
       const hay = `${app.title} ${app.shortTitle} ${app.id} ${app.description}`.toLowerCase();
       if (hay.includes(q)) {
@@ -496,39 +507,21 @@ export function StartMenu(): React.ReactElement {
       .slice(0, 6);
 
     for (const node of matchingNodes) {
-      if (node.type === 'folder') {
-        results.push({
-          id: `sr-vfs-${node.id}`,
-          group: 'Files & Folders',
-          label: node.name,
-          subtitle: node.path.replace(/\//g, '\\'),
-          icon: node.icon ?? 'folder',
-          onSelect: () => handleLaunchApp('explorer', { folderPath: node.path }),
-        });
-      } else {
-        const isImg =
-          Boolean(node.mimeType?.startsWith('image/')) || IMAGE_EXT_REGEX.test(node.name);
-        const isVideo =
-          node.targetAppId === 'vlc' ||
-          Boolean(node.mimeType?.startsWith('video/')) ||
-          /\.(mp4|webm|mov|mkv)$/i.test(node.name);
-        results.push({
-          id: `sr-vfs-${node.id}`,
-          group: 'Files & Folders',
-          label: node.name,
-          subtitle: node.path.replace(/\//g, '\\'),
-          icon: node.icon ?? (isVideo ? 'vlc' : isImg ? 'image-file' : 'txt-file'),
-          onSelect: () => {
-            if (isVideo) {
-              handleLaunchApp('vlc', node.targetParams ?? { filePath: node.path });
-              return;
-            }
-            const sys = useSystemStore.getState();
-            const targetApp = isImg ? sys.defaultImageApp : sys.defaultTextApp;
-            handleLaunchApp(targetApp, { filePath: node.path });
-          },
-        });
-      }
+      results.push({
+        id: `sr-vfs-${node.id}`,
+        group: 'Files & Folders',
+        label: node.name,
+        subtitle: node.path.replace(/\//g, '\\'),
+        icon: node.icon ?? inferFileIcon(node.name, node.type, node.mimeType),
+        onSelect: () => {
+          const sys = useSystemStore.getState();
+          const resolved = resolveAppForFile(node, {
+            defaultImageApp: sys.defaultImageApp,
+            defaultTextApp: sys.defaultTextApp,
+          });
+          handleLaunchApp(resolved.appId, resolved.params);
+        },
+      });
     }
 
     // 4. Quick Web Search inside Internet Explorer

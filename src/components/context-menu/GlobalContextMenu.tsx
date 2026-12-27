@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { retroAudio } from '@/core/audio/retroAudio';
+import { getOpenWithAppsForFile } from '@/core/vfs/fileAssociations';
 import { useContextMenuStore } from '@/stores/useContextMenuStore';
 import { useDesktopStore } from '@/stores/useDesktopStore';
 import { useSystemStore } from '@/stores/useSystemStore';
@@ -222,6 +223,27 @@ function buildDesktopIconMenu(el: HTMLElement): ContextMenuEntry[] {
   if (vfsPath) {
     const node = useVfsStore.getState().getNode(vfsPath);
     const canModify = Boolean(node && !node.readOnly);
+
+    if (node && node.type === 'file') {
+      const sys = useSystemStore.getState();
+      const openWithOptions = getOpenWithAppsForFile(node, {
+        defaultImageApp: sys.defaultImageApp,
+        defaultTextApp: sys.defaultTextApp,
+      });
+      if (openWithOptions.length > 0) {
+        entries.push({ type: 'separator', id: 'icon-sep-open-with' });
+        openWithOptions.forEach((opt, idx) => {
+          entries.push({
+            id: `icon-open-with-${opt.appId}-${idx}`,
+            label: `Open With: ${opt.label}`,
+            onSelect: () => {
+              retroAudio.playClick();
+              useWindowStore.getState().openApp(opt.appId, opt.params);
+            },
+          });
+        });
+      }
+    }
 
     entries.push(
       { type: 'separator', id: 'icon-sep-clip' },

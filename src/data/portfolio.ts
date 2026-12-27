@@ -528,6 +528,14 @@ in Command Prompt.
       gridCol: 2,
       gridRow: 1,
     },
+    {
+      id: 'icon-vscode',
+      label: 'VS Code',
+      icon: 'vscode',
+      appId: 'vscode',
+      gridCol: 2,
+      gridRow: 2,
+    },
   ],
   guestDesktopIcons: [
     {
@@ -636,6 +644,14 @@ in Command Prompt.
       appId: 'vlc',
       gridCol: 2,
       gridRow: 1,
+    },
+    {
+      id: 'icon-guest-vscode',
+      label: 'VS Code',
+      icon: 'vscode',
+      appId: 'vscode',
+      gridCol: 2,
+      gridRow: 2,
     },
   ],
 };

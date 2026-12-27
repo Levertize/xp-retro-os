@@ -4,6 +4,7 @@ import * as Menubar from '@radix-ui/react-menubar';
 import { AnimatePresence, motion } from 'motion/react';
 import type { AppComponentProps } from '@/apps/registryComponents';
 import { useSystemStore } from '@/stores/useSystemStore';
+import { normalizeVfsPath, useVfsStore } from '@/stores/useVfsStore';
 import { useWindowStore } from '@/stores/useWindowStore';
 import { VlcAudioEngine } from './vlcAudioEngine';
 import {
@@ -132,21 +133,123 @@ function buildVideoTransform(effects: VlcVideoEffects): string {
   return ops.length > 0 ? ops.join(' ') : 'none';
 }
 
-function resolveInitialVideoId(params?: Record<string, unknown>): string {
-  const fallback = VLC_BUILTIN_VIDEOS[0]?.id ?? 'ill-sing-miracle';
-  if (!params) return fallback;
-  const rawId = typeof params.videoId === 'string' ? params.videoId : '';
-  if (rawId && VLC_BUILTIN_VIDEOS.some((v) => v.id === rawId)) {
-    return rawId;
+function normalizeVideoMatchKey(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\.[^.]+$/, '')
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+function matchBuiltinVideoByParams(params?: Record<string, unknown>): VlcVideoItem | null {
+  if (!params) return null;
+  const rawId = typeof params.videoId === 'string' ? params.videoId.trim() : '';
+  if (rawId) {
+    const byId = VLC_BUILTIN_VIDEOS.find((v) => v.id === rawId);
+    if (byId) return byId;
   }
-  const rawPath = typeof params.filePath === 'string' ? params.filePath.toLowerCase() : '';
+  const rawPath = typeof params.filePath === 'string' ? params.filePath.trim() : '';
   if (rawPath) {
-    const matched = VLC_BUILTIN_VIDEOS.find(
-      (v) => rawPath.includes(v.id) || rawPath.endsWith(`${v.id}.mp4`),
-    );
-    if (matched) return matched.id;
+    const normalized = normalizeVfsPath(rawPath);
+    const node = useVfsStore.getState().getNode(normalized);
+    const nodeVideoId =
+      typeof node?.targetParams?.videoId === 'string' ? node.targetParams.videoId : '';
+    if (nodeVideoId) {
+      const byNodeId = VLC_BUILTIN_VIDEOS.find((v) => v.id === nodeVideoId);
+      if (byNodeId) return byNodeId;
+    }
+
+    const baseName = normalized.split('/').pop() ?? normalized;
+    const lowerPath = normalized.toLowerCase();
+    const targetKey = normalizeVideoMatchKey(baseName);
+
+    const matched = VLC_BUILTIN_VIDEOS.find((v) => {
+      const srcBase = v.src.split('/').pop() ?? '';
+      return (
+        lowerPath.includes(v.id.toLowerCase()) ||
+        lowerPath.endsWith(`${v.id.toLowerCase()}.mp4`) ||
+        (targetKey.length > 0 &&
+          (normalizeVideoMatchKey(v.id) === targetKey ||
+            normalizeVideoMatchKey(srcBase) === targetKey ||
+            normalizeVideoMatchKey(v.title) === targetKey))
+      );
+    });
+    if (matched) return matched;
   }
-  return fallback;
+  return null;
+}
+
+function isPlayableVideoSrc(content?: string): content is string {
+  if (!content) return false;
+  const trimmed = content.trim();
+  return (
+    trimmed.startsWith('data:video/') ||
+    trimmed.startsWith('blob:') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('./')
+  );
+}
+
+function buildVfsVideoItem(filePath: string): VlcVideoItem | null {
+  const normalized = normalizeVfsPath(filePath);
+  const node = useVfsStore.getState().getNode(normalized);
+  if (!node || node.type !== 'file') return null;
+  if (!isPlayableVideoSrc(node.content)) return null;
+
+  const title =
+    node.name
+      .replace(/\.[^.]+$/, '')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() || node.name;
+  const parentLabel = (node.parentPath ?? 'C:').replace(/\//g, '\\');
+
+  return {
+    id: `vfs:${normalized}`,
+    title,
+    subtitle: `${parentLabel}, ${formatBytes(node.size)}`,
+    collection: 'Uploads',
+    src: node.content,
+    sizeBytes: node.size,
+    mimeType: node.mimeType ?? 'video/mp4',
+    source: 'upload',
+    masonryAspect: '16/10',
+    tags: ['VFS', 'Video'],
+    addedAt: node.updatedAt,
+  };
+}
+
+function resolveInitialVideoState(params?: Record<string, unknown>): {
+  initialVideos: VlcVideoItem[];
+  initialActiveId: string;
+  shouldAutoPlay: boolean;
+} {
+  const fallback = VLC_BUILTIN_VIDEOS[0]?.id ?? 'ill-sing-miracle';
+  const builtinMatch = matchBuiltinVideoByParams(params);
+  if (builtinMatch) {
+    return {
+      initialVideos: [...VLC_BUILTIN_VIDEOS],
+      initialActiveId: builtinMatch.id,
+      shouldAutoPlay: true,
+    };
+  }
+  const rawPath = typeof params?.filePath === 'string' ? params.filePath.trim() : '';
+  if (rawPath) {
+    const vfsItem = buildVfsVideoItem(rawPath);
+    if (vfsItem) {
+      return {
+        initialVideos: [...VLC_BUILTIN_VIDEOS, vfsItem],
+        initialActiveId: vfsItem.id,
+        shouldAutoPlay: true,
+      };
+    }
+  }
+  return {
+    initialVideos: [...VLC_BUILTIN_VIDEOS],
+    initialActiveId: fallback,
+    shouldAutoPlay: false,
+  };
 }
 
 function probeVideoDurationOnly(src: string): Promise<{ durationSec: number; width: number; height: number } | null> {
@@ -203,10 +306,12 @@ export function VlcPlayerApp({ window: win }: AppComponentProps): React.ReactEle
 
   const isActiveWindow = activeWindowId === win.id;
 
+  const initialVideoState = useMemo(() => resolveInitialVideoState(win.params), []);
+
   // Library & selection state
-  const [videos, setVideos] = useState<VlcVideoItem[]>(() => [...VLC_BUILTIN_VIDEOS]);
-  const [activeVideoId, setActiveVideoId] = useState<string>(() =>
-    resolveInitialVideoId(win.params),
+  const [videos, setVideos] = useState<VlcVideoItem[]>(() => initialVideoState.initialVideos);
+  const [activeVideoId, setActiveVideoId] = useState<string>(
+    () => initialVideoState.initialActiveId,
   );
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadVlcFavorites());
   const [filter, setFilter] = useState<VlcLibraryFilter>('all');
@@ -275,7 +380,12 @@ export function VlcPlayerApp({ window: win }: AppComponentProps): React.ReactEle
   const subtitleInputRef = useRef<HTMLInputElement | null>(null);
   const audioEngineRef = useRef<VlcAudioEngine | null>(null);
   const audioAttachedRef = useRef<boolean>(false);
-  const autoPlayNextRef = useRef<boolean>(false);
+  const autoPlayNextRef = useRef<boolean>(initialVideoState.shouldAutoPlay);
+  const lastHandledOpenKeyRef = useRef<string>(
+    `${typeof win.params?._openSeq === 'number' ? win.params._openSeq : 0}|${
+      typeof win.params?.videoId === 'string' ? win.params.videoId : ''
+    }|${typeof win.params?.filePath === 'string' ? win.params.filePath : ''}`,
+  );
   const dragCounterRef = useRef<number>(0);
   const subtitleUrlRef = useRef<string | null>(null);
 
@@ -384,18 +494,90 @@ export function VlcPlayerApp({ window: win }: AppComponentProps): React.ReactEle
     };
   }, []);
 
-  // Sync incoming deep-link / Explorer videoId parameter changes
+  // Sync incoming deep-link / Explorer filePath or videoId parameter changes (including singleton re-open)
+  const incomingOpenSeq = typeof win.params?._openSeq === 'number' ? win.params._openSeq : 0;
+  const incomingVideoId = typeof win.params?.videoId === 'string' ? win.params.videoId : '';
+  const incomingFilePath = typeof win.params?.filePath === 'string' ? win.params.filePath : '';
+
   useEffect(() => {
-    if (!win.params) return;
-    const rawId = typeof win.params.videoId === 'string' ? win.params.videoId : '';
-    if (rawId && rawId !== activeVideoId && videos.some((v) => v.id === rawId)) {
+    if (!incomingVideoId && !incomingFilePath) return;
+    const openKey = `${incomingOpenSeq}|${incomingVideoId}|${incomingFilePath}`;
+    if (lastHandledOpenKeyRef.current === openKey) return;
+    lastHandledOpenKeyRef.current = openKey;
+
+    const builtinMatch = matchBuiltinVideoByParams(win.params);
+    if (builtinMatch) {
       autoPlayNextRef.current = true;
-      setActiveVideoId(rawId);
+      setActiveVideoId(builtinMatch.id);
+      setCurrentTime(0);
+      setBufferedEnd(0);
       setLoopA(null);
       setLoopB(null);
       setVideoError(null);
+      setPreviewFrameReady(false);
+      previewLoadedSrcRef.current = '';
+      showOsd(builtinMatch.title);
+      const el = videoRef.current;
+      if (el && activeVideo?.id === builtinMatch.id) {
+        ensureAudioEngine();
+        el.currentTime = 0;
+        void el.play().catch(() => setIsPlaying(false));
+      }
+      return;
     }
-  }, [win.params, activeVideoId, videos]);
+
+    if (incomingFilePath) {
+      const vfsItem = buildVfsVideoItem(incomingFilePath);
+      if (vfsItem) {
+        setVideos((prev) => {
+          const exists = prev.some((v) => v.id === vfsItem.id);
+          return exists
+            ? prev.map((v) => (v.id === vfsItem.id ? vfsItem : v))
+            : [...prev, vfsItem];
+        });
+        autoPlayNextRef.current = true;
+        setActiveVideoId(vfsItem.id);
+        setCurrentTime(0);
+        setBufferedEnd(0);
+        setLoopA(null);
+        setLoopB(null);
+        setVideoError(null);
+        setPreviewFrameReady(false);
+        previewLoadedSrcRef.current = '';
+        showOsd(vfsItem.title);
+        const el = videoRef.current;
+        if (el && activeVideo?.id === vfsItem.id) {
+          ensureAudioEngine();
+          el.currentTime = 0;
+          void el.play().catch(() => setIsPlaying(false));
+        }
+        return;
+      }
+    }
+
+    if (incomingVideoId) {
+      const existingMatch = videos.find((v) => v.id === incomingVideoId);
+      if (existingMatch) {
+        autoPlayNextRef.current = true;
+        setActiveVideoId(existingMatch.id);
+        setCurrentTime(0);
+        setBufferedEnd(0);
+        setLoopA(null);
+        setLoopB(null);
+        setVideoError(null);
+        showOsd(existingMatch.title);
+      }
+    }
+  }, [
+    activeVideo?.id,
+    ensureAudioEngine,
+    incomingFilePath,
+    incomingOpenSeq,
+    incomingVideoId,
+    showOsd,
+    videos,
+    win.params,
+  ]);
 
   // Sync audio volume & OS Master/Mute changes cleanly
   useEffect(() => {

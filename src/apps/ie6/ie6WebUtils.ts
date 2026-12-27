@@ -4,6 +4,7 @@ import type { ProjectItem } from '@/data/portfolio';
 export const HOME_URL = 'http://portfolio.local/home';
 export const YOUTUBE_RETRO_URL = 'http://youtube.local/';
 export const SEARCH_RETRO_URL = 'http://search.local/';
+export const LIVE_SERVER_DEFAULT_URL = 'http://localhost:5500/hello-portfolio/';
 export const DEFAULT_YOUTUBE_VIDEO_ID = '4xDzrJKXOOY';
 
 export interface YouTubePreset {
@@ -76,6 +77,12 @@ export type ParsedIe6Route =
   | {
       kind: 'search';
       query: string;
+    }
+  | {
+      kind: 'live-server';
+      projectSlug: string;
+      entryFile: string;
+      url: string;
     }
   | {
       kind: 'external';
@@ -207,6 +214,10 @@ export function normalizeIe6Url(raw: string): string {
     return `http://${trimmed}`;
   }
 
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/.*|\?.*)?$/i.test(trimmed)) {
+    return `http://${trimmed}`;
+  }
+
   if (looksLikeDomainOrUrl(trimmed)) {
     return `https://${trimmed}`;
   }
@@ -300,6 +311,38 @@ export function parseIe6Route(rawUrl: string): ParsedIe6Route {
     } catch {
       return { kind: 'search', query: '' };
     }
+  }
+
+  // 2c. Local VS Code Live Server (`http://localhost:5500/<projectSlug>/[entryFile]`)
+  try {
+    const parsedLive = new URL(normalized);
+    const liveHost = parsedLive.hostname.toLowerCase();
+    if ((liveHost === 'localhost' || liveHost === '127.0.0.1') && parsedLive.port === '5500') {
+      const segments = parsedLive.pathname
+        .split('/')
+        .filter(Boolean)
+        .map((segment) => {
+          try {
+            return decodeURIComponent(segment);
+          } catch {
+            return segment;
+          }
+        });
+      const projectSlug = segments[0] || 'hello-portfolio';
+      const entryFile = segments.length > 1 ? segments.slice(1).join('/') : 'index.html';
+      const canonicalUrl =
+        segments.length > 1
+          ? `http://localhost:5500/${projectSlug}/${entryFile}`
+          : `http://localhost:5500/${projectSlug}/`;
+      return {
+        kind: 'live-server',
+        projectSlug,
+        entryFile,
+        url: canonicalUrl,
+      };
+    }
+  } catch {
+    // Fall through to standard route parsing.
   }
 
   // Unknown portfolio.local/projects.local paths stay local 404
@@ -408,6 +451,8 @@ export function resolveIe6PageTitle(url: string): string {
     }
     case 'search':
       return parsed.query ? `Web Search - ${parsed.query}` : 'XP Web Search';
+    case 'live-server':
+      return `Live Server - ${parsed.projectSlug}`;
     case 'external':
       return parsed.providerLabel;
     case 'blocked-external':

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppComponentProps } from '@/apps/registryComponents';
 import { retroAudio } from '@/core/audio/retroAudio';
 import { useGithubStatsStore } from '@/core/github/githubSync';
+import { resolveAppForFile, resolveExecutableApp } from '@/core/vfs/fileAssociations';
 import { PORTFOLIO } from '@/data/portfolio';
 import { useContextMenuStore } from '@/stores/useContextMenuStore';
 import { useSystemStore } from '@/stores/useSystemStore';
@@ -66,6 +67,8 @@ const START_APP_ALIASES: Record<string, { appId: AppId; params?: WindowParams }>
   wrapped: { appId: 'recap' },
   vlc: { appId: 'vlc' },
   video: { appId: 'vlc' },
+  code: { appId: 'vscode' },
+  vscode: { appId: 'vscode' },
 };
 
 const COMMAND_HELP: Record<string, string> = {
@@ -458,9 +461,13 @@ export function CmdApp({ window: win }: AppComponentProps): React.ReactElement {
             emit('Access is denied. Target is a directory.');
             return;
           }
-          if (file.mimeType?.startsWith('image/')) {
+          if (
+            file.mimeType?.startsWith('image/') ||
+            file.mimeType?.startsWith('video/') ||
+            file.mimeType?.startsWith('audio/')
+          ) {
             emit(
-              `[Binary image file: ${file.name} (${file.size} bytes). Use "start ${file.name}" to view in Paint.]`,
+              `[Binary media file: ${file.name} (${file.size} bytes). Use "start ${file.name}" to open it.]`,
             );
             return;
           }
@@ -792,25 +799,22 @@ export function CmdApp({ window: win }: AppComponentProps): React.ReactElement {
             return;
           }
 
+          const exeResolved = resolveExecutableApp(targetArg);
+          if (exeResolved) {
+            retroAudio.playClick();
+            openApp(exeResolved.appId, exeResolved.params);
+            emit(`Started ${targetArg}.`);
+            return;
+          }
+
           const vfsTarget = findNodeCaseInsensitive(vfs.nodes, resolveVfsTarget(cwd, targetArg));
           if (vfsTarget) {
             retroAudio.playClick();
-            if (vfsTarget.type === 'folder') {
-              openApp('explorer', { folderPath: vfsTarget.path });
-            } else if (
-              vfsTarget.targetAppId === 'vlc' ||
-              vfsTarget.mimeType?.startsWith('video/') ||
-              /\.(mp4|webm|mov|mkv)$/i.test(vfsTarget.name)
-            ) {
-              openApp('vlc', vfsTarget.targetParams ?? { filePath: vfsTarget.path });
-            } else if (
-              vfsTarget.mimeType?.startsWith('image/') ||
-              /\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i.test(vfsTarget.name)
-            ) {
-              openApp('paint', { filePath: vfsTarget.path });
-            } else {
-              openApp('notepad', { filePath: vfsTarget.path });
-            }
+            const resolved = resolveAppForFile(vfsTarget, {
+              defaultImageApp: sys.defaultImageApp,
+              defaultTextApp: sys.defaultTextApp,
+            });
+            openApp(resolved.appId, resolved.params);
             emit(`Opened ${vfsTarget.name}.`);
             return;
           }

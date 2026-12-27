@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DesktopWallpaper } from '@/components/desktop/BlissWallpaper';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { retroAudio } from '@/core/audio/retroAudio';
+import { inferFileIcon, resolveAppForFile } from '@/core/vfs/fileAssociations';
 import { PORTFOLIO } from '@/data/portfolio';
 import { useDesktopStore, type DesktopIconPos } from '@/stores/useDesktopStore';
 import { useSystemStore } from '@/stores/useSystemStore';
@@ -12,7 +13,7 @@ import {
   VFS_DESKTOP_PATH,
 } from '@/stores/useVfsStore';
 import { useWindowStore } from '@/stores/useWindowStore';
-import type { AppId, DesktopIconItem, VfsNode, WindowParams } from '@/types/os';
+import type { DesktopIconItem, VfsNode } from '@/types/os';
 
 interface MarqueeRect {
   left: number;
@@ -28,7 +29,6 @@ interface IconDragState {
   dropTargetId: string | null;
 }
 
-const IMAGE_EXT_REGEX = /\.(png|jpe?g|bmp|gif|webp|avif|svg)$/i;
 const DRAG_THRESHOLD_PX = 5;
 
 const GRID_MARGIN = 16;
@@ -37,10 +37,6 @@ const ICON_HEIGHT = 86;
 const CELL_WIDTH = 108;
 const CELL_HEIGHT = 98;
 const TASKBAR_FALLBACK_HEIGHT = 30;
-
-function isImageNode(node: VfsNode): boolean {
-  return Boolean(node.mimeType?.startsWith('image/') || IMAGE_EXT_REGEX.test(node.name));
-}
 
 function getUniqueDesktopName(
   baseName: string,
@@ -65,37 +61,19 @@ function getUniqueDesktopName(
 }
 
 function mapVfsNodeToDesktopIcon(node: VfsNode): DesktopIconItem {
-  if (node.type === 'folder') {
-    return {
-      id: node.id,
-      label: node.name,
-      icon: node.icon ?? 'folder',
-      appId: 'explorer',
-      vfsPath: node.path,
-      params: { folderPath: node.path },
-    };
-  }
+  const sys = useSystemStore.getState();
+  const resolved = resolveAppForFile(node, {
+    defaultImageApp: sys.defaultImageApp,
+    defaultTextApp: sys.defaultTextApp,
+  });
 
-  if (isImageNode(node)) {
-    const defaultImgApp = useSystemStore.getState().defaultImageApp;
-    return {
-      id: node.id,
-      label: node.name,
-      icon: node.icon ?? 'image-file',
-      appId: defaultImgApp,
-      vfsPath: node.path,
-      params: { filePath: node.path },
-    };
-  }
-
-  const defaultTxtApp = useSystemStore.getState().defaultTextApp;
   return {
     id: node.id,
     label: node.name,
-    icon: node.icon ?? 'txt-file',
-    appId: defaultTxtApp,
+    icon: node.icon ?? inferFileIcon(node.name, node.type, node.mimeType),
+    appId: resolved.appId,
     vfsPath: node.path,
-    params: { filePath: node.path },
+    params: resolved.params,
   };
 }
 
@@ -351,27 +329,21 @@ export function DesktopCanvas(): React.ReactElement {
       retroAudio.playClick();
       setStartMenuOpen(false);
 
-      if (item.appId) {
-        openApp(item.appId, item.params);
-        return;
-      }
-
       if (item.vfsPath) {
         const node = useVfsStore.getState().getNode(item.vfsPath);
-        if (!node) return;
-
-        let targetApp: AppId = 'notepad';
-        let targetParams: WindowParams = { filePath: node.path };
-
-        if (node.type === 'folder') {
-          targetApp = 'explorer';
-          targetParams = { folderPath: node.path };
-        } else if (isImageNode(node)) {
-          targetApp = 'paint';
-          targetParams = { filePath: node.path };
+        if (node) {
+          const sys = useSystemStore.getState();
+          const resolved = resolveAppForFile(node, {
+            defaultImageApp: sys.defaultImageApp,
+            defaultTextApp: sys.defaultTextApp,
+          });
+          openApp(resolved.appId, resolved.params);
+          return;
         }
+      }
 
-        openApp(targetApp, targetParams);
+      if (item.appId) {
+        openApp(item.appId, item.params);
       }
     },
     [openApp, setStartMenuOpen],
@@ -1146,7 +1118,7 @@ export function DesktopCanvas(): React.ReactElement {
                 Drop files to copy to Desktop
               </div>
               <div className="text-[11px] text-[#434655]">
-                Supports .txt, .md, .json, .png, .jpg, .webp, and .gif
+                Supports .mp4, .webm, .jpg, .png, .html, .css, .js, .json, .md, and .txt
               </div>
             </div>
           </div>

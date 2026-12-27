@@ -14,7 +14,7 @@
 
 <p>
   <strong>A full client-side Windows XP Luna operating system in the browser</strong><br />
-  Interactive Phoenix/Award BIOS &amp; F8 Boot Menu · Global XP Right-Click &amp; Cursors · Live GitHub Sync · IndexedDB VFS · 22 Working Applications
+  Interactive Phoenix/Award BIOS &amp; F8 Boot Menu · Global XP Right-Click &amp; Cursors · Live GitHub Sync · IndexedDB VFS · 23 Working Applications
 </p>
 
 <p>
@@ -44,7 +44,7 @@
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#tech-stack">Tech Stack</a> &nbsp;·&nbsp;
   <a href="#os-capabilities">OS Capabilities</a> &nbsp;·&nbsp;
-  <a href="#included-applications-22">22 Applications</a> &nbsp;·&nbsp;
+  <a href="#included-applications-23">23 Applications</a> &nbsp;·&nbsp;
   <a href="#recruiter-deep-links">Deep-Links</a> &nbsp;·&nbsp;
   <a href="#getting-started">Getting Started</a> &nbsp;·&nbsp;
   <a href="#keyboard-shortcuts">Shortcuts</a>
@@ -64,7 +64,7 @@
 
 **Windows XP Retro OS Portfolio** is a browser-native desktop operating system crafted as an interactive developer portfolio for **Iqbal Dwi Ganjar Saefullah (`@Levertize`)**.
 
-Instead of a static landing page, visitors boot through an interactive hardware POST screen (with a live animated pixel-art K-ON! chibi stage), enter a working **Phoenix - AwardBIOS** or **F8 Safe Mode**, and explore real projects (with **Live GitHub API Sync** & offline caching), a persistent **IndexedDB Virtual File System**, lossless custom wallpapers, a print-ready **WordPad CV Viewer**, an interactive **Who Am I** Editorial Light developer profile, and **22 classic applications** inside authentic **Luna Blue**, **Olive Green**, and **Silver** chrome.
+Instead of a static landing page, visitors boot through an interactive hardware POST screen (with a live animated pixel-art K-ON! chibi stage), enter a working **Phoenix - AwardBIOS** or **F8 Safe Mode**, and explore real projects (with **Live GitHub API Sync** & offline caching), a persistent **IndexedDB Virtual File System**, lossless custom wallpapers, a print-ready **WordPad CV Viewer**, an interactive **Who Am I** Editorial Light developer profile, and **23 classic applications** inside authentic **Luna Blue**, **Olive Green**, and **Silver** chrome.
 
 ---
 
@@ -137,8 +137,8 @@ flowchart TD
         Audio["retroAudio.ts (3-Channel Web Audio Synth Engine)"]
     end
 
-    subgraph Apps["22 Self-Contained Applications (src/apps/)"]
-        Core["Core: Who Am I · Explorer · Notepad · WordPad CV · CMD · About Me · TaskMgr · Run"]
+    subgraph Apps["23 Self-Contained Applications (src/apps/)"]
+        Core["Core: Visual Studio Code · Who Am I · Explorer · Notepad · WordPad CV · CMD · About Me · TaskMgr · Run"]
         Retro["Nostalgia: VLC Media Player · Photo Viewer · MS Paint · Minesweeper · Winamp 2.91 · IE6 · Calculator"]
         SysApps["System: Windows Settings · Display Props · Volume Mixer · Network · Date/Time · File Props · Taskbar Props"]
     end
@@ -184,7 +184,7 @@ flowchart TD
         <li><strong>Live System Tray</strong>: Collapsible <code>&lt;</code> chevron, vertical Volume slider + 3-channel Mixer, live <code>Local Area Connection Status</code> (online detection, packets, <code>Repair</code>), and <code>Date &amp; Time</code> calendar + SVG analog clock.</li>
         <li><strong>Editable Taskbar</strong>: Drag-to-reorder open Window Tabs, pin/unpin/reorder <strong>Quick Launch</strong> shortcuts, <code>Cascade</code> / <code>Tile</code> / <code>Show Desktop</code>.</li>
         <li><strong>4-Edge Docking</strong>: Unlock the taskbar and drag it to <code>Bottom</code>, <code>Top</code>, <code>Left</code>, or <code>Right</code> (plus <code>Auto-hide</code>).</li>
-        <li><strong>Start Menu Live Search</strong>: Instant search box at the bottom of the Start Menu across all 22 apps, Settings categories, live <code>C:\</code> VFS files, and IE6 web search with full keyboard navigation.</li>
+        <li><strong>Start Menu Live Search</strong>: Instant search box at the bottom of the Start Menu across all 23 apps, Settings categories, live <code>C:\</code> VFS files, and IE6 web search with full keyboard navigation.</li>
         <li><strong>Mobile &amp; Touch Ready</strong>: Dynamic <code>100dvh</code> shell, auto-maximized mobile windows, single-tap open + long-press XP menu on touchscreens, and an authentic XP Landscape orientation notice.</li>
         <li><strong>Window Switcher</strong>: Classic center overlay via <code>Alt+Tab</code>, <code>Alt+Q</code>, or <code>Alt+`</code>.</li>
       </ul>
@@ -203,12 +203,13 @@ flowchart TD
 
 ---
 
-## Included Applications (22)
+## Included Applications (23)
 
 ### Core & Portfolio Suite
 
 | Application | Run Alias | Key Features |
 | :--- | :--- | :--- |
+| **Visual Studio Code** | `code`, `vscode` | Lazy-loaded CodeMirror 6 IDE with Dark+ and Light+ themes, `C:\Workspace` starter projects (`hello-portfolio`, `canvas-playground`, `todo-app`), live split HTML/CSS/JS/Markdown preview, integrated console bridge, Command Palette (`Ctrl+Shift+P`), single-file HTML export, and `http://localhost:5500/` IE6 Live Server handoff |
 | **Who Am I (Interactive Profile)** | `whoami`, `profile` | 6-chapter Editorial Light minimalist developer profile with custom interactive cursor and spark bursts, clickable and pettable K-ON! pixel chibi hosts, live GitHub telemetry counters, interactive tech stack & project launches, Web Audio BGM, and `1200x675` PNG Profile Card export |
 | **About Me (System Properties)** | `about` | Tabbed XP sheet (`General`, `Skills`, `Experience`, `Links`), live GitHub stats, Recruiter Fast-Link copy, `.txt` & WordPad PDF CV |
 | **WordPad (Formatted CV / PDF)** | `wordpad`, `cv` | Recruiter-ready 1-page formatted CV sheet with zoom controls and clean `@media print` 1-page PDF export (`Ctrl+P`) |
@@ -227,7 +228,7 @@ flowchart TD
 | **Minesweeper** | `winmine` | Beginner / Intermediate / Expert, safe first click, flood-fill, right-click flags, classic chording, LED counters, 4-state smiley |
 | **Winamp 2.91 (K-ON! HTT)** | `winamp` | 5 K-ON! Ho-Kago Tea Time multi-instrument synth tracks + chibi avatars, 10-band Graphic EQ, Preamp/Balance/Speed tuning, 6 EQ presets, Spectrum/Oscilloscope visualizer, local `.mp3`/`.wav` drag-and-drop |
 | **VLC Media Player** | `vlc`, `video` | Pure Modern Split Studio Light video player with K-ON! Pinterest masonry library, hover previews, 10-band Graphic EQ, 0-200% overdrive audio, A-B loop, frame step, hover timeline frame preview, `.srt`/`.vtt` subtitles with delay offset, video adjustments, PNG snapshot, and IndexedDB local video uploads |
-| **Internet Explorer 6** | `iexplore` | Multi-tab browsing (`+` New Tab, `Alt+T`/`Alt+W`, duplicate/close tab menu) + portfolio intranet: live URLs (`Wikipedia`, `Archive.org`, Spotify embeds), **YouTube Retro Player**, live **XP Web Search**, X-Frame security notice, editable `History`/`Favorites`, Guestbook |
+| **Internet Explorer 6** | `iexplore` | Multi-tab browsing (`+` New Tab, `Alt+T`/`Alt+W`, duplicate/close tab menu) + portfolio intranet: live URLs (`Wikipedia`, `Archive.org`, Spotify embeds), **Live Server (`http://localhost:5500/`)** handoff for VS Code `C:\Workspace` projects, **YouTube Retro Player**, live **XP Web Search**, X-Frame security notice, editable `History`/`Favorites`, Guestbook |
 | **Calculator** | `calc` | Standard XP calculator with `MC/MR/MS/M+`, `Digit Grouping`, display context menu, and full keyboard input |
 
 ### System Control Panel Dialogs
@@ -250,6 +251,7 @@ Share direct links that skip BIOS and open a specific app or Luna theme automati
 
 | URL Query | Result |
 | :--- | :--- |
+| `https://levertize.github.io/xp-retro-os/?skip=1&app=vscode` | Opens **Visual Studio Code** directly on `C:\Workspace\hello-portfolio` with CodeMirror 6, live split preview, and `http://localhost:5500/` IE6 Live Server handoff |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=whoami` | Skips BIOS directly to **Who Am I (Interactive Profile)** 6-chapter Editorial Light showcase |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=about-me` | Skips BIOS directly to **About Me (System Properties)** |
 | `https://levertize.github.io/xp-retro-os/?skip=1&app=wordpad` | Skips BIOS directly to the **WordPad Formatted CV / Print PDF** viewer |

@@ -54,6 +54,10 @@ const APP_ALIASES: Record<string, { appId: AppId; params?: WindowParams }> = {
   video: { appId: 'vlc' },
   player: { appId: 'vlc' },
   media: { appId: 'vlc' },
+  vscode: { appId: 'vscode' },
+  code: { appId: 'vscode' },
+  ide: { appId: 'vscode' },
+  editor: { appId: 'vscode' },
 };
 
 export function parseDeepLink(search?: string): ParsedDeepLink {
@@ -82,12 +86,16 @@ export function parseDeepLink(search?: string): ParsedDeepLink {
   let appParams: WindowParams | undefined = matched?.params ? { ...matched.params } : undefined;
   const customUrl = params.get('url')?.trim();
   const customTab = params.get('tab')?.trim();
+  const customProject = params.get('project')?.trim();
 
   if (customUrl) {
     appParams = { ...(appParams ?? {}), url: customUrl };
   }
   if (customTab) {
     appParams = { ...(appParams ?? {}), tab: customTab };
+  }
+  if (customProject) {
+    appParams = { ...(appParams ?? {}), project: customProject };
   }
 
   return {

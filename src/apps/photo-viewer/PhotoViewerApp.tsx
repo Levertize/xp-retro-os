@@ -25,7 +25,7 @@ interface PhotoItem {
 type FilterPresetId = 'original' | 'grayscale' | 'sepia' | 'vivid' | 'crt-warm' | 'invert';
 type StageBgMode = 'xp-light' | 'checker' | 'dark';
 
-const IMAGE_EXT_REGEX = /\.(png|jpe?g|bmp|gif|webp|avif|svg)$/i;
+const IMAGE_EXT_REGEX = /\.(png|jpe?g|bmp|gif|webp|avif|svg|ico)$/i;
 
 const FILTER_PRESETS: ReadonlyArray<{
   id: FilterPresetId;
@@ -133,6 +133,7 @@ export function PhotoViewerApp({ window: win }: AppComponentProps): React.ReactE
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const panStartRef = useRef<{ x: number; y: number; origX: number; origY: number } | null>(null);
+  const lastHandledOpenKeyRef = useRef<string | null>(null);
 
   const showNotice = useCallback((msg: string) => {
     setStatusNotice(msg);
@@ -159,16 +160,22 @@ export function PhotoViewerApp({ window: win }: AppComponentProps): React.ReactE
     return [...sessionUploads, ...vfsItems, ...builtinGallery];
   }, [builtinGallery, nodes, sessionUploads]);
 
-  // Sync incoming filePath param (e.g. double-clicking an image on Desktop or Explorer)
+  // Sync incoming filePath param (e.g. double-clicking an image on Desktop or Explorer, including singleton re-open)
+  const incomingFilePath =
+    typeof win.params?.filePath === 'string' ? normalizeVfsPath(win.params.filePath) : null;
+  const incomingOpenSeq = typeof win.params?._openSeq === 'number' ? win.params._openSeq : 0;
+
   useEffect(() => {
-    const requestedPath =
-      typeof win.params?.filePath === 'string' ? normalizeVfsPath(win.params.filePath) : null;
-    if (!requestedPath) return;
-    const targetId = `vfs:${requestedPath}`;
+    if (!incomingFilePath) return;
+    const openKey = `${incomingOpenSeq}|${incomingFilePath}`;
+    if (lastHandledOpenKeyRef.current === openKey) return;
+
+    const targetId = `vfs:${incomingFilePath}`;
     if (photos.some((p) => p.id === targetId)) {
+      lastHandledOpenKeyRef.current = openKey;
       setSelectedId(targetId);
     }
-  }, [photos, win.params?.filePath]);
+  }, [incomingFilePath, incomingOpenSeq, photos]);
 
   const activeIndex = useMemo(() => {
     if (photos.length === 0) return -1;

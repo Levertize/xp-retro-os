@@ -3,6 +3,11 @@ import type { AppComponentProps } from '@/apps/registryComponents';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { retroAudio } from '@/core/audio/retroAudio';
 import {
+  getDefaultProgramInfo,
+  getFileTypeDescription,
+} from '@/core/vfs/fileAssociations';
+import { useSystemStore } from '@/stores/useSystemStore';
+import {
   normalizeVfsPath,
   useVfsStore,
   VFS_RECYCLE_PATH,
@@ -38,14 +43,7 @@ function formatDosLocation(parentPath: string | null): string {
 }
 
 function describeType(node: VfsNode): string {
-  if (node.path === VFS_ROOT_PATH) return 'Local Disk';
-  if (node.path === VFS_RECYCLE_PATH) return 'System Recycle Bin';
-  if (node.type === 'folder') return 'File Folder';
-  if (node.mimeType === 'image/png' || /\.png$/i.test(node.name)) return 'PNG Image';
-  if (node.mimeType?.startsWith('image/')) return 'Image File';
-  if (node.mimeType === 'text/markdown' || /\.md$/i.test(node.name)) return 'Markdown Document';
-  if (node.mimeType === 'application/json' || /\.json$/i.test(node.name)) return 'JSON Document';
-  return 'Text Document';
+  return getFileTypeDescription(node.name, node.mimeType, node.type, node.path);
 }
 
 export function FilePropertiesApp({ window: win }: AppComponentProps): React.ReactElement {
@@ -54,6 +52,8 @@ export function FilePropertiesApp({ window: win }: AppComponentProps): React.Rea
       ? normalizeVfsPath(win.params.targetPath)
       : null;
 
+  const defaultImageApp = useSystemStore((s) => s.defaultImageApp);
+  const defaultTextApp = useSystemStore((s) => s.defaultTextApp);
   const nodes = useVfsStore((s) => s.nodes);
   const renameNode = useVfsStore((s) => s.renameNode);
   const updateNodeAttributes = useVfsStore((s) => s.updateNodeAttributes);
@@ -91,6 +91,11 @@ export function FilePropertiesApp({ window: win }: AppComponentProps): React.Rea
     if (!node || node.type !== 'folder') return null;
     return getFolderStats(node.path);
   }, [getFolderStats, node, nodes]);
+
+  const opensWithInfo = useMemo(() => {
+    if (!node || node.type !== 'file') return null;
+    return getDefaultProgramInfo(node, { defaultImageApp, defaultTextApp });
+  }, [defaultImageApp, defaultTextApp, node]);
 
   const hasChanges = Boolean(
     node &&
@@ -188,9 +193,21 @@ export function FilePropertiesApp({ window: win }: AppComponentProps): React.Rea
               </div>
 
               {/* Details Table */}
-              <dl className="m-0 grid grid-cols-[88px_1fr] gap-y-1.5 border-b border-[var(--xp-surface-dim)] pb-3">
-                <dt className="text-[var(--xp-ink-muted)]">Type:</dt>
+              <dl className="m-0 grid grid-cols-[96px_1fr] gap-y-1.5 border-b border-[var(--xp-surface-dim)] pb-3">
+                <dt className="text-[var(--xp-ink-muted)]">
+                  {node.type === 'file' ? 'Type of file:' : 'Type:'}
+                </dt>
                 <dd className="m-0">{describeType(node)}</dd>
+
+                {opensWithInfo && (
+                  <>
+                    <dt className="text-[var(--xp-ink-muted)]">Opens with:</dt>
+                    <dd className="m-0 flex items-center gap-1.5">
+                      <XpIcon name={opensWithInfo.icon} size={15} className="shrink-0" />
+                      <span className="truncate">{opensWithInfo.label}</span>
+                    </dd>
+                  </>
+                )}
 
                 <dt className="text-[var(--xp-ink-muted)]">Location:</dt>
                 <dd className="m-0 break-all font-mono text-[11px]">

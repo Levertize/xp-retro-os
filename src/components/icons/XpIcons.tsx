@@ -49,7 +49,17 @@ export type XpIconName =
   | 'favorites'
   | 'settings'
   | 'recap'
-  | 'vlc';
+  | 'vlc'
+  | 'vscode'
+  | 'home'
+  | 'gallery'
+  | 'downloads'
+  | 'music'
+  | 'videos'
+  | 'hard-drive'
+  | 'desktop-folder'
+  | 'documents-folder'
+  | 'pictures-folder';
 
 export interface XpIconProps {
   name: XpIconName;
@@ -1399,6 +1409,281 @@ function renderIconGraphic(name: XpIconName, idPrefix: string): React.ReactNode 
             stroke="#7A2E00"
             strokeWidth="1.4"
           />
+        </>
+      );
+
+    case 'vscode':
+      return (
+        <>
+          {/* Crisp geometric VS Code ribbon matching Stitch Opsi 1 */}
+          <path
+            d="M4.8 10.4L8.8 8L23.2 20.8V27.2L4.8 10.4Z"
+            fill="#0066B8"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M4.8 21.6L8.8 24L23.2 11.2V4.8L4.8 21.6Z"
+            fill="#39AEFF"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M23.2 4.8L28 7.2V24.8L23.2 27.2V4.8Z"
+            fill="#007ACC"
+            strokeLinejoin="round"
+          />
+        </>
+      );
+
+    case 'home':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('hm-roof')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#F59E3D" />
+              <stop offset="100%" stopColor="#C25614" />
+            </linearGradient>
+            <linearGradient id={g('hm-wall')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#DCE6F5" />
+            </linearGradient>
+          </defs>
+          {/* Chimney */}
+          <rect x="21" y="6.5" width="3.5" height="6.5" rx="0.5" fill="#C46B3B" stroke="#7A3814" strokeWidth="1" />
+          {/* House body */}
+          <path
+            d="M6.5 14.5h19v13a1.2 1.2 0 01-1.2 1.2H7.7a1.2 1.2 0 01-1.2-1.2v-13z"
+            fill={`url(#${g('hm-wall')})`}
+            stroke="#465D80"
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+          {/* Pitched roof */}
+          <path
+            d="M3 16L16 4.5L29 16h-3.4L16 7.6L6.4 16H3z"
+            fill={`url(#${g('hm-roof')})`}
+            stroke="#85350A"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          {/* Door */}
+          <rect x="13.2" y="19.5" width="5.6" height="9.2" rx="0.8" fill="#5A8CE0" stroke="#224C94" strokeWidth="1.1" />
+          <circle cx="17.2" cy="24.2" r="0.7" fill="#FFE066" />
+          {/* Attic window */}
+          <rect x="14" y="12.5" width="4" height="3.6" rx="0.6" fill="#8CD0FF" stroke="#2D5A94" strokeWidth="0.9" />
+        </>
+      );
+
+    case 'gallery':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('gal-sky')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3B93F5" />
+              <stop offset="100%" stopColor="#BCE4FF" />
+            </linearGradient>
+            <linearGradient id={g('gal-hill')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6CD43B" />
+              <stop offset="100%" stopColor="#2A7E18" />
+            </linearGradient>
+          </defs>
+          {/* Back stacked photo */}
+          <rect x="7.5" y="4" width="21" height="17" rx="1.6" fill="#EBF2FA" stroke="#4D6891" strokeWidth="1.2" />
+          <rect x="9.5" y="6" width="17" height="13" fill="#A6CEF5" />
+          {/* Front main gallery photo */}
+          <rect x="3.5" y="10" width="22" height="18" rx="1.8" fill="#FFFFFF" stroke="#2F5387" strokeWidth="1.3" />
+          <rect x="5.5" y="12" width="18" height="14" rx="0.6" fill={`url(#${g('gal-sky')})`} />
+          <circle cx="10.2" cy="15.8" r="2" fill="#FFE259" />
+          <path d="M5.5 26l5.2-6.5 3.6 3.5 3.5-4.2 5.7 7.2z" fill={`url(#${g('gal-hill')})`} />
+        </>
+      );
+
+    case 'downloads':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('dl-arrow')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#7DE35B" />
+              <stop offset="55%" stopColor="#32A822" />
+              <stop offset="100%" stopColor="#1B6E12" />
+            </linearGradient>
+            <linearGradient id={g('dl-tray')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#72B8F8" />
+              <stop offset="100%" stopColor="#2664C2" />
+            </linearGradient>
+          </defs>
+          {/* Tray base */}
+          <path
+            d="M4.5 21.5h3.8v3.2h15.4v-3.2h3.8v5.5a1.5 1.5 0 01-1.5 1.5H6a1.5 1.5 0 01-1.5-1.5v-5.5z"
+            fill={`url(#${g('dl-tray')})`}
+            stroke="#143D82"
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+          {/* Crisp green download arrow */}
+          <path
+            d="M12.2 4.5h7.6v9.5h4.7L16 23.2 7.5 14h4.7V4.5z"
+            fill={`url(#${g('dl-arrow')})`}
+            stroke="#13520C"
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+          <line x1="14.2" y1="6.3" x2="14.2" y2="14" stroke="#C8FFAE" strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
+        </>
+      );
+
+    case 'music':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('mus-bg')} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FF8A6B" />
+              <stop offset="55%" stopColor="#E64A45" />
+              <stop offset="100%" stopColor="#A62228" />
+            </linearGradient>
+          </defs>
+          <circle cx="16" cy="16" r="12.8" fill={`url(#${g('mus-bg')})`} stroke="#7A161A" strokeWidth="1.3" />
+          <ellipse cx="16" cy="9.5" rx="8.5" ry="4" fill="#FFFFFF" opacity="0.28" />
+          {/* Crisp eighth notes */}
+          <path
+            d="M13 21.2V10.6l9.5-2.1v10.2"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <line x1="13" y1="13.8" x2="22.5" y2="11.8" stroke="#FFFFFF" strokeWidth="2" />
+          <ellipse cx="10.8" cy="21.5" rx="2.7" ry="2" fill="#FFFFFF" />
+          <ellipse cx="20.3" cy="19.3" rx="2.7" ry="2" fill="#FFFFFF" />
+        </>
+      );
+
+    case 'videos':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('vid-bg')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#9C7AF5" />
+              <stop offset="55%" stopColor="#6542CC" />
+              <stop offset="100%" stopColor="#3F218F" />
+            </linearGradient>
+          </defs>
+          {/* Filmstrip frame */}
+          <rect x="3.5" y="5" width="25" height="22" rx="2.4" fill={`url(#${g('vid-bg')})`} stroke="#2B1466" strokeWidth="1.3" />
+          {/* Sprocket holes left & right */}
+          <rect x="5.4" y="7.5" width="2.4" height="2.4" rx="0.4" fill="#EDE7FF" />
+          <rect x="5.4" y="14.8" width="2.4" height="2.4" rx="0.4" fill="#EDE7FF" />
+          <rect x="5.4" y="22.1" width="2.4" height="2.4" rx="0.4" fill="#EDE7FF" />
+          <rect x="24.2" y="7.5" width="2.4" height="2.4" rx="0.4" fill="#EDE7FF" />
+          <rect x="24.2" y="14.8" width="2.4" height="2.4" rx="0.4" fill="#EDE7FF" />
+          <rect x="24.2" y="22.1" width="2.4" height="2.4" rx="0.4" fill="#EDE7FF" />
+          {/* Center play glyph */}
+          <path d="M13 11.2l8.5 4.8-8.5 4.8z" fill="#FFFFFF" stroke="#2D156E" strokeWidth="0.8" strokeLinejoin="round" />
+        </>
+      );
+
+    case 'hard-drive':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('hdd-top')} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#F5F7FA" />
+              <stop offset="55%" stopColor="#CFD8E6" />
+              <stop offset="100%" stopColor="#9AA9BE" />
+            </linearGradient>
+            <linearGradient id={g('hdd-front')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#8595AB" />
+              <stop offset="100%" stopColor="#4F5E73" />
+            </linearGradient>
+          </defs>
+          {/* Metallic angled drive casing top */}
+          <path
+            d="M6.5 9.5L25.5 9.5L29 18.2H3L6.5 9.5Z"
+            fill={`url(#${g('hdd-top')})`}
+            stroke="#45556B"
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+          {/* Brushed front faceplate */}
+          <rect x="3" y="18.2" width="26" height="6.8" rx="1.2" fill={`url(#${g('hdd-front')})`} stroke="#2F3B4D" strokeWidth="1.3" />
+          {/* Recessed ventilation slot */}
+          <rect x="6" y="20.7" width="12.5" height="1.8" rx="0.6" fill="#253040" />
+          {/* Green LED indicator */}
+          <circle cx="24.2" cy="21.6" r="1.5" fill="#46E046" stroke="#186618" strokeWidth="0.7" />
+          {/* Subtle platter accent on top */}
+          <ellipse cx="16" cy="13.8" rx="5.5" ry="1.8" fill="none" stroke="#FFFFFF" strokeWidth="1" opacity="0.75" />
+          {/* Tiny Windows OS system drive badge */}
+          <rect x="5" y="4.5" width="3.2" height="3.2" rx="0.4" fill="#F25022" />
+          <rect x="8.8" y="4.5" width="3.2" height="3.2" rx="0.4" fill="#7FBA00" />
+          <rect x="5" y="8.2" width="3.2" height="3.2" rx="0.4" fill="#00A4EF" />
+          <rect x="8.8" y="8.2" width="3.2" height="3.2" rx="0.4" fill="#FFB900" />
+        </>
+      );
+
+    case 'desktop-folder':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('dsk-scr')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3B93F5" />
+              <stop offset="100%" stopColor="#9ED4FF" />
+            </linearGradient>
+          </defs>
+          {/* LCD bezel */}
+          <rect x="3" y="5" width="26" height="18" rx="2" fill="#E3E9F2" stroke="#3B506B" strokeWidth="1.3" />
+          {/* Bliss sky + hill */}
+          <rect x="5" y="7" width="22" height="12.5" fill={`url(#${g('dsk-scr')})`} />
+          <path d="M5 19.5c5.5-3.6 13-4.2 22-1.4v1.4H5z" fill="#5CC435" />
+          {/* Luna blue mini taskbar */}
+          <rect x="5" y="19.5" width="22" height="2" fill="#1E5CD6" />
+          <rect x="5" y="19.5" width="5" height="2" fill="#3BA832" />
+          {/* Monitor stand */}
+          <path d="M13 23h6l1.5 3.8h-9z" fill="#A6B4C8" stroke="#3B506B" strokeWidth="1.1" strokeLinejoin="round" />
+          <line x1="9" y1="27.2" x2="23" y2="27.2" stroke="#3B506B" strokeWidth="1.6" strokeLinecap="round" />
+        </>
+      );
+
+    case 'documents-folder':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('docf-page')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#E1ECF8" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M6 3h13.5L26 9.5V28a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z"
+            fill={`url(#${g('docf-page')})`}
+            stroke="#44628E"
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+          <path d="M19.5 3v6.5H26" fill="#BFD6F2" stroke="#44628E" strokeWidth="1.2" strokeLinejoin="round" />
+          <rect x="8.5" y="8" width="8.5" height="2.6" rx="0.5" fill="#2A72DE" />
+          <line x1="8.5" y1="14" x2="22.5" y2="14" stroke="#5E7CA6" strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="8.5" y1="17.8" x2="22.5" y2="17.8" stroke="#5E7CA6" strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="8.5" y1="21.6" x2="18.5" y2="21.6" stroke="#5E7CA6" strokeWidth="1.4" strokeLinecap="round" />
+        </>
+      );
+
+    case 'pictures-folder':
+      return (
+        <>
+          <defs>
+            <linearGradient id={g('picf-sky')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#318CE7" />
+              <stop offset="100%" stopColor="#B8E0FF" />
+            </linearGradient>
+            <linearGradient id={g('picf-hill')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6CD43B" />
+              <stop offset="100%" stopColor="#287E16" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="5" width="26" height="22" rx="2" fill="#FFFFFF" stroke="#3F5C87" strokeWidth="1.4" />
+          <rect x="5.2" y="7.2" width="21.6" height="17.6" rx="0.8" fill={`url(#${g('picf-sky')})`} />
+          <circle cx="10.8" cy="11.8" r="2.3" fill="#FFE45E" />
+          <path d="M5.2 24.8l6.2-8.2 4.2 4.4 4.2-5.4 7 9.2z" fill={`url(#${g('picf-hill')})`} />
         </>
       );
   }

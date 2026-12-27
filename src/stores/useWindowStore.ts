@@ -105,6 +105,16 @@ function deriveWindowTitle(appId: AppId, params?: WindowParams): string {
     const fileName = parts[parts.length - 1] || 'Untitled';
     return `${fileName} - Notepad`;
   }
+  if (appId === 'photo-viewer' && params?.filePath) {
+    const parts = params.filePath.split('/');
+    const fileName = parts[parts.length - 1] || 'Image';
+    return `${fileName} - Windows Picture and Fax Viewer`;
+  }
+  if (appId === 'wordpad' && params?.filePath) {
+    const parts = params.filePath.split('/');
+    const fileName = parts[parts.length - 1] || 'Document';
+    return `${fileName} - WordPad`;
+  }
   if (appId === 'explorer' && params?.folderPath) {
     if (params.folderPath === 'C:' || params.folderPath === 'C:/') {
       return 'My Computer';
@@ -132,6 +142,31 @@ function pickTopActiveWindowId(windows: WindowState[]): string | null {
 }
 
 let instanceCounter = 1;
+let openSeqCounter = 1;
+
+function mergeWindowParams(
+  prev: WindowParams | undefined,
+  incoming: WindowParams,
+): WindowParams {
+  const next: WindowParams = { ...(prev ?? {}) };
+  if ('filePath' in incoming && !('videoId' in incoming)) {
+    delete next.videoId;
+  }
+  if ('videoId' in incoming && !('filePath' in incoming)) {
+    delete next.filePath;
+  }
+  if ('filePath' in incoming && !('project' in incoming)) {
+    delete next.project;
+  }
+  if ('project' in incoming && !('filePath' in incoming)) {
+    delete next.filePath;
+  }
+  return {
+    ...next,
+    ...incoming,
+    _openSeq: ++openSeqCounter,
+  };
+}
 
 export interface WindowStoreState {
   windows: WindowState[];
@@ -194,6 +229,7 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
 
     if (existing) {
       const nextZ = state.nextZIndex + 1;
+      const mergedParams = params ? mergeWindowParams(existing.params, params) : existing.params;
       set({
         windows: state.windows.map((win) =>
           win.id === existing.id
@@ -201,8 +237,8 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
                 ...win,
                 isMinimized: false,
                 zIndex: nextZ,
-                params: params ? { ...win.params, ...params } : win.params,
-                title: params ? deriveWindowTitle(appId, params) : win.title,
+                params: mergedParams,
+                title: params ? deriveWindowTitle(appId, mergedParams) : win.title,
               }
             : win,
         ),
@@ -227,11 +263,12 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
 
     const id = `${appId}-${instanceCounter++}`;
     const nextZ = state.nextZIndex + 1;
+    const initialParams = params ? { ...params, _openSeq: ++openSeqCounter } : undefined;
 
     const newWindow: WindowState = {
       id,
       appId,
-      title: deriveWindowTitle(appId, params),
+      title: deriveWindowTitle(appId, initialParams),
       icon: def.icon,
       x: pos.x,
       y: pos.y,
@@ -243,7 +280,7 @@ export const useWindowStore = create<WindowStoreState>((set, get) => ({
       isMinimized: false,
       isMaximized: isCompactViewportNow(),
       resizable: def.resizable,
-      params,
+      params: initialParams,
     };
 
     set({

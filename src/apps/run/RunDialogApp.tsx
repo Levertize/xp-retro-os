@@ -5,6 +5,7 @@ import { useWindowStore } from '../../stores/useWindowStore';
 import { useSystemStore } from '../../stores/useSystemStore';
 import { normalizeVfsPath, useVfsStore } from '../../stores/useVfsStore';
 import { retroAudio } from '../../core/audio/retroAudio';
+import { resolveAppForFile, resolveExecutableApp } from '../../core/vfs/fileAssociations';
 
 const RUN_MRU_STORAGE_KEY = 'xp-retro-os:run-mru';
 const MAX_MRU_ITEMS = 12;
@@ -19,6 +20,8 @@ const RUN_COMMANDS: ReadonlyArray<{ command: string; description: string }> = [
   { command: 'winmine', description: 'Minesweeper' },
   { command: 'winamp', description: 'Winamp audio player' },
   { command: 'vlc', description: 'VLC Media Player' },
+  { command: 'code', description: 'Visual Studio Code IDE' },
+  { command: 'vscode', description: 'Visual Studio Code IDE' },
   { command: 'iexplore', description: 'Internet Explorer 6' },
   { command: 'explorer', description: 'My Computer / File Explorer' },
   { command: 'taskmgr', description: 'Windows Task Manager' },
@@ -195,6 +198,11 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
       case 'video':
         launchAndClose(() => openApp('vlc'));
         return;
+      case 'code':
+      case 'vscode':
+      case 'vscode.exe':
+        launchAndClose(() => openApp('vscode'));
+        return;
       case 'iexplore':
       case 'iexplore.exe':
       case 'ie6':
@@ -258,35 +266,21 @@ export function RunDialogApp({ window: win }: AppComponentProps): React.ReactEle
       return;
     }
 
+    const exeResolved = resolveExecutableApp(trimmed);
+    if (exeResolved) {
+      launchAndClose(() => openApp(exeResolved.appId, exeResolved.params));
+      return;
+    }
+
     const normalizedPath = normalizeVfsPath(trimmed);
     const vfsNode = getNode(normalizedPath);
     if (vfsNode) {
-      if (vfsNode.type === 'folder') {
-        launchAndClose(() => openApp('explorer', { folderPath: vfsNode.path }));
-        return;
-      }
-      if (
-        vfsNode.targetAppId === 'vlc' ||
-        vfsNode.mimeType?.startsWith('video/') ||
-        /\.(mp4|webm|mov|mkv)$/i.test(vfsNode.name)
-      ) {
-        launchAndClose(() =>
-          openApp('vlc', vfsNode.targetParams ?? { filePath: vfsNode.path }),
-        );
-        return;
-      }
-      if (
-        vfsNode.mimeType?.startsWith('image/') ||
-        /\.(png|jpg|jpeg|webp|gif|bmp|avif|svg)$/i.test(vfsNode.name)
-      ) {
-        launchAndClose(() =>
-          openApp(useSystemStore.getState().defaultImageApp, { filePath: vfsNode.path }),
-        );
-        return;
-      }
-      launchAndClose(() =>
-        openApp(useSystemStore.getState().defaultTextApp, { filePath: vfsNode.path }),
-      );
+      const sys = useSystemStore.getState();
+      const resolved = resolveAppForFile(vfsNode, {
+        defaultImageApp: sys.defaultImageApp,
+        defaultTextApp: sys.defaultTextApp,
+      });
+      launchAndClose(() => openApp(resolved.appId, resolved.params));
       return;
     }
 

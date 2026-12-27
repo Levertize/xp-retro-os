@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppComponentProps } from '../registryComponents';
 import { useSystemStore } from '../../stores/useSystemStore';
+import { useVfsStore } from '../../stores/useVfsStore';
 import { useWindowStore } from '../../stores/useWindowStore';
 import { useContextMenuStore } from '../../stores/useContextMenuStore';
 
@@ -275,6 +276,7 @@ export function WinampApp({ window: win }: AppComponentProps): React.ReactElemen
   const peakCapsRef = useRef<number[]>(new Array(18).fill(0));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const lastHandledAudioOpenRef = useRef<string | null>(null);
 
   // Fresh refs for callbacks
   const tracksRef = useRef(tracks);
@@ -785,6 +787,69 @@ export function WinampApp({ window: win }: AppComponentProps): React.ReactElemen
     URL.revokeObjectURL(target.objectUrl);
     setTracks((prev) => prev.filter((item) => item.id !== id));
   };
+
+  // Handle incoming VFS audio file or trackId param when opened from Explorer
+  const incomingTrackId = typeof win.params?.trackId === 'string' ? win.params.trackId : null;
+  const incomingFilePath = typeof win.params?.filePath === 'string' ? win.params.filePath : null;
+  const incomingOpenSeq = typeof win.params?._openSeq === 'number' ? win.params._openSeq : 0;
+
+  useEffect(() => {
+    if (!incomingTrackId && !incomingFilePath) return;
+    const openKey = `${incomingOpenSeq}|${incomingTrackId ?? ''}|${incomingFilePath ?? ''}`;
+    if (lastHandledAudioOpenRef.current === openKey) return;
+    lastHandledAudioOpenRef.current = openKey;
+
+    const currentList = tracksRef.current;
+    if (incomingTrackId) {
+      const idx = currentList.findIndex((t) => t.id === incomingTrackId);
+      if (idx >= 0) {
+        startPlayback(idx, 0);
+        return;
+      }
+    }
+
+    if (incomingFilePath) {
+      const lowerPath = incomingFilePath.toLowerCase();
+      const matchedIdx = currentList.findIndex((t) => {
+        if (lowerPath.includes('fuwa') && t.id === 'htt-fuwa-fuwa') return true;
+        if (lowerPath.includes('lazy') && t.id === 'htt-dont-say-lazy') return true;
+        if (lowerPath.includes('cagayake') && t.id === 'htt-cagayake-girls') return true;
+        if (lowerPath.includes('u_and_i') && t.id === 'htt-u-and-i') return true;
+        if (lowerPath.includes('tenshi') && t.id === 'htt-tenshi-ni-fureta-yo') return true;
+        return false;
+      });
+      if (matchedIdx >= 0) {
+        startPlayback(matchedIdx, 0);
+        return;
+      }
+
+      const vfsNode = useVfsStore.getState().getNode(incomingFilePath);
+      if (vfsNode?.content && (vfsNode.content.startsWith('data:audio/') || vfsNode.content.startsWith('blob:'))) {
+        const vfsTrackId = `vfs:${vfsNode.path}`;
+        const existingIdx = currentList.findIndex((t) => t.id === vfsTrackId);
+        if (existingIdx >= 0) {
+          startPlayback(existingIdx, 0);
+          return;
+        }
+        const addedTrack: LocalAudioTrack = {
+          kind: 'local',
+          id: vfsTrackId,
+          title: vfsNode.name.replace(/\.[^.]+$/, ''),
+          artist: 'VFS Audio File',
+          durationSec: 180,
+          bpm: 120,
+          chibiName: 'HTT',
+          chibiSprite: `${SPRITE_BASE}yui-2.png`,
+          objectUrl: vfsNode.content,
+        };
+        setTracks((prev) => {
+          const next = [...prev, addedTrack];
+          window.setTimeout(() => startPlayback(prev.length, 0), 30);
+          return next;
+        });
+      }
+    }
+  }, [incomingFilePath, incomingOpenSeq, incomingTrackId, startPlayback]);
 
   // Spacebar toggles Play/Pause when Winamp is active
   useEffect(() => {

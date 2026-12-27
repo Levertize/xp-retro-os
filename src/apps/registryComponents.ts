@@ -19,6 +19,7 @@ import { TaskbarPropertiesApp } from '@/apps/system/TaskbarPropertiesApp';
 import { VolumeMixerApp } from '@/apps/system/VolumeMixerApp';
 import { TaskManagerApp } from '@/apps/task-manager/TaskManagerApp';
 import { VlcPlayerApp } from '@/apps/vlc/VlcPlayerApp';
+import { VscodeAppLazy } from '@/apps/vscode/VscodeAppLazy';
 import { WinampApp } from '@/apps/winamp/WinampApp';
 import { WordPadApp } from '@/apps/wordpad/WordPadApp';
 import type { AppId, WindowState } from '@/types/os';
@@ -50,4 +51,5 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppComponentProps>> = {
   settings: SettingsApp,
   recap: RecapApp,
   vlc: VlcPlayerApp,
+  vscode: VscodeAppLazy,
 };

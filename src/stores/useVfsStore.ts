@@ -1,20 +1,29 @@
 import { create } from 'zustand';
+import { VSCODE_STARTER_TEMPLATES, VSCODE_WORKSPACE_ROOT } from '@/apps/vscode/vscodeTemplates';
+import {
+  getHostImportReadMode,
+  inferFileIcon,
+  resolveMimeTypeForFile,
+} from '@/core/vfs/fileAssociations';
 import { clearVfsDb, loadVfsNodes, saveVfsNodes } from '@/core/vfs/indexedDbAdapter';
 import { PORTFOLIO } from '../data/portfolio';
 import type { IconKey, VfsClipboard, VfsMimeType, VfsNode } from '../types/os';
 
 export const VFS_ROOT_PATH = 'C:';
 export const VFS_DESKTOP_PATH = 'C:/Desktop';
+export const VFS_DOWNLOADS_PATH = 'C:/Downloads';
 export const VFS_DOCUMENTS_PATH = 'C:/My Documents';
 export const VFS_PROJECTS_PATH = 'C:/Projects';
 export const VFS_PICTURES_PATH = 'C:/Pictures';
+export const VFS_MUSIC_PATH = 'C:/Music';
 export const VFS_VIDEOS_PATH = 'C:/Videos';
 export const VFS_KON_VIDEOS_PATH = 'C:/Videos/K-ON!';
+export const VFS_WORKSPACE_PATH = VSCODE_WORKSPACE_ROOT;
 export const VFS_RECYCLE_PATH = 'C:/Recycle Bin';
 
-const SUPPORTED_TEXT_EXT = /\.(txt|md|json)$/i;
-const SUPPORTED_IMAGE_EXT = /\.(png|jpg|jpeg|webp|gif|avif|bmp|svg)$/i;
-const SUPPORTED_VIDEO_EXT = /\.(mp4|webm|mov|mkv)$/i;
+const RAW_BASE_URL = import.meta.env.BASE_URL || './';
+const ASSET_BASE_URL = RAW_BASE_URL.endsWith('/') ? RAW_BASE_URL : `${RAW_BASE_URL}/`;
+const MAX_INLINE_VIDEO_DATAURL_BYTES = 20 * 1024 * 1024;
 const PERSIST_DEBOUNCE_MS = 220;
 
 let persistTimer: number | null = null;
@@ -67,19 +76,7 @@ function isDescendantOrSelf(ancestorPath: string, candidatePath: string): boolea
 }
 
 function inferIcon(name: string, type: 'folder' | 'file', mimeType?: VfsMimeType): IconKey {
-  if (type === 'folder') {
-    return name === 'Recycle Bin' ? 'recycle-bin' : 'folder';
-  }
-  if (mimeType?.startsWith('video/') || SUPPORTED_VIDEO_EXT.test(name)) {
-    return 'vlc';
-  }
-  if (mimeType?.startsWith('image/') || SUPPORTED_IMAGE_EXT.test(name)) {
-    return 'image-file';
-  }
-  if (name.toUpperCase().includes('CV')) {
-    return 'cv-doc';
-  }
-  return 'txt-file';
+  return inferFileIcon(name, type, mimeType);
 }
 
 function byteLength(text: string): number {
@@ -141,17 +138,7 @@ function readHostFileContent(file: File, mode: 'text' | 'dataUrl'): Promise<stri
 }
 
 function resolveImportedMimeType(fileName: string, fileType: string): VfsMimeType {
-  if (/\.md$/i.test(fileName)) return 'text/markdown';
-  if (/\.json$/i.test(fileName) || fileType === 'application/json') return 'application/json';
-  if (/\.png$/i.test(fileName) || fileType === 'image/png') return 'image/png';
-  if (/\.webp$/i.test(fileName) || fileType === 'image/webp') return 'image/webp';
-  if (/\.gif$/i.test(fileName) || fileType === 'image/gif') return 'image/gif';
-  if (/\.avif$/i.test(fileName) || fileType === 'image/avif') return 'image/avif';
-  if (/\.bmp$/i.test(fileName) || fileType === 'image/bmp') return 'image/bmp';
-  if (/\.svg$/i.test(fileName) || fileType === 'image/svg+xml') return 'image/svg+xml';
-  if (/\.(jpg|jpeg)$/i.test(fileName) || fileType === 'image/jpeg') return 'image/jpeg';
-  if (fileType.startsWith('image/')) return 'image/png';
-  return 'text/plain';
+  return resolveMimeTypeForFile(fileName, fileType);
 }
 
 export function createSeedVfsNodes(): Record<string, VfsNode> {
@@ -198,16 +185,96 @@ export function createSeedVfsNodes(): Record<string, VfsNode> {
     };
   };
 
-  addFolder(VFS_ROOT_PATH, 'Local Disk (C:)', null, 'my-computer');
-  addFolder(VFS_DESKTOP_PATH, 'Desktop', VFS_ROOT_PATH, 'folder');
-  addFolder(VFS_DOCUMENTS_PATH, 'My Documents', VFS_ROOT_PATH, 'folder');
+  addFolder(VFS_ROOT_PATH, 'Local Disk (C:)', null, 'hard-drive');
+  addFolder(VFS_DESKTOP_PATH, 'Desktop', VFS_ROOT_PATH, 'desktop-folder');
+  addFolder(VFS_DOWNLOADS_PATH, 'Downloads', VFS_ROOT_PATH, 'downloads');
+  addFolder(VFS_DOCUMENTS_PATH, 'My Documents', VFS_ROOT_PATH, 'documents-folder');
   addFolder(VFS_PROJECTS_PATH, 'Projects', VFS_ROOT_PATH, 'folder');
-  addFolder(VFS_PICTURES_PATH, 'Pictures', VFS_ROOT_PATH, 'folder');
-  addFolder(VFS_VIDEOS_PATH, 'Videos', VFS_ROOT_PATH, 'folder');
+  addFolder(VFS_PICTURES_PATH, 'Pictures', VFS_ROOT_PATH, 'pictures-folder');
+  addFolder(VFS_MUSIC_PATH, 'Music', VFS_ROOT_PATH, 'music');
+  addFolder(VFS_VIDEOS_PATH, 'Videos', VFS_ROOT_PATH, 'videos');
   addFolder(VFS_KON_VIDEOS_PATH, 'K-ON!', VFS_VIDEOS_PATH, 'folder');
+  addFolder(VFS_WORKSPACE_PATH, 'Workspace', VFS_ROOT_PATH, 'folder');
   addFolder(VFS_RECYCLE_PATH, 'Recycle Bin', VFS_ROOT_PATH, 'recycle-bin');
 
   addFile(VFS_DESKTOP_PATH, 'README_CV.txt', PORTFOLIO.readmeCvText, 'text/plain', 'cv-doc');
+  addFile(VFS_DOCUMENTS_PATH, 'CV_Resume.rtf', PORTFOLIO.readmeCvText, 'application/rtf', 'cv-doc');
+
+  addFile(
+    VFS_DOWNLOADS_PATH,
+    'README_Downloads.txt',
+    [
+      'DOWNLOADS FOLDER (C:\\Downloads)',
+      '================================',
+      '',
+      'Files saved or imported from your host computer can be organized here.',
+      'Drag and drop .txt, .md, .png, .jpg, .mp4, .mp3, or web project files',
+      'directly into any Windows Explorer window to store them in IndexedDB.',
+    ].join('\n'),
+  );
+
+  addFile(
+    VFS_DOWNLOADS_PATH,
+    'Iqbal_Portfolio_Notes.txt',
+    [
+      `${PORTFOLIO.profile.fullName} (@Levertize)`,
+      `${PORTFOLIO.profile.role}`,
+      `Location: ${PORTFOLIO.profile.location}`,
+      '',
+      'Highlights:',
+      '- Web & Interactive UI: React 19, Next.js, TypeScript, Tailwind CSS, Three.js',
+      '- Backend & Data: Node.js, Express, Supabase, PostgreSQL, Prisma, SQLite',
+      '- Mobile: Kotlin, Jetpack Compose, Material 3',
+      '',
+      `GitHub: ${PORTFOLIO.profile.githubUrl}`,
+      `LinkedIn: ${PORTFOLIO.profile.linkedinUrl}`,
+    ].join('\n'),
+  );
+
+  const konMusicTracks: ReadonlyArray<{
+    fileName: string;
+    trackId: string;
+    title: string;
+    size: number;
+  }> = [
+    {
+      fileName: 'Fuwa_Fuwa_Time.mp3',
+      trackId: 'htt-fuwa-fuwa',
+      title: 'Fuwa Fuwa Time (Ho-Kago Tea Time)',
+      size: 4128512,
+    },
+    {
+      fileName: 'Dont_Say_Lazy.mp3',
+      trackId: 'htt-dont-say-lazy',
+      title: "Don't Say Lazy (Ho-Kago Tea Time)",
+      size: 4562944,
+    },
+    {
+      fileName: 'Cagayake_GIRLS.mp3',
+      trackId: 'htt-cagayake-girls',
+      title: 'Cagayake! GIRLS (Ho-Kago Tea Time)',
+      size: 3940352,
+    },
+  ];
+
+  for (const track of konMusicTracks) {
+    const fullPath = joinVfsPath(VFS_MUSIC_PATH, track.fileName);
+    nodes[fullPath] = {
+      id: `file:${fullPath}`,
+      name: track.fileName,
+      path: fullPath,
+      parentPath: VFS_MUSIC_PATH,
+      type: 'file',
+      content: `Winamp Audio Track: ${track.title}`,
+      mimeType: 'audio/mpeg',
+      icon: 'winamp',
+      size: track.size,
+      createdAt: now,
+      updatedAt: now,
+      targetAppId: 'winamp',
+      targetParams: { trackId: track.trackId },
+    };
+  }
 
   addFile(
     VFS_DOCUMENTS_PATH,
@@ -295,6 +362,49 @@ export function createSeedVfsNodes(): Record<string, VfsNode> {
     },
   ];
 
+  const samplePictures: ReadonlyArray<{
+    fileName: string;
+    src: string;
+    mimeType: VfsMimeType;
+    size: number;
+  }> = [
+    {
+      fileName: 'KON_Live_Stage.jpg',
+      src: `${ASSET_BASE_URL}videos/kon/posters/ill-sing-miracle.jpg`,
+      mimeType: 'image/jpeg',
+      size: 142800,
+    },
+    {
+      fileName: 'KON_Yui_Moment.jpg',
+      src: `${ASSET_BASE_URL}videos/kon/posters/yui-perfect-pitch.jpg`,
+      mimeType: 'image/jpeg',
+      size: 118400,
+    },
+    {
+      fileName: 'Windows_XP_Desktop.png',
+      src: `${ASSET_BASE_URL}og-preview.png`,
+      mimeType: 'image/png',
+      size: 248600,
+    },
+  ];
+
+  for (const pic of samplePictures) {
+    const fullPath = joinVfsPath(VFS_PICTURES_PATH, pic.fileName);
+    nodes[fullPath] = {
+      id: `file:${fullPath}`,
+      name: pic.fileName,
+      path: fullPath,
+      parentPath: VFS_PICTURES_PATH,
+      type: 'file',
+      content: pic.src,
+      mimeType: pic.mimeType,
+      icon: 'image-file',
+      size: pic.size,
+      createdAt: now,
+      updatedAt: now,
+    };
+  }
+
   for (const video of konBuiltInVideos) {
     const fullPath = joinVfsPath(VFS_KON_VIDEOS_PATH, video.fileName);
     nodes[fullPath] = {
@@ -303,7 +413,7 @@ export function createSeedVfsNodes(): Record<string, VfsNode> {
       path: fullPath,
       parentPath: VFS_KON_VIDEOS_PATH,
       type: 'file',
-      content: `VLC Media File: ${video.title}\nSource: public/videos/kon/${video.fileName}\nLaunch VLC Media Player to watch this clip.`,
+      content: `${ASSET_BASE_URL}videos/kon/${video.fileName}`,
       mimeType: 'video/mp4',
       icon: 'vlc',
       size: video.size,
@@ -312,6 +422,29 @@ export function createSeedVfsNodes(): Record<string, VfsNode> {
       targetAppId: 'vlc',
       targetParams: { videoId: video.id },
     };
+  }
+
+  for (const template of VSCODE_STARTER_TEMPLATES) {
+    const projectPath = joinVfsPath(VFS_WORKSPACE_PATH, template.folderName);
+    addFolder(projectPath, template.folderName, VFS_WORKSPACE_PATH, 'folder');
+
+    for (const [relativePath, fileContent] of Object.entries(template.files)) {
+      const parts = relativePath.split('/').filter(Boolean);
+      let currentParent = projectPath;
+      for (let i = 0; i < parts.length - 1; i += 1) {
+        const subFolderName = parts[i];
+        const subFolderPath = joinVfsPath(currentParent, subFolderName);
+        if (!nodes[subFolderPath]) {
+          addFolder(subFolderPath, subFolderName, currentParent, 'folder');
+        }
+        currentParent = subFolderPath;
+      }
+
+      const fileName = parts[parts.length - 1];
+      if (!fileName) continue;
+      const mimeType = resolveImportedMimeType(fileName, '');
+      addFile(currentParent, fileName, fileContent, mimeType);
+    }
   }
 
   return nodes;
@@ -497,22 +630,84 @@ export const useVfsStore = create<VfsStoreState>((set, get) => ({
           const requiredFolders = [
             VFS_ROOT_PATH,
             VFS_DESKTOP_PATH,
+            VFS_DOWNLOADS_PATH,
             VFS_DOCUMENTS_PATH,
             VFS_PROJECTS_PATH,
             VFS_PICTURES_PATH,
+            VFS_MUSIC_PATH,
             VFS_VIDEOS_PATH,
             VFS_KON_VIDEOS_PATH,
+            VFS_WORKSPACE_PATH,
             VFS_RECYCLE_PATH,
           ];
+          const hadDownloadsFolder = Boolean(hydratedMap[VFS_DOWNLOADS_PATH]);
+          const hadMusicFolder = Boolean(hydratedMap[VFS_MUSIC_PATH]);
           const hadVideosFolder = Boolean(hydratedMap[VFS_KON_VIDEOS_PATH]);
+          const hadWorkspaceFolder = Boolean(hydratedMap[VFS_WORKSPACE_PATH]);
+          const hasAnyPicture = Object.values(hydratedMap).some(
+            (n) => n.parentPath === VFS_PICTURES_PATH,
+          );
           for (const folderPath of requiredFolders) {
             if (!hydratedMap[folderPath] && seedDefaults[folderPath]) {
               hydratedMap[folderPath] = seedDefaults[folderPath];
             }
           }
+          if (!hadDownloadsFolder) {
+            for (const [nodePath, seedNode] of Object.entries(seedDefaults)) {
+              if (seedNode.parentPath === VFS_DOWNLOADS_PATH && !hydratedMap[nodePath]) {
+                hydratedMap[nodePath] = seedNode;
+              }
+            }
+          }
+          if (!hadMusicFolder) {
+            for (const [nodePath, seedNode] of Object.entries(seedDefaults)) {
+              if (seedNode.parentPath === VFS_MUSIC_PATH && !hydratedMap[nodePath]) {
+                hydratedMap[nodePath] = seedNode;
+              }
+            }
+          }
+          const cvRtfPath = joinVfsPath(VFS_DOCUMENTS_PATH, 'CV_Resume.rtf');
+          if (!hydratedMap[cvRtfPath] && seedDefaults[cvRtfPath]) {
+            hydratedMap[cvRtfPath] = seedDefaults[cvRtfPath];
+          }
+          if (!hasAnyPicture) {
+            for (const [nodePath, seedNode] of Object.entries(seedDefaults)) {
+              if (seedNode.parentPath === VFS_PICTURES_PATH && !hydratedMap[nodePath]) {
+                hydratedMap[nodePath] = seedNode;
+              }
+            }
+          }
           if (!hadVideosFolder) {
             for (const [nodePath, seedNode] of Object.entries(seedDefaults)) {
               if (seedNode.parentPath === VFS_KON_VIDEOS_PATH && !hydratedMap[nodePath]) {
+                hydratedMap[nodePath] = seedNode;
+              }
+            }
+          } else {
+            for (const [nodePath, seedNode] of Object.entries(seedDefaults)) {
+              if (seedNode.parentPath === VFS_KON_VIDEOS_PATH && hydratedMap[nodePath]) {
+                const existing = hydratedMap[nodePath];
+                hydratedMap[nodePath] = {
+                  ...existing,
+                  mimeType: existing.mimeType ?? seedNode.mimeType,
+                  icon: 'vlc',
+                  targetAppId: existing.targetAppId ?? seedNode.targetAppId,
+                  targetParams: existing.targetParams ?? seedNode.targetParams,
+                  content:
+                    existing.content && existing.content.startsWith('VLC Media File:')
+                      ? seedNode.content
+                      : existing.content ?? seedNode.content,
+                };
+              }
+            }
+          }
+          if (!hadWorkspaceFolder) {
+            const workspacePrefix = `${VFS_WORKSPACE_PATH}/`;
+            for (const [nodePath, seedNode] of Object.entries(seedDefaults)) {
+              if (
+                (nodePath === VFS_WORKSPACE_PATH || nodePath.startsWith(workspacePrefix)) &&
+                !hydratedMap[nodePath]
+              ) {
                 hydratedMap[nodePath] = seedNode;
               }
             }
@@ -547,11 +742,18 @@ export const useVfsStore = create<VfsStoreState>((set, get) => ({
     const workingNodes: Record<string, VfsNode> = { ...get().nodes };
 
     for (const file of fileArray) {
-      const isText = SUPPORTED_TEXT_EXT.test(file.name);
-      const isImage = SUPPORTED_IMAGE_EXT.test(file.name);
-      if (!isText && !isImage) continue;
+      const readMode = getHostImportReadMode(file.name, file.type);
+      if (!readMode) continue;
 
-      const content = await readHostFileContent(file, isImage ? 'dataUrl' : 'text');
+      let content: string | null = null;
+      if (readMode === 'video') {
+        content =
+          file.size <= MAX_INLINE_VIDEO_DATAURL_BYTES
+            ? await readHostFileContent(file, 'dataUrl')
+            : URL.createObjectURL(file);
+      } else {
+        content = await readHostFileContent(file, readMode);
+      }
       if (content === null) continue;
 
       const uniqueName = deduplicateNodeName(effectiveParent, file.name, workingNodes, false);

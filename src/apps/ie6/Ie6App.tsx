@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import type { AppComponentProps } from '@/apps/registryComponents';
+import { buildVscodePreviewDocument } from '@/apps/vscode/vscodePreviewBundler';
 import { XpIcon } from '@/components/icons/XpIcons';
 import { AppMenuBar } from '@/components/window/AppMenuBar';
 import { retroAudio } from '@/core/audio/retroAudio';
@@ -11,10 +12,12 @@ import {
 } from '@/core/github/githubSync';
 import { PORTFOLIO } from '@/data/portfolio';
 import { useContextMenuStore } from '@/stores/useContextMenuStore';
+import { useVfsStore, VFS_WORKSPACE_PATH } from '@/stores/useVfsStore';
 import { useWindowStore } from '@/stores/useWindowStore';
 import type { ContextMenuEntry } from '@/types/os';
 import {
   HOME_URL,
+  LIVE_SERVER_DEFAULT_URL,
   normalizeIe6Url,
   parseIe6Route,
   resolveIe6PageTitle,
@@ -249,6 +252,7 @@ export function Ie6App({ window: win }: AppComponentProps) {
   const closeWindow = useWindowStore((s) => s.closeWindow);
   const updateWindowTitle = useWindowStore((s) => s.updateWindowTitle);
   const openMenu = useContextMenuStore((s) => s.openMenu);
+  const vfsNodes = useVfsStore((s) => s.nodes);
 
   const activeTab = useMemo(
     () => tabs.find((tab) => tab.id === activeTabId) ?? tabs[0],
@@ -258,6 +262,15 @@ export function Ie6App({ window: win }: AppComponentProps) {
   const reloadKey = activeTab?.reloadKey ?? 0;
   const hideInfoBar = activeTab?.hideInfoBar ?? false;
   const route = useMemo(() => parseIe6Route(currentUrl), [currentUrl]);
+  const liveServerDoc = useMemo(() => {
+    if (route.kind !== 'live-server') return null;
+    return buildVscodePreviewDocument({
+      projectPath: `${VFS_WORKSPACE_PATH}/${route.projectSlug}`,
+      entryFile: route.entryFile,
+      nodes: vfsNodes,
+      standaloneExport: true,
+    });
+  }, [route, vfsNodes]);
 
   const pageTitle = useMemo(() => resolveIe6PageTitle(currentUrl), [currentUrl]);
   const isInternetZone =
@@ -280,6 +293,7 @@ export function Ie6App({ window: win }: AppComponentProps) {
   const addressSuggestions = useMemo(() => {
     const unique = new Set<string>([
       HOME_URL,
+      LIVE_SERVER_DEFAULT_URL,
       YOUTUBE_RETRO_URL,
       SEARCH_RETRO_URL,
       'https://en.wikipedia.org/wiki/Windows_XP',
@@ -1251,6 +1265,42 @@ export function Ie6App({ window: win }: AppComponentProps) {
               initialQuery={route.query}
               onSearch={(query) => navigate(`${SEARCH_RETRO_URL}?q=${encodeURIComponent(query)}`)}
               onNavigateUrl={(url) => navigate(url)}
+            />
+          </div>
+        ) : route.kind === 'live-server' && liveServerDoc ? (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ACA899] bg-[#EEF4FC] px-2.5 py-1 text-[11px] text-[#191B24]">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <XpIcon name="vscode" size={14} className="shrink-0" />
+                <span className="truncate font-mono">
+                  Local Live Server: http://localhost:5500/{route.projectSlug}/
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => openApp('vscode', { project: route.projectSlug })}
+                  className="xp-button xp-button--primary min-h-[20px] px-2 py-0 text-[10px]"
+                >
+                  Edit in VS Code
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerLoadFlash()}
+                  className="xp-button min-h-[20px] px-2 py-0 text-[10px]"
+                >
+                  Reload
+                </button>
+              </div>
+            </div>
+
+            <iframe
+              key={`${route.url}-${reloadKey}`}
+              title="IE6 Live Server Preview"
+              sandbox="allow-scripts allow-forms allow-modals"
+              srcDoc={liveServerDoc.html}
+              className="min-h-0 w-full flex-1 border-0 bg-white"
+              onLoad={() => setIsLoading(false)}
             />
           </div>
         ) : route.kind === 'external' ? (
